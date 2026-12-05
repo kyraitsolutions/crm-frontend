@@ -1,0 +1,148 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { COOKIES_STORAGE } from "@/constants";
+import { server } from "@/test/msw/server";
+import { CookieUtils } from "@/utils/cookie-storage.utils";
+import { LoginPage } from "../login.page";
+
+// Guards the login contract that live users depend on:
+// POST .../auth/login → result.doc.token → auth cookie → redirect to "/".
+
+const LOGIN_URL = "*/auth/login";
+
+const renderLogin = () =>
+  render(
+    <MemoryRouter initialEntries={["/login"]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<p>Dashboard home</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const fillAndSubmit = async (email: string, password: string) => {
+  const user = userEvent.setup();
+  if (email) await user.type(screen.getByLabelText("Email"), email);
+  if (password) await user.type(screen.getByLabelText("Password"), password);
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+  return user;
+};
+
+describe("LoginPage", () => {
+  beforeEach(() => {
+    CookieUtils.clear();
+  });
+
+  it("stores the token and redirects on a successful login", async () => {
+    let body: unknown;
+    server.use(
+      http.post(LOGIN_URL, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          success: true,
+          responseStatusCode: 200,
+          responseMessage: "User logged in successfully",
+          result: { doc: { id: "u1", email: "priya@ananta.in", onboarding: true, token: "jwt-123" } },
+        });
+      }),
+    );
+
+    renderLogin();
+    await fillAndSubmit("  Priya@Ananta.in ", "Secret Pass1");
+
+    expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
+    expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBe("jwt-123");
+    // Email is trimmed but its case is kept (the backend matches email exactly); password is untouched.
+    expect(body).toEqual({ email: "Priya@Ananta.in", password: "Secret Pass1" });
+  });
+
+  it("shows a clear error and stays on the page for wrong credentials", async () => {
+    server.use(
+      http.post(LOGIN_URL, () =>
+        HttpResponse.json(
+          { success: false, responseStatusCode: 401, responseMessage: "Invalid credentials" },
+          { status: 401 },
+        ),
+      ),
+    );
+
+    renderLogin();
+    await fillAndSubmit("priya@ananta.in", "wrong");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("That email and password don't match");
+    expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBeNull();
+    expect(screen.queryByText("Dashboard home")).not.toBeInTheDocument();
+  });
+
+  it("explains when the server cannot be reached", async () => {
+    server.use(http.post(LOGIN_URL, () => HttpResponse.error()));
+
+    renderLogin();
+    await fillAndSubmit("priya@ananta.in", "secret");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("couldn't reach the server");
+  });
+
+  it("does not sign in when the response has no token", async () => {
+    server.use(
+      http.post(LOGIN_URL, () =>
+        HttpResponse.json({ success: true, responseStatusCode: 200, responseMessage: "ok", result: { doc: {} } }),
+      ),
+    );
+
+    renderLogin();
+    await fillAndSubmit("priya@ananta.in", "secret");
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBeNull();
+  });
+
+  it("validates empty and malformed fields without calling the API", async () => {
+    // Any request here fails the test: setup.ts uses onUnhandledRequest: "error".
+    renderLogin();
+    const user = await fillAndSubmit("", "");
+
+    expect(screen.getByText("Enter your email address.")).toBeInTheDocument();
+    expect(screen.getByText("Enter your password.")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Email"), "priya@");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByText(/Enter a valid email/)).toBeInTheDocument();
+  });
+
+  it("masks the password and lets the user reveal it", async () => {
+    renderLogin();
+    const user = userEvent.setup();
+    const password = screen.getByLabelText("Password");
+
+    expect(password).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(password).toHaveAttribute("type", "text");
+  });
+
+  it("disables the submit button while signing in", async () => {
+    let release!: () => void;
+    server.use(
+      http.post(LOGIN_URL, async () => {
+        await new Promise<void>((resolve) => (release = resolve));
+        return HttpResponse.json({
+          success: true,
+          responseStatusCode: 200,
+          result: { doc: { token: "jwt-123" } },
+        });
+      }),
+    );
+
+    renderLogin();
+    await fillAndSubmit("priya@ananta.in", "secret");
+
+    const button = await screen.findByRole("button", { name: /Signing in/ });
+    expect(button).toBeDisabled();
+    release();
+    await waitFor(() => expect(screen.getByText("Dashboard home")).toBeInTheDocument());
+  });
+});

@@ -3,6 +3,9 @@
 import { createContext, useEffect, useRef, useState } from "react";
 import { Bell, BellRing, X } from "lucide-react";
 
+import { COOKIES_STORAGE } from "@/constants";
+import { CookieUtils } from "@/utils/cookie-storage.utils";
+
 type Props = {
   children: React.ReactNode;
 };
@@ -22,13 +25,28 @@ const NotificationProvider = ({ children }: Props) => {
 
     const alreadyAsked = localStorage.getItem("notification_prompt_seen");
 
-    if (permission === "default" && !alreadyAsked) {
-      timeoutRef.current = setTimeout(() => {
-        setShowBanner(true);
-      }, 200);
+    if (permission !== "default" || alreadyAsked) return;
+
+    // Only prompt signed-in users: on /login the overlay covered the form and
+    // blocked sign-in until it was dismissed. This provider sits outside the
+    // router, so wait for the auth cookie (set by login / Google callback).
+    const isSignedIn = () => !!CookieUtils.getItem(COOKIES_STORAGE.auth_token);
+
+    const showWhenSignedIn = () => {
+      if (!isSignedIn()) return false;
+      timeoutRef.current = setTimeout(() => setShowBanner(true), 200);
+      return true;
+    };
+
+    let pollId: ReturnType<typeof setInterval> | undefined;
+    if (!showWhenSignedIn()) {
+      pollId = setInterval(() => {
+        if (showWhenSignedIn()) clearInterval(pollId);
+      }, 2000);
     }
 
     return () => {
+      if (pollId) clearInterval(pollId);
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
