@@ -25,4 +25,6 @@ export const DEFAULT_THEME_MODE: TThemeMode = "light";
 export const THEME_STORAGE = {
   brand: "_kyra-theme-brand",
   mode: "_kyra-theme-mode",
+  /** Light/dark for the sign-in screens only (does not affect the dashboard). */
+  authMode: "_kyra-auth-mode",
 };

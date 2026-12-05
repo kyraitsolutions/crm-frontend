@@ -72,12 +72,23 @@ Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so 
 - [x] Login fixes: the password field was plain text (now masked, with show/hide); the error message was always "Invalid username and password" (now specific: wrong credentials, network, rate limit, server); a 200 response without a token is no longer silently ignored; email is trimmed (case kept, because the backend matches email exactly); double submit is blocked; `autocomplete` works for password managers; the dead "Continue with Apple" button is removed
 - [x] The "Enable notifications" overlay no longer covers the login form (it now appears only after sign-in)
 - [x] Login tests: success, wrong credentials, network down, missing token, validation, password mask, loading state
+- [x] Login rebuilt from Figma "N1 · Authentication" (desktop 1440 / tablet 834 / phone 390): Google, email + password, Remember me (30 days on, 7 days off), Forgot password, "Sign in with OTP instead", "New to Kyra? Create account"
+- [x] Sign in with OTP (email): request → six-digit code → verify; resend countdown; invalid / expired states. Phone/SMS is shown but returns "SMS codes aren't available yet" (no phone field or SMS provider on the backend)
+- [x] Brand panel: WhatsApp inbox / Lead tracking / Campaigns switch the product preview; they also auto-rotate every 5 s (paused on hover/focus, off for reduced motion); brand-tinted gradient; legal footer
+- [x] Light/dark switch on the sign-in screens only (`_kyra-auth-mode` in localStorage, scoped `.dark` wrapper, so the dashboard is unaffected)
+- [x] Subtle SVG backdrop behind the form (static dot grid + rings); no blur filters, so it stays cheap to paint
+- [x] `KyraLoader` (`components/Loader/kyra-loader.tsx`): branded CSS-only loader
+- [x] Google callback: Figma "Loading" and "Failed" screens; a missing token now shows "Google sign-in failed" instead of a loader that never ends
+- [x] Login tests extended: OTP success, invalid code, expired code, SMS not available
+- [x] Removed `console.log` calls in `AuthService` (one logged the new password on reset)
 
 ### Next
 
-- [ ] Compare the login page against the Figma "Login (all states)" frames when the Figma connector is available, and adjust spacing and copy
-- [ ] Register, Forgot password, OTP, Reset password and Google callback on `AuthLayout`
-- [ ] "Remember me" (needs a decision on session length with the backend JWT expiry)
+- [ ] Register, Forgot password and Reset password on `AuthLayout` (Figma frames 7:124+)
+- [ ] "Remember me" sets the cookie lifetime only; the backend JWT expiry still decides the real session length
+- [ ] Account locked / Email not verified states are ready in the UI, but the backend does not send those codes yet
+- [ ] Phone OTP (SMS) needs a phone field on users and an SMS provider
+- [ ] Code-split routes (`React.lazy`): the main bundle is over 500 kB, which slows the first load of every page, including login
 - [ ] Settings → Appearance (brand swatches + Light/Dark/System) using `ThemeUtils`
 - [ ] App shell: sidebar and top bar on the `ky-*` tokens
 - [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
@@ -87,7 +98,7 @@ Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so 
 
 - The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
 - `ApiService` clears **all** cookies on any 401
-- Many `console.log` calls in services and route guards (`ProtectedOnly`, `AuthService`)
+- Many `console.log` calls in services and route guards (`ProtectedOnly`, Register, Forgot password)
 - `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake)
 
 ## Package audit (Dec 2026)

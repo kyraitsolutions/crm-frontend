@@ -5,6 +5,8 @@ export const API_ENDPOINT_PATH = {
     ME: `${API_PATH_PREFIX_USER}/me`,
     REGISTER: `${API_PATH_PREFIX_USER}/register`,
     LOGIN: `${API_PATH_PREFIX_USER}/login`,
+    LOGIN_OTP_REQUEST: `${API_PATH_PREFIX_USER}/login-otp/request`,
+    LOGIN_OTP_VERIFY: `${API_PATH_PREFIX_USER}/login-otp/verify`,
     FORGOT: `${API_PATH_PREFIX_USER}/forgot-password`,
     VERIFYOTP: `${API_PATH_PREFIX_USER}/verify-otp`,
     RESET: `${API_PATH_PREFIX_USER}/reset-password`,

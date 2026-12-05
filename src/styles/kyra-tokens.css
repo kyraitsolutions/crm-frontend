@@ -371,3 +371,9 @@
   --font-ky-ui: var(--ky-font-ui);
   --font-ky-mono: var(--ky-font-mono);
 }
+
+/* Auth brand panel: benefit auto-rotation timer (transform only). */
+@keyframes ky-benefit-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

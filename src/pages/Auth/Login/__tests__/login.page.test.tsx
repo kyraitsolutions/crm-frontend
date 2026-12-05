@@ -13,6 +13,8 @@ import { LoginPage } from "../login.page";
 // POST .../auth/login → result.doc.token → auth cookie → redirect to "/".
 
 const LOGIN_URL = "*/auth/login";
+const OTP_REQUEST_URL = "*/auth/login-otp/request";
+const OTP_VERIFY_URL = "*/auth/login-otp/verify";
 
 const renderLogin = () =>
   render(
@@ -73,7 +75,7 @@ describe("LoginPage", () => {
     renderLogin();
     await fillAndSubmit("priya@ananta.in", "wrong");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("That email and password don't match");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong password");
     expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBeNull();
     expect(screen.queryByText("Dashboard home")).not.toBeInTheDocument();
   });
@@ -84,7 +86,7 @@ describe("LoginPage", () => {
     renderLogin();
     await fillAndSubmit("priya@ananta.in", "secret");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("couldn't reach the server");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach Kyra");
   });
 
   it("does not sign in when the response has no token", async () => {
@@ -144,5 +146,94 @@ describe("LoginPage", () => {
     expect(button).toBeDisabled();
     release();
     await waitFor(() => expect(screen.getByText("Dashboard home")).toBeInTheDocument());
+  });
+  describe("sign in with OTP", () => {
+    const ok = (doc: unknown = {}) =>
+      HttpResponse.json({ success: true, responseStatusCode: 200, responseMessage: "ok", result: { doc } });
+
+    const goToCodeStep = async () => {
+      const user = userEvent.setup();
+      renderLogin();
+      await user.click(screen.getByRole("button", { name: "Sign in with OTP instead" }));
+      await user.type(await screen.findByLabelText("Email"), "priya@ananta.in");
+      await user.click(screen.getByRole("button", { name: "Send code" }));
+      await screen.findByText("Enter your sign-in code", {}, { timeout: 3000 });
+      return user;
+    };
+
+    it("requests a code, verifies it and signs in", async () => {
+      let requestBody: unknown;
+      let verifyBody: unknown;
+      server.use(
+        http.post(OTP_REQUEST_URL, async ({ request }) => {
+          requestBody = await request.json();
+          return ok();
+        }),
+        http.post(OTP_VERIFY_URL, async ({ request }) => {
+          verifyBody = await request.json();
+          return ok({ id: "u1", token: "jwt-otp" });
+        }),
+      );
+
+      const user = await goToCodeStep();
+      const verify = screen.getByRole("button", { name: "Verify and sign in" });
+      expect(verify).toBeDisabled();
+
+      await user.type(screen.getByLabelText("Digit 1"), "123456");
+      await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
+
+      expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
+      expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBe("jwt-otp");
+      expect(requestBody).toEqual({ email: "priya@ananta.in" });
+      expect(verifyBody).toEqual({ email: "priya@ananta.in", otp: "123456" });
+    });
+
+    it("shows an invalid-code error and stays signed out", async () => {
+      server.use(
+        http.post(OTP_REQUEST_URL, () => ok()),
+        http.post(OTP_VERIFY_URL, () =>
+          HttpResponse.json(
+            { success: false, responseStatusCode: 401, responseMessage: "Invalid code", code: "OTP_INVALID" },
+            { status: 401 },
+          ),
+        ),
+      );
+
+      const user = await goToCodeStep();
+      await user.type(screen.getByLabelText("Digit 1"), "000000");
+      await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
+
+      expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Invalid code");
+      expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBeNull();
+    });
+
+    it("tells the user when the code has expired", async () => {
+      server.use(
+        http.post(OTP_REQUEST_URL, () => ok()),
+        http.post(OTP_VERIFY_URL, () =>
+          HttpResponse.json(
+            { success: false, responseStatusCode: 400, responseMessage: "Code expired", code: "OTP_EXPIRED" },
+            { status: 400 },
+          ),
+        ),
+      );
+
+      const user = await goToCodeStep();
+      await user.type(screen.getByLabelText("Digit 1"), "111111");
+      await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
+
+      expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Code expired");
+      expect(screen.getByRole("button", { name: "Verify and sign in" })).toBeDisabled();
+    });
+
+    it("does not call the API when SMS is chosen", async () => {
+      const user = userEvent.setup();
+      renderLogin();
+      await user.click(screen.getByRole("button", { name: "Sign in with OTP instead" }));
+      await user.click(await screen.findByRole("radio", { name: "Phone" }));
+      await user.click(screen.getByRole("button", { name: "Send code" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("SMS codes aren't available yet");
+    });
   });
 });
