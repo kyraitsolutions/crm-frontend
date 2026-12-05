@@ -81,10 +81,17 @@ Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so 
 - [x] Google callback: Figma "Loading" and "Failed" screens; a missing token now shows "Google sign-in failed" instead of a loader that never ends
 - [x] Login tests extended: OTP success, invalid code, expired code, SMS not available
 - [x] Removed `console.log` calls in `AuthService` (one logged the new password on reset)
+- [x] Register rebuilt from Figma "11 · Create account" (7:124) on `AuthLayout`: Google, first/last name, work email, phone, password with strength meter + rule checklist, confirm password, Terms checkbox, "Already have an account? Sign in". Fixes: password was shown as plain text, the API response (token) was logged to the console, the Google URL was hard-coded to production, the Apple button did nothing. `409` offers "Go to sign in". Same password rules as the backend
+- [x] Brand panel tabs are side by side (segmented control). The active pill slides between tabs and a pink outline traces around it as the 5 s timer (one CSS stroke animation)
+- [x] Light mode: soft grey canvas with brand washes and the form on a raised card (tablet/desktop); phone stays full-bleed
+- [x] Checkbox and radio redone: 18px box/circle with an animated tick/dot, readable in light and dark
+- [x] Register tests: success payload (email lowercased, phone normalised), client validation blocks the API, already-registered → sign in
 
 ### Next
 
-- [ ] Register, Forgot password and Reset password on `AuthLayout` (Figma frames 7:124+)
+- [ ] Forgot password / Check inbox / Set new password / Password updated on `AuthLayout` (Figma 7:148–7:184)
+- [ ] Verify email after sign-up (Figma 12 · 7:136): needs a backend endpoint first
+- [ ] Terms and Privacy links: no pages yet (Figma "04 · Terms & Privacy")
 - [ ] "Remember me" sets the cookie lifetime only; the backend JWT expiry still decides the real session length
 - [ ] Account locked / Email not verified states are ready in the UI, but the backend does not send those codes yet
 - [ ] Phone OTP (SMS) needs a phone field on users and an SMS provider
@@ -94,11 +101,17 @@ Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so 
 - [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
 - [ ] Unify icons on Lucide (Tabler is used in 9 files, react-icons in 37)
 
+### Work plan (one area per day; UI and its API fixed together)
+
+1. Login + registration (done on `fix/login`)
+2. Sidebar + Settings (profile incl. phone, appearance, notifications)
+3. Then one module per day (Leads, Inbox, Campaigns, …), each on its own `fix/<area>` branch
+
 ### Known issues (not changed yet)
 
 - The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
 - `ApiService` clears **all** cookies on any 401
-- Many `console.log` calls in services and route guards (`ProtectedOnly`, Register, Forgot password)
+- Many `console.log` calls in services and route guards (`ProtectedOnly`, Forgot password)
 - `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake)
 
 ## Package audit (Dec 2026)

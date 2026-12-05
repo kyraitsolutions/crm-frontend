@@ -1,4 +1,5 @@
-import { Loader2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, Loader2 } from "lucide-react";
 import {
   forwardRef,
   useRef,
@@ -11,7 +12,9 @@ import {
 
 import alertIcon from "@/assets/auth/alert.svg";
 import mailIcon from "@/assets/auth/mail.svg";
+import { alertSlide } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import type { ApiError } from "@/types";
 
 // Building blocks for the auth screens, matched to Figma "N1 · Authentication".
 // Sizes: inputs 44px / buttons 40px / OTP boxes 52px, radius 10px, 16px vertical rhythm.
@@ -48,6 +51,30 @@ export const AuthAlert = ({
       {action}
     </div>
   </div>
+);
+
+export type TAuthAlert = { tone: TAlertTone; title: string; message?: string };
+
+/** Connection / rate-limit / server errors, worded the same on every auth screen. */
+export const networkOrServerAlert = (error: Partial<ApiError> | undefined): TAuthAlert | null => {
+  const status = error?.status;
+  if (status === 0) return { tone: "danger", title: "Can't reach Kyra", message: "Check your connection and try again." };
+  if (status === 429) return { tone: "danger", title: "Too many attempts", message: error?.message || "Wait a few minutes, then try again." };
+  if (status && status >= 500) return { tone: "danger", title: "Something went wrong", message: "Please try again in a moment." };
+  return null;
+};
+
+/** Animated slot: slides an alert in/out without shifting the form abruptly. */
+export const AuthAlertSlot = ({ alert, action }: { alert: TAuthAlert | null; action?: ReactNode }) => (
+  <AnimatePresence initial={false}>
+    {alert && (
+      <motion.div key={alert.title} variants={alertSlide} initial="hidden" animate="visible" exit="exit" className="overflow-hidden">
+        <AuthAlert tone={alert.tone} title={alert.title} action={action}>
+          {alert.message}
+        </AuthAlert>
+      </motion.div>
+    )}
+  </AnimatePresence>
 );
 
 export const authInputClass = cn(
@@ -131,41 +158,57 @@ export const AuthLinkButton = ({ className, ...props }: ButtonHTMLAttributes<HTM
   />
 );
 
-/** Figma checkbox: 30×36 tile, sunken "□" off / pink-subtle "✓" on. */
+/** Checkbox: 18px box, pink fill + white tick when on. Label is clickable. Works in light and dark. */
 export const KyraCheckbox = ({
   checked,
   onCheckedChange,
   label,
   id,
+  invalid,
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
-  label: string;
+  label: ReactNode;
   id: string;
+  invalid?: boolean;
 }) => (
-  <div className="flex items-center gap-1.5">
+  <div className="flex items-center gap-2.5">
     <button
       id={id}
       type="button"
       role="checkbox"
       aria-checked={checked}
+      aria-invalid={invalid || undefined}
       aria-labelledby={`${id}-label`}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "flex h-9 w-[30px] items-center justify-center rounded-[6px] text-sm font-medium leading-5 transition-colors",
+        "group relative flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-[background-color,border-color,box-shadow] duration-150",
         "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring",
-        checked ? "bg-ky-primary-subtle text-ky-primary" : "bg-ky-bg-surface-sunken text-ky-text-secondary",
+        checked
+          ? "border-ky-primary bg-ky-primary text-ky-primary-foreground"
+          : cn("bg-ky-bg-surface hover:border-ky-primary", invalid ? "border-ky-danger" : "border-ky-border-strong"),
       )}
     >
-      <span aria-hidden>{checked ? "✓" : "□"}</span>
+      <Check
+        aria-hidden
+        strokeWidth={3}
+        className={cn(
+          "size-3 transition-[opacity,transform] duration-150",
+          checked ? "scale-100 opacity-100" : "scale-50 opacity-0",
+        )}
+      />
     </button>
-    <span id={`${id}-label`} className="cursor-pointer text-sm leading-5 text-ky-text" onClick={() => onCheckedChange(!checked)}>
+    <span
+      id={`${id}-label`}
+      className="cursor-pointer select-none text-sm leading-5 text-ky-text"
+      onClick={() => onCheckedChange(!checked)}
+    >
       {label}
     </span>
   </div>
 );
 
-/** Figma radio: 32×36 tile, "○" off / pink "●" on. */
+/** Radio group: 18px circle, pink ring + dot when selected. Matches KyraCheckbox. */
 export const KyraRadioGroup = <T extends string>({
   value,
   onValueChange,
@@ -187,16 +230,21 @@ export const KyraRadioGroup = <T extends string>({
           role="radio"
           aria-checked={selected}
           onClick={() => onValueChange(option.value)}
-          className="group flex items-center gap-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring"
+          className="group flex items-center gap-2 rounded-[6px] py-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring"
         >
           <span
             aria-hidden
             className={cn(
-              "flex h-9 w-8 items-center justify-center rounded-[6px] text-sm font-medium leading-5 transition-colors",
-              selected ? "bg-ky-primary-subtle text-ky-primary" : "bg-ky-bg-surface-sunken text-ky-text-secondary",
+              "flex size-[18px] items-center justify-center rounded-full border bg-ky-bg-surface transition-colors duration-150",
+              selected ? "border-ky-primary" : "border-ky-border-strong group-hover:border-ky-primary",
             )}
           >
-            {selected ? "●" : "○"}
+            <span
+              className={cn(
+                "size-2 rounded-full bg-ky-primary transition-[opacity,transform] duration-150",
+                selected ? "scale-100 opacity-100" : "scale-50 opacity-0",
+              )}
+            />
           </span>
           <span className="text-sm font-medium leading-5 text-ky-text">{option.label}</span>
         </button>

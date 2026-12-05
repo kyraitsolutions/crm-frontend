@@ -5,12 +5,13 @@ import { Link, useNavigate } from "react-router-dom";
 import eyeIcon from "@/assets/auth/eye.svg";
 import googleMark from "@/assets/auth/google.svg";
 import { COOKIES_STORAGE } from "@/constants";
-import { alertSlide, fadeUp, shake, staggerContainer } from "@/lib/motion";
+import { fadeUp, shake, staggerContainer } from "@/lib/motion";
 import { AuthService } from "@/services";
 import type { ApiError } from "@/types";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
 import {
   AuthAlert,
+  AuthAlertSlot,
   AuthField,
   AuthHeading,
   AuthLinkButton,
@@ -18,6 +19,8 @@ import {
   KyraCheckbox,
   KyraRadioGroup,
   OtpCodeInput,
+  networkOrServerAlert,
+  type TAuthAlert,
 } from "../components/auth-form-parts";
 import { AuthLayout } from "../components/auth-layout";
 
@@ -43,17 +46,9 @@ const DEFAULT_DAYS = 7;
 type TStep = "password" | "otp-request" | "otp-code";
 type TOtpChannel = "email" | "phone";
 type TFieldErrors = { email?: string; password?: string };
-type TAlert = { tone: "danger" | "warning"; title: string; message?: string };
+type TAlert = TAuthAlert;
 type TSignInError = TAlert & { kind: "wrong" | "locked" | "unverified" | "other" };
 type TCodeError = TAlert & { kind: "invalid" | "expired" | "other" };
-
-const networkOrServerAlert = (error: Partial<ApiError> | undefined): TAlert | null => {
-  const status = error?.status;
-  if (status === 0) return { tone: "danger", title: "Can't reach Kyra", message: "Check your connection and try again." };
-  if (status === 429) return { tone: "danger", title: "Too many attempts", message: "Wait a few minutes, then try again." };
-  if (status && status >= 500) return { tone: "danger", title: "Something went wrong", message: "Please try again in a moment." };
-  return null;
-};
 
 const toSignInError = (error: Partial<ApiError> | undefined): TSignInError => {
   const generic = networkOrServerAlert(error);
@@ -78,18 +73,6 @@ const toCodeError = (error: Partial<ApiError> | undefined): TCodeError => {
     return { kind: "invalid", tone: "danger", title: "Invalid code", message: "Check the code and try again." };
   return { kind: "other", tone: "danger", title: "Couldn't verify the code", message: error?.message || "Please try again." };
 };
-
-const AlertSlot = ({ alert }: { alert: TAlert | null }) => (
-  <AnimatePresence initial={false}>
-    {alert && (
-      <motion.div key={alert.title} variants={alertSlide} initial="hidden" animate="visible" exit="exit" className="overflow-hidden">
-        <AuthAlert tone={alert.tone} title={alert.title}>
-          {alert.message}
-        </AuthAlert>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -275,7 +258,7 @@ export function LoginPage() {
 
                   <AuthHeading title="Sign in to your account" description="Welcome back. Enter your details to continue." />
 
-                  <AlertSlot alert={signInError && signInError.kind !== "unverified" ? signInError : null} />
+                  <AuthAlertSlot alert={signInError && signInError.kind !== "unverified" ? signInError : null} />
 
                   <button
                     type="button"
@@ -376,7 +359,7 @@ export function LoginPage() {
                 <form onSubmit={handleRequestCode} noValidate className="flex flex-col gap-4">
                   <AuthHeading title="Sign in with OTP" description="Choose where to receive a one-time sign-in code." />
 
-                  <AlertSlot alert={requestAlert} />
+                  <AuthAlertSlot alert={requestAlert} />
 
                   <KyraRadioGroup
                     label="Code delivery method"
@@ -441,7 +424,7 @@ export function LoginPage() {
                     description={`Enter the six-digit code sent to ${trimmedEmail}.`}
                   />
 
-                  <AlertSlot alert={codeError ?? requestAlert} />
+                  <AuthAlertSlot alert={codeError ?? requestAlert} />
 
                   <OtpCodeInput
                     value={code}

@@ -1,285 +1,387 @@
-import Section from "@/components/sections/Section";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { COOKIES_STORAGE } from "@/constants";
-import { cn } from "@/lib/utils";
-import { AuthService } from "@/services";
-// import { motion } from "framer-motion";
-import { CookieUtils } from "@/utils/cookie-storage.utils";
-import { Loader2 } from "lucide-react";
+import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import eyeIcon from "@/assets/auth/eye.svg";
+import googleMark from "@/assets/auth/google.svg";
+import { COOKIES_STORAGE } from "@/constants";
+import { fadeUp, shake, staggerContainer } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import { AuthService } from "@/services";
+import type { ApiError } from "@/types";
+import { CookieUtils } from "@/utils/cookie-storage.utils";
+import {
+  AuthAlertSlot,
+  AuthField,
+  AuthHeading,
+  AuthPrimaryButton,
+  KyraCheckbox,
+  networkOrServerAlert,
+  type TAuthAlert,
+} from "../components/auth-form-parts";
+import { AuthLayout } from "../components/auth-layout";
 
-const features = [
-  {
-    icon: "⚡",
-    title: "Instant setup",
-    desc: "Get your workspace ready in under 2 minutes.",
-  },
-  {
-    icon: "🔒",
-    title: "Enterprise-grade security",
-    desc: "Your data is encrypted and never shared.",
-  },
-  {
-    icon: "🌍",
-    title: "Global reach",
-    desc: "Operate across regions with multi-currency support.",
-  },
-];
+// ─── Register contract ────────────────────────────────────────────────────────
+// POST /api/auth/register { firstName, lastName, email, phone?, password }
+// 201 → token at response.data.doc.token → auth cookie → "/" (onboarding picks up from there).
+// 400 INVALID_EMAIL | FIRST_NAME_REQUIRED | WEAK_PASSWORD | INVALID_PHONE
+// 409 EMAIL_ALREADY_REGISTERED · 429 REGISTER_RATE_LIMITED
+// The password rules below are the same ones the backend enforces.
+//
+// Figma: "N1 · Authentication · Light" → "11 · Create account" (7:124).
+// ──────────────────────────────────────────────────────────────────────────────
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\+?\d{7,15}$/;
+
+const PASSWORD_RULES = [
+  { id: "length", label: "At least 8 characters", test: (p: string) => p.length >= 8 },
+  { id: "case", label: "Uppercase and lowercase letters", test: (p: string) => /[a-z]/.test(p) && /[A-Z]/.test(p) },
+  { id: "symbol", label: "A number and a special character", test: (p: string) => /\d/.test(p) && /[^A-Za-z0-9]/.test(p) },
+] as const;
+
+const STRENGTH = [
+  { label: "Too weak", tone: "bg-ky-danger", text: "text-ky-danger" },
+  { label: "Weak", tone: "bg-ky-danger", text: "text-ky-danger" },
+  { label: "Fair", tone: "bg-ky-warning", text: "text-ky-warning" },
+  { label: "Good", tone: "bg-ky-success", text: "text-ky-success" },
+  { label: "Strong", tone: "bg-ky-success", text: "text-ky-success" },
+] as const;
+
+/** 0–4: one point per rule met, plus one for 12+ characters once all rules pass. */
+const passwordScore = (password: string) => {
+  if (!password) return 0;
+  const met = PASSWORD_RULES.filter((rule) => rule.test(password)).length;
+  return met === PASSWORD_RULES.length && password.length >= 12 ? 4 : met;
+};
+
+type TField = "firstName" | "lastName" | "email" | "phone" | "password" | "confirmPassword" | "terms";
+type TFieldErrors = Partial<Record<TField, string>>;
+type TRegisterAlert = TAuthAlert & { kind: "exists" | "other" };
+
+const toRegisterAlert = (error: Partial<ApiError> | undefined): TRegisterAlert => {
+  const generic = networkOrServerAlert(error);
+  if (generic) return { kind: "other", ...generic };
+  if (error?.status === 409 || error?.code === "EMAIL_ALREADY_REGISTERED")
+    return { kind: "exists", tone: "warning", title: "You already have an account", message: "Sign in with this email instead." };
+  return { kind: "other", tone: "danger", title: "Couldn't create your account", message: error?.message || "Please try again." };
+};
+
+const PasswordToggle = ({ shown, onToggle }: { shown: boolean; onToggle: () => void }) => (
+  <button
+    type="button"
+    onClick={onToggle}
+    aria-label={shown ? "Hide password" : "Show password"}
+    aria-pressed={shown}
+    className="flex shrink-0 items-center gap-[5px] rounded-ky-sm text-xs leading-4 text-ky-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring"
+  >
+    <img src={eyeIcon} alt="" width={18} height={18} className="size-[18px]" />
+    {shown ? "Hide" : "Show"}
+  </button>
+);
+
+const PasswordStrength = ({ password }: { password: string }) => {
+  const score = passwordScore(password);
+  const strength = STRENGTH[score];
+  return (
+    <div className="flex flex-col gap-2.5" aria-live="polite">
+      <div className="flex items-center justify-between text-xs leading-4">
+        <span className="text-ky-text-secondary">Password strength</span>
+        {password && <span className={cn("font-medium", strength.text)}>{strength.label}</span>}
+      </div>
+      <div className="grid grid-cols-4 gap-1.5" aria-hidden>
+        {[1, 2, 3, 4].map((bar) => (
+          <span key={bar} className="h-1 overflow-hidden rounded-full bg-ky-bg-surface-sunken">
+            <span
+              className={cn(
+                "block h-full origin-left rounded-full transition-transform duration-300 ease-out",
+                strength.tone,
+                score >= bar ? "scale-x-100" : "scale-x-0",
+              )}
+            />
+          </span>
+        ))}
+      </div>
+      <ul className="flex flex-col gap-1.5">
+        {PASSWORD_RULES.map((rule) => {
+          const met = rule.test(password);
+          return (
+            <li
+              key={rule.id}
+              className={cn(
+                "flex items-center gap-2 text-xs leading-4 transition-colors",
+                met ? "text-ky-text" : "text-ky-text-secondary",
+              )}
+            >
+              <Check
+                aria-hidden
+                strokeWidth={2.5}
+                className={cn("size-3.5 transition-colors", met ? "text-ky-success" : "text-ky-border-strong")}
+              />
+              <span>
+                {rule.label}
+                <span className="sr-only">{met ? " (done)" : " (not yet)"}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
 export function Register() {
   const navigate = useNavigate();
-  const [error, setError] = useState({
-    message: "",
-    status: false
-  });
-  const [formData, setFormData] = useState({
+  const authService = new AuthService();
+  const shakeControls = useAnimationControls();
+
+  const [form, setForm] = useState({
     firstName: "",
     lastName: "",
     email: "",
+    phone: "",
     password: "",
-    confirmPassword: ""
+    confirmPassword: "",
   });
+  const [agreed, setAgreed] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [errors, setErrors] = useState<TFieldErrors>({});
+  const [alert, setAlert] = useState<TRegisterAlert | null>(null);
   const [loading, setLoading] = useState(false);
-  const authService = new AuthService();
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const update = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+    setErrors((errs) => ({ ...errs, [field]: undefined }));
+    setAlert(null);
+  };
+
+  const validate = (): TFieldErrors => {
+    const email = form.email.trim();
+    const phone = form.phone.replace(/[^\d+]/g, "");
+    return {
+      firstName: form.firstName.trim() ? undefined : "Enter your first name.",
+      email: !email
+        ? "Enter your work email."
+        : EMAIL_PATTERN.test(email)
+          ? undefined
+          : "Enter a valid email, like name@company.com.",
+      phone: phone && !PHONE_PATTERN.test(phone) ? "Enter a valid phone number, like +91 98765 43210." : undefined,
+      password: PASSWORD_RULES.every((rule) => rule.test(form.password))
+        ? undefined
+        : "Your password doesn't meet all the rules below.",
+      confirmPassword: !form.confirmPassword
+        ? "Confirm your password."
+        : form.confirmPassword === form.password
+          ? undefined
+          : "Passwords don't match.",
+      terms: agreed ? undefined : "Agree to the Terms and Privacy Policy to continue.",
+    };
+  };
+
   const handleRegister = async (e: React.FormEvent) => {
-
     e.preventDefault();
+    if (loading) return;
 
-    if (formData.confirmPassword !== formData.password) {
-      setError({ message: "Passwords do not match", status: true });
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) {
+      shakeControls.start("shake");
+      // Move focus to the first field that needs attention.
+      const first = (Object.keys(nextErrors) as TField[]).find((key) => nextErrors[key]);
+      document.getElementById(first === "terms" ? "terms" : `register-${first}`)?.focus();
       return;
     }
+
     try {
       setLoading(true);
-
-      const response = await authService.register(formData);
-      console.log("Registration response:", response.data); // Log the response for debugging
-      if (response.status === 201) {
-        CookieUtils.setItem(COOKIES_STORAGE.auth_token, response.data?.doc?.token);
+      setAlert(null);
+      const phone = form.phone.replace(/[^\d+]/g, "");
+      const response = await authService.register({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim().toLowerCase(),
+        ...(phone ? { phone } : {}),
+        password: form.password,
+      });
+      const token = response.data?.doc?.token;
+      if (response.status === 201 && token) {
+        CookieUtils.setItem(COOKIES_STORAGE.auth_token, token);
         navigate("/", { replace: true });
+        return;
       }
-    }
-    catch (error: any) {
-      setError({ message: error.message, status: true })
-      console.log(error)
-      console.error("Registration error:", error);
-    }
-    finally {
+      setAlert(toRegisterAlert({ message: response.message }));
+    } catch (err) {
+      setAlert(toRegisterAlert(err as ApiError));
+      shakeControls.start("shake");
+    } finally {
       setLoading(false);
     }
   };
 
-
+  const handleGoogle = () => {
+    setGoogleLoading(true);
+    CookieUtils.clear();
+    window.location.href = `${import.meta.env.VITE_API_URL}/api/auth/google`;
+  };
 
   return (
-    <Section>
-      <div className="h-screen w-screen flex ">
-        <aside
-          className="hidden lg:flex flex-col gap-16 w-[65%] p-10 relative overflow-hidden"
-          style={{
-            background:
-              "linear-gradient(145deg, #3B1FA8 0%, #7C3AED 55%, #C026D3 100%)",
-          }}
-        >
-          <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full opacity-20 bg-[radial-gradient(circle,#fff,transparent)]" />
-          <div className="absolute -bottom-20 -left-16 w-64 h-64 rounded-full opacity-10 bg-[radial-gradient(circle,#fff,transparent)]" />
+    <AuthLayout>
+      <motion.div variants={staggerContainer(0.05)} initial="hidden" animate="visible">
+        <motion.div variants={fadeUp}>
+          <motion.div variants={shake} initial="idle" animate={shakeControls}>
+            <form onSubmit={handleRegister} noValidate className="flex flex-col gap-4">
+              <AuthHeading title="Create your account" description="Set up your Kyra account to get started." />
 
-          {/* Brand */}
-          <div className="relative z-10">
-            <div className="flex items-center gap-2 mb-16">
-              <div className="w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold text-white bg-white/50 backdrop-blur-sm">
-                ◈
-              </div>
-              <span className="text-white font-semibold text-lg tracking-tight">
-                Kyra CRM
-              </span>
-            </div>
+              <AuthAlertSlot
+                alert={alert}
+                action={
+                  alert?.kind === "exists" ? (
+                    <Link
+                      to="/login"
+                      className="w-fit rounded-ky-sm text-xs font-medium leading-4 text-ky-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring"
+                    >
+                      Go to sign in
+                    </Link>
+                  ) : undefined
+                }
+              />
 
-            <p className="text-xs font-semibold tracking-widest uppercase text-white mb-4">
-              Almost there
-            </p>
-            <h1 className="text-4xl font-bold text-white leading-snug mb-4">
-              Looks like new <br />
-              <span className="text-white">Create your account</span>
-            </h1>
-            <p className="text-purple-300 text-sm leading-relaxed max-w-xs">
-              Tell us about your company so we can personalise your workspace,
-              invoices, and reports from day one.
-            </p>
-          </div>
-
-          {/* Features */}
-          <div className="relative z-10 space-y-5">
-            {features.map((f) => (
-              <div key={f.title} className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-2xl flex items-center justify-center text-xl shrink-0 bg-white">
-                  {f.icon}
-                </div>
-                <div>
-                  <p className="text-white text-sm font-semibold">{f.title}</p>
-                  <p className="text-purple-300 text-xs mt-0.5">{f.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <p className="relative z-10 text-white text-xs">
-            © {new Date().getFullYear()} Kyra AI CRM · Privacy · Terms
-          </p>
-        </aside>
-        <div className="flex flex-1 justify-center h-full bg-white">
-          <div className="w-full p-10 flex flex-col justify-center max-w-md">
-            <div className="">
-              <h1 className="text-2xl font-semibold">
-                Create an account
-              </h1>
-              <p className="text-muted-foreground text-sm">
-                Sign up to get started
-              </p>
-            </div>
-            {/* Invalid creds error  */}
-            <div>
-              {error.status && <p className="mt-2 text-xs text-red-500">{error.message}</p>}
-            </div>
-            <form onSubmit={handleRegister} className="space-y-5 mt-3">
-              <div className="grid gap-3">
-                <Label htmlFor="firstName">First Name*</Label>
-                <Input
-                  id="firstName"
-                  type="firstName"
-                  value={formData.firstName}
-                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                  placeholder="John"
-                  className="input-field"
-                  required
-                />
-              </div>
-              <div className="grid gap-3">
-                <Label htmlFor="lastName">Last Name*</Label>
-                <Input
-                  id="lastName"
-                  type="lastName"
-                  value={formData.lastName}
-                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  placeholder="Doe"
-                  className="input-field"
-                  required
-                />
-              </div>
-              <div className="grid gap-3">
-                <Label htmlFor="email">Email*</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="you@example.com"
-                  className="input-field"
-                  required
-                />
-              </div>
-
-              <div className="grid gap-3">
-                <Label htmlFor="password">Password*</Label>
-                <Input
-                  id="password"
-                  // type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  placeholder="••••••••"
-                  className="input-field"
-                  required
-                />
-              </div>
-              <div className="grid gap-3">
-                <Label htmlFor="confirmPassword">Confirm Password*</Label>
-                <Input
-                  id="confirmPassword"
-                  // type="password"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  placeholder="••••••••"
-                  className="input-field"
-                  required
-                />
-              </div>
-
-              <Button type="submit" className="w-full mt-4 rounded-2xl" disabled={loading && formData.confirmPassword !== formData.password}>
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {loading ? "Creating account..." : "Create account"}
-              </Button>
-            </form>
-            <div className="my-6 flex items-center justify-center">
-              <Separator className="w-1/4" />
-              <span className="mx-2 text-sm text-muted-foreground">or</span>
-              <Separator className="w-1/4" />
-            </div>
-            <div className="grid gap-3">
-
-              {/* Google Login */}
-              <Button
-                asChild
-                variant="outline"
+              <button
                 type="button"
-                onClick={() => {
-                  CookieUtils.clear();
-                  window.location.href =
-                    "https://crm-backend-7lf9.onrender.com/api/auth/google";
-                  // "http://localhost:3000/api/auth/google";
-                }}
-                className={cn(
-                  "w-full flex items-center justify-center gap-2 hover:bg-gray-50 rounded-2xl",
-                )}
+                onClick={handleGoogle}
+                disabled={loading || googleLoading}
+                className="flex h-10 w-full items-center justify-center gap-3 rounded-[10px] border border-ky-border-strong bg-ky-bg-surface text-sm font-medium leading-5 text-ky-text transition-colors hover:bg-ky-bg-surface-sunken focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <div>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    className="h-4 w-4"
-                  >
-                    <path
-                      d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                  Continue with Google
-                </div>
-              </Button>
+                <img src={googleMark} alt="" width={18} height={18} className="size-[18px]" />
+                {googleLoading ? "Redirecting to Google…" : "Continue with Google"}
+              </button>
 
-              {/* Apple Login */}
-              <Button
-                variant="outline"
-                type="button"
-                className="w-full flex items-center justify-center gap-2 hover:bg-gray-50"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5 fill-current"
-                >
-                  <path d="M16.365 1.43c0 1.14-.417 2.03-1.252 2.715-.9.715-1.904 1.07-3.01 1.01-.05-1.04.377-1.98 1.242-2.685.867-.71 1.888-1.08 3.02-1.04zm3.365 17.2c-.592 1.39-1.313 2.59-2.168 3.6-.916 1.09-1.742 1.63-2.477 1.63-.41 0-.91-.12-1.48-.36-.57-.24-1.1-.36-1.57-.36-.49 0-1.04.12-1.64.36-.6.24-1.08.37-1.46.37-.69 0-1.44-.51-2.25-1.54-.82-1.03-1.51-2.22-2.06-3.57-.56-1.38-.84-2.7-.84-3.97 0-1.47.31-2.74.93-3.82.59-1.03 1.38-1.54 2.36-1.54.46 0 1.02.11 1.68.34.65.22 1.08.33 1.3.33.17 0 .65-.16 1.44-.47.76-.28 1.4-.42 1.92-.42 1.4 0 2.56.59 3.44 1.78.82 1.09 1.24 2.52 1.24 4.3 0 1.27-.25 2.57-.73 3.9z" />
-                </svg>
-                Continue with Apple
-              </Button>
-            </div>
-            <div className="flex justify-center mt-4 text-sm text-muted-foreground">
-              Already have an account?{" "}
+              <div className="flex items-center gap-3" aria-hidden>
+                <span className="h-px flex-1 bg-ky-border" />
+                <span className="text-xs leading-4 text-ky-text-secondary">or</span>
+                <span className="h-px flex-1 bg-ky-border" />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">
+                <AuthField
+                  id="register-firstName"
+                  name="given-name"
+                  label="First name"
+                  autoComplete="given-name"
+                  placeholder="Priya"
+                  value={form.firstName}
+                  error={errors.firstName}
+                  onChange={update("firstName")}
+                />
+                <AuthField
+                  id="register-lastName"
+                  name="family-name"
+                  label="Last name"
+                  autoComplete="family-name"
+                  placeholder="Sharma"
+                  value={form.lastName}
+                  error={errors.lastName}
+                  onChange={update("lastName")}
+                />
+              </div>
+
+              <AuthField
+                id="register-email"
+                name="email"
+                label="Work email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="priya@company.com"
+                value={form.email}
+                error={errors.email}
+                onChange={update("email")}
+              />
+
+              <AuthField
+                id="register-phone"
+                name="tel"
+                label="Phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="+91  98765 43210"
+                value={form.phone}
+                error={errors.phone}
+                onChange={update("phone")}
+              />
+
+              <div className="flex flex-col gap-3">
+                <AuthField
+                  id="register-password"
+                  name="new-password"
+                  label="Password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Create a password"
+                  value={form.password}
+                  error={errors.password}
+                  onChange={update("password")}
+                  trailing={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+                />
+                <PasswordStrength password={form.password} />
+              </div>
+
+              <AuthField
+                id="register-confirmPassword"
+                name="confirm-password"
+                label="Confirm password"
+                type={showConfirm ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="Re-enter your password"
+                value={form.confirmPassword}
+                error={errors.confirmPassword}
+                onChange={update("confirmPassword")}
+                trailing={<PasswordToggle shown={showConfirm} onToggle={() => setShowConfirm((v) => !v)} />}
+              />
+
+              <div className="flex flex-col gap-1.5">
+                <KyraCheckbox
+                  id="terms"
+                  checked={agreed}
+                  invalid={!!errors.terms}
+                  onCheckedChange={(value) => {
+                    setAgreed(value);
+                    setErrors((errs) => ({ ...errs, terms: undefined }));
+                  }}
+                  label="I agree to the Terms and Privacy Policy"
+                />
+                <AnimatePresence initial={false}>
+                  {errors.terms && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="text-xs leading-4 text-ky-danger"
+                    >
+                      {errors.terms}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <AuthPrimaryButton type="submit" loading={loading} loadingText="Creating account…" disabled={googleLoading}>
+                Create account
+              </AuthPrimaryButton>
+
               <Link
                 to="/login"
-                className="ml-1 font-medium text-primary hover:underline"
+                className="rounded-ky-sm text-center text-sm font-medium leading-5 text-ky-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring"
               >
-                Log in
+                Already have an account? Sign in
               </Link>
-            </div>
-          </div>
-
-
-        </div>
-      </div>
-    </Section >
+            </form>
+          </motion.div>
+        </motion.div>
+      </motion.div>
+    </AuthLayout>
   );
 }

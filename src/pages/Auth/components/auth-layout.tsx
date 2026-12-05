@@ -13,7 +13,7 @@ import { LocalStorageUtils } from "@/utils/local-storage.utils";
 // Phone <768: navy bar with the logo only; form below.
 //
 // Performance: glows are static CSS gradients (no blur filters), the form backdrop is one
-// static SVG, and the benefit rotation is driven by a single CSS transform animation.
+// static SVG, and the benefit rotation is driven by one CSS stroke animation (the outline).
 
 type TBenefitId = "inbox" | "leads" | "campaigns";
 
@@ -228,7 +228,14 @@ const BrandPanel = memo(() => {
           </h1>
         </motion.div>
 
-        <motion.div variants={fadeUp} className="flex flex-col items-start gap-1.5" role="tablist" aria-label="Product preview">
+        {/* Side-by-side segmented tabs. The active pill slides between tabs (layoutId) and a
+            pink outline traces around it: that outline IS the timer (onAnimationEnd → next). */}
+        <motion.div
+          variants={fadeUp}
+          role="tablist"
+          aria-label="Product preview"
+          className="grid grid-cols-3 gap-1 rounded-[14px] bg-white/[0.04] p-1 ring-1 ring-inset ring-white/[0.08]"
+        >
           {BENEFITS.map(({ id, label, Icon }) => {
             const selected = active === id;
             return (
@@ -239,25 +246,43 @@ const BrandPanel = memo(() => {
                 aria-selected={selected}
                 onClick={() => setActive(id)}
                 className={cn(
-                  "relative -mx-2 flex items-center gap-2.5 overflow-hidden rounded-[10px] py-1 pl-1.5 pr-3 text-sm font-medium leading-5 transition-colors",
-                  "hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]",
-                  selected ? "bg-white/[0.07] text-white" : "text-slate-300",
+                  "relative flex min-w-0 items-center justify-center gap-2 rounded-[10px] px-2 py-2 text-[13px] font-medium leading-5 transition-colors duration-200",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]",
+                  selected ? "text-white" : "text-slate-400 hover:text-slate-200",
                 )}
               >
-                <BenefitIcon Icon={Icon} active={selected} />
-                {label}
-                {selected && autoRotate && (
-                  <span
-                    key={id}
+                {selected && (
+                  <motion.span
+                    layoutId="ky-benefit-pill"
                     aria-hidden
-                    onAnimationEnd={next}
-                    className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[var(--ky-brand-400)]"
-                    style={{
-                      animation: `ky-benefit-progress ${ROTATE_MS}ms linear forwards`,
-                      animationPlayState: paused ? "paused" : "running",
-                    }}
+                    className="absolute inset-0 rounded-[10px] bg-white/[0.09] shadow-[0_6px_20px_-8px_rgba(0,0,0,0.6)]"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
                   />
                 )}
+                {selected && autoRotate && (
+                  <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
+                    <rect
+                      key={id}
+                      width="100%"
+                      height="100%"
+                      rx="10"
+                      pathLength={1}
+                      fill="none"
+                      stroke="var(--ky-brand-400)"
+                      strokeWidth="1.5"
+                      strokeDasharray="1"
+                      onAnimationEnd={next}
+                      style={{
+                        animation: `ky-benefit-outline ${ROTATE_MS}ms linear forwards`,
+                        animationPlayState: paused ? "paused" : "running",
+                      }}
+                    />
+                  </svg>
+                )}
+                <span className="relative flex min-w-0 items-center gap-2">
+                  <BenefitIcon Icon={Icon} active={selected} />
+                  <span className="truncate">{label}</span>
+                </span>
               </button>
             );
           })}
@@ -330,8 +355,9 @@ const FormBackdrop = memo(() => (
     className="pointer-events-none absolute inset-0 overflow-hidden"
     style={{
       backgroundImage:
-        "radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--ky-brand-500) 9%, transparent) 0%, transparent 70%)," +
-        "radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--ky-brand-500) 6%, transparent) 0%, transparent 70%)",
+        "radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--ky-brand-500) 12%, transparent) 0%, transparent 70%)," +
+        "radial-gradient(55% 45% at 0% 100%, color-mix(in srgb, var(--ky-brand-400) 9%, transparent) 0%, transparent 70%)," +
+        "radial-gradient(40% 30% at 15% 10%, color-mix(in srgb, #6366F1 6%, transparent) 0%, transparent 70%)",
     }}
   >
     <svg
@@ -421,10 +447,19 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => {
       >
         <BrandPanel />
         <CompactBrandHeader />
-        <main className="relative flex flex-1 flex-col items-center justify-center px-6 py-[30px] md:px-12 md:py-[52px] lg:w-1/2">
+        <main className="relative flex flex-1 flex-col items-center justify-center bg-ky-bg-surface px-6 py-[30px] md:bg-ky-bg-canvas md:px-12 md:py-[52px] lg:w-1/2">
           <FormBackdrop />
           <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} />
-          <div className="relative w-full max-w-[400px]">{children}</div>
+          {/* Phone: full-bleed form. Tablet/desktop: raised card so the light theme has depth. */}
+          <div
+            className={cn(
+              "relative w-full max-w-[400px]",
+              "md:max-w-[464px] md:rounded-[18px] md:border md:border-ky-border md:bg-ky-bg-surface md:p-8",
+              "md:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_48px_-24px_rgba(15,23,42,0.18)]",
+            )}
+          >
+            {children}
+          </div>
           <LegalFooter className="relative mt-10 text-ky-text-secondary lg:hidden" />
         </main>
       </div>

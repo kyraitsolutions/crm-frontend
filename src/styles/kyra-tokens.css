@@ -372,8 +372,8 @@
   --font-ky-mono: var(--ky-font-mono);
 }
 
-/* Auth brand panel: benefit auto-rotation timer (transform only). */
-@keyframes ky-benefit-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+/* Auth brand panel: outline that traces around the active benefit tab (the rotation timer). */
+@keyframes ky-benefit-outline {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }

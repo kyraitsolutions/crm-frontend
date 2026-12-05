@@ -12,8 +12,13 @@ export class AuthService extends ApiService {
       `${API_ENDPOINT_PATH.AUTH_USER.ME}?includes=organization,permissions`,
     );
   }
-  async register(userData: any): Promise<ApiResponse<ILoginResponse>> {
-    // console.log("called")
+  async register(userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string;
+    password: string;
+  }): Promise<ApiResponse<ILoginResponse>> {
     return await this.post(
       `${API_ENDPOINT_PATH.AUTH_USER.REGISTER}`,
       userData
