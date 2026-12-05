@@ -6,8 +6,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { KyraLoader } from "@/components/Loader/kyra-loader";
 import { COOKIES_STORAGE } from "@/constants";
 import { fadeUp, staggerContainer } from "@/lib/motion";
-import { AuthLinkButton, AuthPrimaryButton } from "@/pages/Auth/components/auth-form-parts";
-import { KyraLogo } from "@/pages/Auth/components/auth-layout";
+import { KyraLogo } from "@/components/kyra";
+import { AuthLinkButton, AuthPrimaryButton } from "@/pages/Auth/components";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
 
 // Figma: "17 · Google sign-in · Loading" and "18 · Google sign-in · Failed".

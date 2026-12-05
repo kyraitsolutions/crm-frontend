@@ -62,6 +62,28 @@ The Figma design system is in code as **`--ky-*` CSS tokens**. These sit **next 
 Use **framer-motion** (already a dependency) with the shared presets in [`src/lib/motion.ts`](src/lib/motion.ts): `fadeUp`, `fadeIn`, `staggerContainer()`, `alertSlide`, `shake`, `floatLoop()`.
 Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so users who prefer reduced motion get fades only.
 
+## Auth code map (where to look when something breaks)
+
+```
+src/components/kyra/          reusable on any page (ky-* tokens)
+  kyra-logo · kyra-checkbox · kyra-radio-group · otp-code-input · password-strength
+src/hooks/use-countdown.ts    "Resend in 0:30" timers
+src/utils/password.utils.ts   password rules (same as backend) + strength score
+
+src/pages/Auth/
+  Login/login.page.tsx        step switcher only (password → OTP request → OTP code)
+  Register/register.page.tsx  layout + form + ID card wiring only
+  components/
+    layout/   auth-layout (shell, theme) · brand-panel · benefit-showcase · product-previews · form-backdrop · theme-toggle
+    form/     auth-heading · auth-alert · auth-field (+ PasswordToggle) · auth-buttons (primary, link, Google, back, divider)
+    login/    password-sign-in-step · otp-request-step · otp-code-step   (each owns its fields, errors and API call)
+    register/ register-form · account-card-preview · member-id-card · setup-progress
+  hooks/      use-auth-theme · use-send-login-code · use-register-form (all sign-up state and rules)
+  utils/      auth-errors (API error → message) · auth-validation · auth-session (cookie, Google redirect)
+```
+
+Rule: a component goes in `src/components/kyra/` only if another area can use it; anything auth-specific stays in `src/pages/Auth/components/`.
+
 ## Status tracker
 
 ### Done (branch `fix/login`)
@@ -85,6 +107,7 @@ Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so 
 - [x] Brand panel tabs are side by side (segmented control). The active pill slides between tabs and a pink outline traces around it as the rotation timer (one CSS stroke animation)
 - [x] Light mode: soft grey canvas with brand washes; the form sits directly on it (no card or border)
 - [x] Register left panel: a "Kyra member ID" card fills in live as the user types (initials, name, email, phone, password strength), with a 4-step progress list; it switches to "Ready" with one light sweep when complete. "Back to sign in" at the top of the form. `AuthLayout` takes an `aside` prop for page-specific panel content
+- [x] Auth code split into small components, hooks and utils (see "Auth code map"); pages are now ~80 and ~30 lines
 - [x] Motion slowed and softened: presets in `lib/motion.ts` (0.6 s ease-out), slower stagger, gentler tab spring, rotation every 6.5 s
 - [x] Checkbox and radio redone: 18px box/circle with an animated tick/dot, readable in light and dark
 - [x] Register tests: success payload (email lowercased, phone normalised), client validation blocks the API, already-registered → sign in
