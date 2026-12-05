@@ -9,14 +9,15 @@ import type { Transition, Variants } from "framer-motion";
 
 export const MOTION_EASE = {
   standard: [0.2, 0, 0, 1] as const,
-  emphasized: [0.3, 0, 0, 1] as const,
+  // Long, soft landing (ease-out-quint-like): reads calmer than a sharp stop.
+  emphasized: [0.22, 1, 0.36, 1] as const,
   exit: [0.4, 0, 1, 1] as const,
 };
 
 export const MOTION_DURATION = {
-  fast: 0.15,
-  base: 0.24,
-  slow: 0.4,
+  fast: 0.18,
+  base: 0.32,
+  slow: 0.6,
 };
 
 export const baseTransition: Transition = {
@@ -41,7 +42,7 @@ export const fadeIn: Variants = {
 };
 
 /** Parent that reveals its children one after another. */
-export const staggerContainer = (stagger = 0.06, delay = 0): Variants => ({
+export const staggerContainer = (stagger = 0.09, delay = 0): Variants => ({
   hidden: {},
   visible: { transition: { staggerChildren: stagger, delayChildren: delay } },
 });
@@ -49,7 +50,7 @@ export const staggerContainer = (stagger = 0.06, delay = 0): Variants => ({
 /** Inline alert / error message entering above a form. */
 export const alertSlide: Variants = {
   hidden: { opacity: 0, height: 0, y: -4 },
-  visible: { opacity: 1, height: "auto", y: 0, transition: baseTransition },
+  visible: { opacity: 1, height: "auto", y: 0, transition: { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasized } },
   exit: { opacity: 0, height: 0, transition: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit } },
 };
 

@@ -24,7 +24,7 @@ const BENEFITS: { id: TBenefitId; label: string; Icon: LucideIcon }[] = [
 ];
 
 /** How long each benefit stays selected before the panel moves to the next one. */
-const ROTATE_MS = 5000;
+const ROTATE_MS = 6500;
 
 const BRAND_PANEL_BG = {
   backgroundColor: "#0F172A",
@@ -58,7 +58,7 @@ const BenefitIcon = ({ Icon, active }: { Icon: LucideIcon; active?: boolean }) =
   <span
     aria-hidden
     className={cn(
-      "flex size-7 shrink-0 items-center justify-center rounded-[8px] transition-colors duration-300",
+      "flex size-7 shrink-0 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-500",
       active
         ? "bg-ky-primary text-white shadow-[0_4px_14px_-4px_var(--ky-brand-500)]"
         : "bg-white/[0.06] text-[var(--ky-brand-400)] ring-1 ring-inset ring-white/10",
@@ -78,13 +78,13 @@ const LegalFooter = ({ className }: { className?: string }) => (
 
 const panelVariants: Variants = {
   hidden: { opacity: 0, y: 8 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.2, 0, 0, 1], staggerChildren: 0.08 } },
-  exit: { opacity: 0, y: -6, transition: { duration: 0.15 } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1], staggerChildren: 0.12, delayChildren: 0.05 } },
+  exit: { opacity: 0, y: -6, transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } },
 };
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 6 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.2, 0, 0, 1] } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
 };
 
 const Item = ({ children, className }: { children?: ReactNode; className?: string }) => (
@@ -177,7 +177,7 @@ const PREVIEWS: Record<TBenefitId, { title: string; body: ReactNode }> = {
             className="h-full origin-left rounded-full bg-ky-primary"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 0.84 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.2, 0, 0, 1] }}
+            transition={{ duration: 1.4, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
           />
         </Item>
       </>
@@ -185,7 +185,8 @@ const PREVIEWS: Record<TBenefitId, { title: string; body: ReactNode }> = {
   },
 };
 
-const BrandPanel = memo(() => {
+/** Default left-panel content: benefit tabs that drive a product preview. */
+const BenefitShowcase = memo(() => {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState<TBenefitId>("inbox");
   const [paused, setPaused] = useState(false);
@@ -203,24 +204,13 @@ const BrandPanel = memo(() => {
   const autoRotate = !reduceMotion;
 
   return (
-    <aside
-      className="relative hidden w-1/2 flex-col overflow-hidden px-[78px] py-14 lg:flex"
-      style={BRAND_PANEL_BG}
+    <div
+      className="flex flex-col gap-[30px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <motion.div
-        className="my-auto flex flex-col gap-[30px]"
-        variants={staggerContainer(0.07)}
-        initial="hidden"
-        animate="visible"
-      >
-        <motion.div variants={fadeUp}>
-          <KyraLogo />
-        </motion.div>
-
         <motion.div variants={fadeUp} className="flex flex-col gap-[7px]">
           <Overline className="text-slate-400">Built for customer teams</Overline>
           <h1 className="font-ky-heading text-[32px] font-semibold leading-10 text-white">
@@ -246,7 +236,7 @@ const BrandPanel = memo(() => {
                 aria-selected={selected}
                 onClick={() => setActive(id)}
                 className={cn(
-                  "relative flex min-w-0 items-center justify-center gap-2 rounded-[10px] px-2 py-2 text-[13px] font-medium leading-5 transition-colors duration-200",
+                  "relative flex min-w-0 items-center justify-center gap-2 rounded-[10px] px-2 py-2 text-[13px] font-medium leading-5 transition-colors duration-500",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]",
                   selected ? "text-white" : "text-slate-400 hover:text-slate-200",
                 )}
@@ -256,7 +246,7 @@ const BrandPanel = memo(() => {
                     layoutId="ky-benefit-pill"
                     aria-hidden
                     className="absolute inset-0 rounded-[10px] bg-white/[0.09] shadow-[0_6px_20px_-8px_rgba(0,0,0,0.6)]"
-                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                    transition={{ type: "spring", stiffness: 160, damping: 26, mass: 1 }}
                   />
                 )}
                 {selected && autoRotate && (
@@ -318,13 +308,29 @@ const BrandPanel = memo(() => {
           <p className="text-sm leading-5 text-white">“Our team can pick up a conversation without losing the thread.”</p>
           <Overline className="text-slate-400">Sample customer quote</Overline>
         </motion.div>
-      </motion.div>
-
-      <LegalFooter className="pt-8 text-slate-400" />
-    </aside>
+    </div>
   );
 });
-BrandPanel.displayName = "BrandPanel";
+BenefitShowcase.displayName = "BenefitShowcase";
+
+/** Desktop left panel: logo + page-specific content (defaults to the benefit showcase) + footer. */
+const BrandPanel = ({ children }: { children?: ReactNode }) => (
+  <aside className="relative hidden w-1/2 flex-col overflow-hidden px-[78px] py-14 lg:flex" style={BRAND_PANEL_BG}>
+    <motion.div
+      className="my-auto flex flex-col gap-[30px]"
+      variants={staggerContainer(0.1)}
+      initial="hidden"
+      animate="visible"
+    >
+      <motion.div variants={fadeUp}>
+        <KyraLogo />
+      </motion.div>
+      {children ?? <BenefitShowcase />}
+    </motion.div>
+    <LegalFooter className="pt-8 text-slate-400" />
+  </aside>
+);
+
 
 /** Tablet (md) header and phone bar. Hidden on desktop. */
 const CompactBrandHeader = memo(() => (
@@ -417,7 +423,7 @@ const ThemeToggle = ({ dark, onToggle }: { dark: boolean; onToggle: () => void }
         initial={{ opacity: 0, rotate: -60, scale: 0.6 }}
         animate={{ opacity: 1, rotate: 0, scale: 1 }}
         exit={{ opacity: 0, rotate: 60, scale: 0.6 }}
-        transition={{ duration: 0.18 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="flex"
       >
         {dark ? <Moon className="size-4" /> : <Sun className="size-4" />}
@@ -426,7 +432,8 @@ const ThemeToggle = ({ dark, onToggle }: { dark: boolean; onToggle: () => void }
   </button>
 );
 
-export const AuthLayout = ({ children }: { children: ReactNode }) => {
+/** `aside` replaces the desktop left-panel content (logo and footer stay). */
+export const AuthLayout = ({ children, aside }: { children: ReactNode; aside?: ReactNode }) => {
   const [dark, setDark] = useState(readAuthDark);
 
   useEffect(() => {
@@ -445,21 +452,13 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => {
           dark && "dark",
         )}
       >
-        <BrandPanel />
+        <BrandPanel>{aside}</BrandPanel>
         <CompactBrandHeader />
         <main className="relative flex flex-1 flex-col items-center justify-center bg-ky-bg-surface px-6 py-[30px] md:bg-ky-bg-canvas md:px-12 md:py-[52px] lg:w-1/2">
           <FormBackdrop />
           <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} />
-          {/* Phone: full-bleed form. Tablet/desktop: raised card so the light theme has depth. */}
-          <div
-            className={cn(
-              "relative w-full max-w-[400px]",
-              "md:max-w-[464px] md:rounded-[18px] md:border md:border-ky-border md:bg-ky-bg-surface md:p-8",
-              "md:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_48px_-24px_rgba(15,23,42,0.18)]",
-            )}
-          >
-            {children}
-          </div>
+          {/* No card: the form sits directly on the softly tinted canvas. */}
+          <div className="relative w-full max-w-[420px]">{children}</div>
           <LegalFooter className="relative mt-10 text-ky-text-secondary lg:hidden" />
         </main>
       </div>

@@ -245,7 +245,7 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={step} variants={staggerContainer(0.05)} initial="hidden" animate="visible" exit={{ opacity: 0 }}>
+        <motion.div key={step} variants={staggerContainer(0.08)} initial="hidden" animate="visible" exit={{ opacity: 0, transition: { duration: 0.2 } }}>
           <motion.div variants={fadeUp}>
             <motion.div variants={shake} initial="idle" animate={shakeControls}>
               {step === "password" && (

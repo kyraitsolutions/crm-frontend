@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
-import { Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -21,6 +21,7 @@ import {
   type TAuthAlert,
 } from "../components/auth-form-parts";
 import { AuthLayout } from "../components/auth-layout";
+import { AccountCardPreview } from "./components/account-card-preview";
 
 // ─── Register contract ────────────────────────────────────────────────────────
 // POST /api/auth/register { firstName, lastName, email, phone?, password }
@@ -227,12 +228,32 @@ export function Register() {
     window.location.href = `${import.meta.env.VITE_API_URL}/api/auth/google`;
   };
 
+  const trimmedEmail = form.email.trim();
+  const draft = {
+    firstName: form.firstName,
+    lastName: form.lastName,
+    email: form.email,
+    phone: form.phone,
+    strength: passwordScore(form.password),
+    emailValid: EMAIL_PATTERN.test(trimmedEmail),
+    passwordOk: PASSWORD_RULES.every((rule) => rule.test(form.password)) && form.password === form.confirmPassword,
+    agreed,
+  };
+
   return (
-    <AuthLayout>
-      <motion.div variants={staggerContainer(0.05)} initial="hidden" animate="visible">
+    <AuthLayout aside={<AccountCardPreview draft={draft} />}>
+      <motion.div variants={staggerContainer(0.08)} initial="hidden" animate="visible">
         <motion.div variants={fadeUp}>
           <motion.div variants={shake} initial="idle" animate={shakeControls}>
             <form onSubmit={handleRegister} noValidate className="flex flex-col gap-4">
+              <Link
+                to="/login"
+                className="group -ml-1 flex w-fit items-center gap-1.5 rounded-ky-sm px-1 py-0.5 text-sm font-medium leading-5 text-ky-text-secondary transition-colors hover:text-ky-text focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ky-ring"
+              >
+                <ArrowLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5" aria-hidden />
+                Back to sign in
+              </Link>
+
               <AuthHeading title="Create your account" description="Set up your Kyra account to get started." />
 
               <AuthAlertSlot

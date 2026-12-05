@@ -82,8 +82,10 @@ Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so 
 - [x] Login tests extended: OTP success, invalid code, expired code, SMS not available
 - [x] Removed `console.log` calls in `AuthService` (one logged the new password on reset)
 - [x] Register rebuilt from Figma "11 · Create account" (7:124) on `AuthLayout`: Google, first/last name, work email, phone, password with strength meter + rule checklist, confirm password, Terms checkbox, "Already have an account? Sign in". Fixes: password was shown as plain text, the API response (token) was logged to the console, the Google URL was hard-coded to production, the Apple button did nothing. `409` offers "Go to sign in". Same password rules as the backend
-- [x] Brand panel tabs are side by side (segmented control). The active pill slides between tabs and a pink outline traces around it as the 5 s timer (one CSS stroke animation)
-- [x] Light mode: soft grey canvas with brand washes and the form on a raised card (tablet/desktop); phone stays full-bleed
+- [x] Brand panel tabs are side by side (segmented control). The active pill slides between tabs and a pink outline traces around it as the rotation timer (one CSS stroke animation)
+- [x] Light mode: soft grey canvas with brand washes; the form sits directly on it (no card or border)
+- [x] Register left panel: a "Kyra member ID" card fills in live as the user types (initials, name, email, phone, password strength), with a 4-step progress list; it switches to "Ready" with one light sweep when complete. "Back to sign in" at the top of the form. `AuthLayout` takes an `aside` prop for page-specific panel content
+- [x] Motion slowed and softened: presets in `lib/motion.ts` (0.6 s ease-out), slower stagger, gentler tab spring, rotation every 6.5 s
 - [x] Checkbox and radio redone: 18px box/circle with an animated tick/dot, readable in light and dark
 - [x] Register tests: success payload (email lowercased, phone normalised), client validation blocks the API, already-registered → sign in
 

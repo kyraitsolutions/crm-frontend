@@ -377,3 +377,9 @@
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }
+
+/* Auth register panel: placeholder shimmer (background-position only, slow). */
+@keyframes ky-skeleton {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
