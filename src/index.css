@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./styles/kyra-tokens.css";
 
 body {
   font-family: "Montserrat", sans-serif;

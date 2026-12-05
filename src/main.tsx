@@ -5,6 +5,9 @@ import App from "./App.tsx";
 import { AlertDialog } from "./components/common/AlertDialogPopup.tsx";
 import "./index.css";
 import NotificationProvider from "./providers/NotificationProvider.tsx";
+import { ThemeUtils } from "./utils/theme.utils";
+
+ThemeUtils.init();
 
 createRoot(document.getElementById("root")!).render(
   <React.Fragment>

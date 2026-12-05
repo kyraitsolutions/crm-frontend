@@ -1,110 +1,105 @@
-# React + TypeScript + Vite
+# Kyra AI CRM — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + TypeScript + Vite 7, Tailwind CSS v4, shadcn/ui (Radix), zustand, react-router 7, axios, framer-motion.
 
-Currently, two official plugins are available:
+- **Designs:** [Figma — Kyra AI CRM](https://www.figma.com/design/vD3WNMYeUAhM6aSMMz7Qxm/Untitled?node-id=0-1) (design system, Theme Matrix, all screens)
+- **Backend:** `crm-backend` (Express + MongoDB). The API base URL comes from `VITE_API_URL`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Getting started
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+# .env (not committed)
+#   VITE_API_URL=http://localhost:<backend-port>
+npm run dev          # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server |
+| `npm run build` | `tsc -b` then the production build |
+| `npm run typecheck` | Type errors only |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest (unit and component, with MSW for the API) |
+| `npm run test:e2e` | Playwright |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Before any PR: `npm run typecheck && npm test && npm run build` must pass.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Project conventions (follow these so code stays consistent)
 
-```ts
-import { alertManager } from "@/stores/alert.store";
+| Thing | Convention | Example |
+| --- | --- | --- |
+| Pages | `src/pages/<Module>/<Page>/<name>.page.tsx` | `pages/Auth/Login/login.page.tsx` |
+| Page-local components | `src/pages/<Module>/components/` | `pages/Auth/components/auth-layout.tsx` |
+| Shared UI (shadcn) | `src/components/ui/*.tsx` | `button.tsx`, `input.tsx` |
+| API calls | a class in `src/services/*.service.ts` extending `ApiService` | `AuthService.login()` |
+| Endpoints | `src/constants/api's-path.ts` (`API_ENDPOINT_PATH`) | `AUTH_USER.LOGIN` |
+| State | zustand store `src/stores/*.store.ts` + a `*StoreManager` class | `useAuthStore`, `AuthStoreManager` |
+| Constants / utils | `*.constant.ts` / `*.utils.ts`, re-exported from `index.ts` | `theme.constant.ts`, `theme.utils.ts` |
+| Imports | `@/` alias, double quotes, semicolons | `import { cn } from "@/lib/utils";` |
+| Tests | `__tests__/` next to the code, `*.test.tsx`, MSW for HTTP | `pages/Auth/Login/__tests__/` |
+| Branches | `feat/<name>`, `fix/<name>`; never commit directly to `main` | `fix/login` |
 
-alertManager.show({
-  type: "warning",
-  title: "Delete Confirmation",
-  message: "Are you sure you want to delete this item?",
-  confirmText: "Delete",
-  cancelText: "Cancel",
-  onConfirm: () => console.log("✅ Deleted!"),
-});
+API responses are unwrapped by `ApiService` to `{ data: result, status: responseStatusCode, message: responseMessage }`.
 
-alertManager.show({
-  type: "success",
-  title: "Upload Complete",
-  message: "Your file has been uploaded successfully.",
-  confirmText: "Okay",
-  autoClose: true,
-});
+## Design system (new; migrating module by module)
 
-alertManager.show({
-  type: "error",
-  title: "Something went wrong!",
-  message: "We couldn’t process your request. Please try again.",
-  confirmText: "Retry",
-});
+The Figma design system is in code as **`--ky-*` CSS tokens**. These sit **next to** the old shadcn variables, so the existing dashboard keeps its current look until each module is migrated.
 
-alertManager.show({
-  type: "info",
-  title: "Heads Up",
-  message: "Your session will expire in 5 minutes.",
-  confirmText: "Got it",
-});
-```
+- Tokens: [`src/styles/kyra-tokens.css`](src/styles/kyra-tokens.css), imported by `src/index.css`.
+- Tailwind utilities: `bg-ky-primary`, `text-ky-text-secondary`, `border-ky-border`, `bg-ky-bg-canvas`, `rounded-ky-md`, `shadow-ky-md`, `font-ky-heading`, `bg-ky-danger-bg`, and so on.
+- Brand themes (10): `pink` (default), `green`, `forest`, `red`, `orange`, `blue`, `indigo`, `violet`, `teal`, `amber`, set by `<html data-brand="…">`.
+- Light/Dark: the `.dark` class on `<html>`.
+- API: `ThemeUtils.setBrand("green")`, `ThemeUtils.setMode("dark" | "light" | "system")`. Saved in localStorage and applied in `main.tsx` before the first render.
+- Radius: `ky-sm` 6, `ky-md` 10 (inputs, buttons), `ky-lg` 14 (cards), `ky-xl` 20 (modals).
+- Type: Montserrat for headings (`font-ky-heading`), Inter for UI text and numbers (`font-ky-ui`), JetBrains Mono for code (`font-ky-mono`).
+- `cn()` knows the `ky-*` radius and shadow scales, so `className="rounded-ky-md"` overrides a component's default `rounded-md`.
+
+**Rule:** new and migrated screens use only `ky-*` tokens, never raw hex values. Status colors (success, warning, danger, info) and channel colors never change with the brand.
+
+## Animation
+
+Use **framer-motion** (already a dependency) with the shared presets in [`src/lib/motion.ts`](src/lib/motion.ts): `fadeUp`, `fadeIn`, `staggerContainer()`, `alertSlide`, `shake`, `floatLoop()`.
+Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so users who prefer reduced motion get fades only.
+
+## Status tracker
+
+### Done (branch `fix/login`)
+
+- [x] Design tokens: 10 brand palettes × Light/Dark, radius, shadow and fonts (`kyra-tokens.css`, `ThemeUtils`)
+- [x] Animation presets on framer-motion (`lib/motion.ts`)
+- [x] Login page redesign: 50/50 split with a brand panel, mobile single column, dark-mode ready
+- [x] Login fixes: the password field was plain text (now masked, with show/hide); the error message was always "Invalid username and password" (now specific: wrong credentials, network, rate limit, server); a 200 response without a token is no longer silently ignored; email is trimmed (case kept, because the backend matches email exactly); double submit is blocked; `autocomplete` works for password managers; the dead "Continue with Apple" button is removed
+- [x] The "Enable notifications" overlay no longer covers the login form (it now appears only after sign-in)
+- [x] Login tests: success, wrong credentials, network down, missing token, validation, password mask, loading state
+
+### Next
+
+- [ ] Compare the login page against the Figma "Login (all states)" frames when the Figma connector is available, and adjust spacing and copy
+- [ ] Register, Forgot password, OTP, Reset password and Google callback on `AuthLayout`
+- [ ] "Remember me" (needs a decision on session length with the backend JWT expiry)
+- [ ] Settings → Appearance (brand swatches + Light/Dark/System) using `ThemeUtils`
+- [ ] App shell: sidebar and top bar on the `ky-*` tokens
+- [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
+- [ ] Unify icons on Lucide (Tabler is used in 9 files, react-icons in 37)
+
+### Known issues (not changed yet)
+
+- The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
+- `ApiService` clears **all** cookies on any 401
+- Many `console.log` calls in services and route guards (`ProtectedOnly`, `AuthService`)
+- `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake)
+
+## Package audit (Dec 2026)
+
+| Package | Status | Note |
+| --- | --- | --- |
+| `react-joyride`, `swiper`, `react-resizable-panels`, `sass` | **Unused**, no imports in `src/` | Safe to remove in a cleanup PR |
+| `quill` | Used indirectly | Peer of `react-quill-new`; keep |
+| `immer` | Used indirectly | `zustand/middleware/immer`; keep |
+| `@types/papaparse` | Wrong section | Move to `devDependencies` |
+| `moment` (3 files) + `date-fns` (8 files) | Duplicate | Standardise on `date-fns` |
+| `notistack` (2) + `sonner` (4) | Duplicate | Standardise on `sonner` |
+| `react-icons` (37) + `@tabler/icons-react` (9) + `lucide-react` (275) | Duplicate | Design system uses Lucide only |
+| `radix-ui` (1) + `@radix-ui/react-*` | Duplicate | Use the scoped `@radix-ui/react-*` packages |
+| `framer-motion` (13 files) | In use | Standard animation library |

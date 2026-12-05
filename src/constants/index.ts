@@ -7,3 +7,4 @@ export * from "./routes/index";
 export * from "./file.constant";
 export * from "./language.constant";
 export * from "./subscription.constant";
+export * from "./theme.constant";
