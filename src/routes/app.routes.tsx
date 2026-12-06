@@ -21,6 +21,7 @@ import { dealsRoutes } from "./deal.routes";
 import { LoginPage } from "@/pages/Auth/Login/login.page";
 import { Register } from "@/pages/Auth/Register/register.page";
 import ForgotPasswordPage from "@/pages/Auth/ForgotPassword/forgotPassword.page";
+import { ResetPasswordPage } from "@/pages/Auth/ResetPassword/reset-password.page";
 // import { callRoutes } from "./call.routes";
 import { whatsappRoutes } from "./whatspp.routes";
 import { facebookRoutes } from "./facebook.routes";
@@ -45,6 +46,9 @@ export const appRoutes = createBrowserRouter([
           { path: "/forgot-password", element: <ForgotPasswordPage /> },
         ],
       },
+
+      // Reset link from the email: open even if someone is signed in on this browser.
+      { path: "/reset-password", element: <ResetPasswordPage /> },
 
       //PROTECTED (logged in)
       {

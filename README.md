@@ -78,8 +78,12 @@ src/pages/Auth/
     form/     auth-heading · auth-alert · auth-field (+ PasswordToggle) · auth-buttons (primary, link, Google, back, divider)
     login/    password-sign-in-step · otp-request-step · otp-code-step   (each owns its fields, errors and API call)
     register/ register-form · account-card-preview · member-id-card · setup-progress
-  hooks/      use-auth-theme · use-send-login-code · use-register-form (all sign-up state and rules)
-  utils/      auth-errors (API error → message) · auth-validation · auth-session (cookie, Google redirect)
+    recovery/ forgot-email-step · check-inbox-step · set-password-step · password-updated · reset-link-problem · recovery-illustration
+  ForgotPassword/forgotPassword.page.tsx   email → check inbox (link or code) → new password → done
+  ResetPassword/reset-password.page.tsx    opened from the email link (#token=…), public even when signed in
+  hooks/      use-auth-theme · use-send-login-code · use-send-reset-email · use-register-form (all sign-up state and rules)
+  utils/      auth-errors (API error → message) · auth-validation · auth-session (cookie, Google redirect) · mail-provider ("Open Gmail")
+  components/layout/auth-steps.tsx   step cross-fade + shake, shared by Login and recovery
 ```
 
 Rule: a component goes in `src/components/kyra/` only if another area can use it; anything auth-specific stays in `src/pages/Auth/components/`.
@@ -111,10 +115,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Motion slowed and softened: presets in `lib/motion.ts` (0.6 s ease-out), slower stagger, gentler tab spring, rotation every 6.5 s
 - [x] Checkbox and radio redone: 18px box/circle with an animated tick/dot, readable in light and dark
 - [x] Register tests: success payload (email lowercased, phone normalised), client validation blocks the API, already-registered → sign in
+- [x] Password recovery from Figma 13–16 on `AuthLayout`: Forgot password → Check your inbox (Open Gmail/Outlook/Yahoo/iCloud when the domain is known, resend with a 30 s timer, "Have a code? Enter it instead") → Set new password (same meter and rules as sign-up) → Password updated. No auto-redirect
+- [x] `/reset-password#token=…` for the email link: checks the link first and shows "expired" / "already used" / "not valid" with "Request a new link". The token is removed from the address bar on load. Public even if someone is signed in on that browser
+- [x] Removed the old `components/ForgotPassword.tsx` (logged the reset token and API responses; accepted 8-char passwords the backend now refuses)
+- [x] Recovery tests: send, Open Gmail, validation, rate limit, code → new password → done, expired code, weak/mismatched password, link valid / expired / missing / already used
+- [x] `vitest` `testTimeout` 15 s: form tests that type character by character hit the 5 s default on a busy machine
 
 ### Next
 
-- [ ] Forgot password / Check inbox / Set new password / Password updated on `AuthLayout` (Figma 7:148–7:184)
 - [ ] Verify email after sign-up (Figma 12 · 7:136): needs a backend endpoint first
 - [ ] Terms and Privacy links: no pages yet (Figma "04 · Terms & Privacy")
 - [ ] "Remember me" sets the cookie lifetime only; the backend JWT expiry still decides the real session length
@@ -136,7 +144,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 
 - The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
 - `ApiService` clears **all** cookies on any 401
-- Many `console.log` calls in services and route guards (`ProtectedOnly`, Forgot password)
+- Many `console.log` calls in services and route guards (`ProtectedOnly`)
 - `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake)
 
 ## Package audit (Dec 2026)

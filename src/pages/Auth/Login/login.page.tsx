@@ -1,9 +1,8 @@
-import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { fadeUp, shake, staggerContainer } from "@/lib/motion";
 import { AuthLayout } from "../components/layout/auth-layout";
+import { AuthSteps, useShake } from "../components/layout/auth-steps";
 import { OtpCodeStep } from "../components/login/otp-code-step";
 import { OtpRequestStep } from "../components/login/otp-request-step";
 import { PasswordSignInStep } from "../components/login/password-sign-in-step";
@@ -24,7 +23,7 @@ type TStep = "password" | "otp-request" | "otp-code";
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const shakeControls = useAnimationControls();
+  const { controls, reject } = useShake();
 
   const [step, setStep] = useState<TStep>("password");
   // Shared by every step, so switching to OTP keeps what the user typed.
@@ -35,52 +34,39 @@ export function LoginPage() {
     saveAuthToken(token, remember);
     navigate("/", { replace: true });
   };
-  const reject = () => shakeControls.start("shake");
 
   return (
     <AuthLayout>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={step}
-          variants={staggerContainer(0.08)}
-          initial="hidden"
-          animate="visible"
-          exit={{ opacity: 0, transition: { duration: 0.2 } }}
-        >
-          <motion.div variants={fadeUp}>
-            <motion.div variants={shake} initial="idle" animate={shakeControls}>
-              {step === "password" && (
-                <PasswordSignInStep
-                  email={email}
-                  onEmailChange={setEmail}
-                  remember={remember}
-                  onRememberChange={setRemember}
-                  onSignedIn={finishSignIn}
-                  onUseOtp={() => setStep("otp-request")}
-                  onReject={reject}
-                />
-              )}
-              {step === "otp-request" && (
-                <OtpRequestStep
-                  email={email}
-                  onEmailChange={setEmail}
-                  onCodeSent={() => setStep("otp-code")}
-                  onBack={() => setStep("password")}
-                  onReject={reject}
-                />
-              )}
-              {step === "otp-code" && (
-                <OtpCodeStep
-                  email={email.trim()}
-                  onSignedIn={finishSignIn}
-                  onChangeDestination={() => setStep("otp-request")}
-                  onReject={reject}
-                />
-              )}
-            </motion.div>
-          </motion.div>
-        </motion.div>
-      </AnimatePresence>
+      <AuthSteps step={step} controls={controls}>
+        {step === "password" && (
+          <PasswordSignInStep
+            email={email}
+            onEmailChange={setEmail}
+            remember={remember}
+            onRememberChange={setRemember}
+            onSignedIn={finishSignIn}
+            onUseOtp={() => setStep("otp-request")}
+            onReject={reject}
+          />
+        )}
+        {step === "otp-request" && (
+          <OtpRequestStep
+            email={email}
+            onEmailChange={setEmail}
+            onCodeSent={() => setStep("otp-code")}
+            onBack={() => setStep("password")}
+            onReject={reject}
+          />
+        )}
+        {step === "otp-code" && (
+          <OtpCodeStep
+            email={email.trim()}
+            onSignedIn={finishSignIn}
+            onChangeDestination={() => setStep("otp-request")}
+            onReject={reject}
+          />
+        )}
+      </AuthSteps>
     </AuthLayout>
   );
 }

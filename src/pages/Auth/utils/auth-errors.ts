@@ -64,3 +64,26 @@ export const toRegisterAlert = (error: TApiErr): TRegisterAlert => {
     return { kind: "exists", tone: "warning", title: "You already have an account", message: "Sign in with this email instead." };
   return { kind: "other", tone: "danger", title: "Couldn't create your account", message: error?.message || "Please try again." };
 };
+
+// ── Password recovery ────────────────────────────────────────────────────────
+export type TResetLinkError = TAuthAlert & { kind: "expired" | "used" | "invalid" | "other" };
+
+/** Reset link / reset token problems (check or submit). */
+export const toResetLinkError = (error: TApiErr): TResetLinkError => {
+  const generic = networkOrServerAlert(error);
+  if (generic) return { kind: "other", ...generic };
+  if (error?.code === "RESET_LINK_EXPIRED")
+    return { kind: "expired", tone: "warning", title: "This link has expired", message: "Reset links work for 30 minutes. Request a new one." };
+  if (error?.code === "RESET_LINK_USED")
+    return { kind: "used", tone: "warning", title: "This link was already used", message: "Request a new link if you still need to reset your password." };
+  if (error?.status === 400 || error?.status === 401)
+    return { kind: "invalid", tone: "danger", title: "This link isn't valid", message: "Copy the whole link from the email, or request a new one." };
+  return { kind: "other", tone: "danger", title: "Couldn't open the reset link", message: error?.message || "Please try again." };
+};
+
+export const toResetSendAlert = (error: TApiErr): TAuthAlert =>
+  networkOrServerAlert(error) ?? {
+    tone: "danger",
+    title: "Couldn't send the reset email",
+    message: error?.message || "Please try again.",
+  };

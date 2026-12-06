@@ -41,23 +41,23 @@ export class AuthService extends ApiService {
     return await this.post(`${API_ENDPOINT_PATH.AUTH_USER.LOGIN_OTP_VERIFY}`, payload);
   }
 
-  async forgotPassword(userData: any): Promise<ApiResponse<ILoginResponse>> {
-    // console.log("called")
-    return await this.post(
-      `${API_ENDPOINT_PATH.AUTH_USER.FORGOT}`,
-      userData
-    );
+  // ─── Password recovery (contract: crm-backend README "Password recovery") ─────
+  /** Emails a reset link + code if the account exists (reply is the same either way). */
+  async forgotPassword(email: string): Promise<ApiResponse<Record<string, never>>> {
+    return await this.post(`${API_ENDPOINT_PATH.AUTH_USER.FORGOT}`, { email });
   }
-  async verifyOTP(userData: any): Promise<ApiResponse<any>> {
-    return await this.post(
-      `${API_ENDPOINT_PATH.AUTH_USER.VERIFYOTP}`,
-      userData
-    );
+
+  /** Code from the reset email → data.doc is the reset token. */
+  async verifyOTP(payload: { email: string; otp: string }): Promise<ApiResponse<string>> {
+    return await this.post(`${API_ENDPOINT_PATH.AUTH_USER.VERIFYOTP}`, payload);
   }
-  async resetPassword(userData: any): Promise<ApiResponse<any>> {
-    return await this.post(
-      `${API_ENDPOINT_PATH.AUTH_USER.RESET}`,
-      userData
-    );
+
+  /** Is the link token still usable? 401 + RESET_LINK_INVALID | _EXPIRED | _USED when not. */
+  async checkResetToken(resetToken: string): Promise<ApiResponse<{ email: string }>> {
+    return await this.post(`${API_ENDPOINT_PATH.AUTH_USER.RESET_CHECK}`, { resetToken });
+  }
+
+  async resetPassword(payload: { resetToken: string; newPassword: string }): Promise<ApiResponse<{ email: string }>> {
+    return await this.post(`${API_ENDPOINT_PATH.AUTH_USER.RESET}`, payload);
   }
 }

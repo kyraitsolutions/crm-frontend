@@ -68,19 +68,25 @@ export const AuthBackLink = ({ to, children }: { to: string; children: ReactNode
   </Link>
 );
 
-/** Outlined "Continue with Google" button. */
-export const GoogleButton = ({ loading, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean }) => (
+/** Outlined 40px button ("Resend reset link", "Open Gmail", Google). */
+export const AuthOutlineButton = ({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button
     type="button"
     {...props}
     className={cn(
-      "flex h-10 w-full items-center justify-center gap-3 rounded-[10px] border border-ky-border-strong bg-ky-bg-surface text-sm font-medium leading-5 text-ky-text transition-colors hover:bg-ky-bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60",
+      "flex h-10 w-full items-center justify-center gap-3 rounded-[10px] border border-ky-border-strong bg-ky-bg-surface px-2.5 text-sm font-medium leading-5 text-ky-text transition-colors hover:bg-ky-bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60",
       focusRing,
+      className,
     )}
-  >
+  />
+);
+
+/** Outlined "Continue with Google" button. */
+export const GoogleButton = ({ loading, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean }) => (
+  <AuthOutlineButton {...props}>
     <img src={googleMark} alt="" width={18} height={18} className="size-[18px]" />
     {loading ? "Redirecting to Google…" : "Continue with Google"}
-  </button>
+  </AuthOutlineButton>
 );
 
 /** Horizontal rule with "or" in the middle. */

@@ -10,6 +10,7 @@ export const API_ENDPOINT_PATH = {
     FORGOT: `${API_PATH_PREFIX_USER}/forgot-password`,
     VERIFYOTP: `${API_PATH_PREFIX_USER}/verify-otp`,
     RESET: `${API_PATH_PREFIX_USER}/reset-password`,
+    RESET_CHECK: `${API_PATH_PREFIX_USER}/reset-password/check`,
     // CREATE: `/organization/onboarding`,
     // UPDATE: `${API_PATH_PREFIX_USER}/user/update`,
     // GET: `${API_PATH_PREFIX_USER}/user/get`,
