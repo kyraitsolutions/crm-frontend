@@ -376,7 +376,8 @@
 //   );
 // };
 
-import { useFormContext } from "react-hook-form";
+import { useFormContext, type FieldErrors } from "react-hook-form";
+import { ToastMessageService } from "@/services";
 import type { TemplateForm } from "../../validations/template.schema";
 import { isAuthenticationTemplate } from "../../utils/template/auth.utils";
 import { AuthenticationEditor } from "./content/authentication/AuthenticationEditor";
@@ -397,6 +398,24 @@ interface ITemplateComposerPanelProps {
   isSubmitting?: boolean;
 }
 
+/** First message in a nested react-hook-form error tree (buttons[i].phoneNumber, …). */
+const firstErrorMessage = (errors: unknown): string | undefined => {
+  if (!errors || typeof errors !== "object") return undefined;
+  const { message } = errors as { message?: unknown };
+  if (typeof message === "string" && message) return message;
+  for (const [key, value] of Object.entries(errors)) {
+    if (key === "ref") continue; // a DOM element, not an error
+    const found = firstErrorMessage(value);
+    if (found) return found;
+  }
+  return undefined;
+};
+
+/** A blocked submit says why (it used to do nothing visible). */
+const showFirstError = (errors: FieldErrors<TemplateForm>) => {
+  new ToastMessageService().error(firstErrorMessage(errors) ?? "Check the template for errors.");
+};
+
 export const TemplateComposerPanel = ({
   onSubmit,
   isSubmitting,
@@ -412,7 +431,7 @@ export const TemplateComposerPanel = ({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        handleSubmit(onSubmit)();
+        handleSubmit(onSubmit, showFirstError)();
       }}
       className="space-y-4"
     >

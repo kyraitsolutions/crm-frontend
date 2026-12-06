@@ -20,3 +20,11 @@ export const TeamSchema = z.object({
 });
 
 export type ITeam = z.infer<typeof TeamSchema>;
+
+/** POST /team body: invites a teammate into the given accounts. */
+export type TTeamInvite = {
+  firstName: string;
+  lastName?: string;
+  email: string;
+  accounts: { accountId: string; roleId: string }[];
+};

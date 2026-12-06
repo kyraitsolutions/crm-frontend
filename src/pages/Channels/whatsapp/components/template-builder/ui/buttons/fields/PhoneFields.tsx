@@ -1,66 +1,40 @@
-import { CountryCodeSelect } from "@/components/common/CountryCodeSelect";
-import { Input } from "@/components/ui/input";
+import { KyraPhoneField } from "@/components/kyra";
 import type { TTemplateButton } from "@/pages/Channels/whatsapp/types/templates";
-import type { CountryCode } from "libphonenumber-js/core";
-import { getCountryCallingCode } from "react-phone-number-input";
 import { useTemplateButtons } from "../buttons-field.context";
 
 interface IPhoneFieldsProps {
   button: TTemplateButton;
 }
 
+// The button keeps its three parts (country "IN", countryCode "+91", phoneNumber national
+// digits); the mappers send `${countryCode}${phoneNumber}` to Meta.
 export function PhoneFields({ button }: IPhoneFieldsProps) {
   const { updateButton } = useTemplateButtons();
+  const national = (button.phoneNumber || "").replace(/\D/g, "");
+  const value = national ? `${button.countryCode || "+91"}${national}` : "";
+  const error = button.errors?.countryCode || button.errors?.phoneNumber;
 
   return (
-    <>
-      <div className="col-span-2 space-y-1.5">
-        <label className="text-sm font-medium">Country Code</label>
-
-        <CountryCodeSelect
-          value={button.country ?? "IN"}
-          onChange={(value) => {
-            updateButton(button.id, {
-              country: value,
-              countryCode: `+${getCountryCallingCode(value as CountryCode)}`,
-            });
-          }}
-        />
-
-        {button.errors?.countryCode && (
-          <p className="text-xs text-destructive">
-            {button.errors.countryCode}
-          </p>
-        )}
-      </div>
-
-      <div className="col-span-3 space-y-1.5">
-        <label className="text-sm font-medium">Phone Number</label>
-
-        <div className="relative">
-          <Input
-            className="input-field rounded-xl! pr-14"
-            placeholder="91XXXXXXXXX"
-            maxLength={20}
-            value={button.phoneNumber || ""}
-            onChange={(e) =>
-              updateButton(button.id, {
-                phoneNumber: e.target.value,
-              })
-            }
-          />
-
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-            {(button.phoneNumber || "").length}/20
-          </span>
-        </div>
-
-        {button.errors?.phoneNumber && (
-          <p className="text-xs text-destructive">
-            {button.errors.phoneNumber}
-          </p>
-        )}
-      </div>
-    </>
+    <div className="col-span-5 space-y-1.5">
+      <label htmlFor={`template-button-phone-${button.id}`} className="text-sm font-medium">
+        Phone number
+      </label>
+      <KyraPhoneField
+        id={`template-button-phone-${button.id}`}
+        defaultCountry={button.country || undefined}
+        value={value}
+        onChange={(_, parts) =>
+          updateButton(button.id, {
+            country: parts.country,
+            countryCode: parts.callingCode,
+            phoneNumber: parts.nationalNumber,
+          })
+        }
+        placeholder="98765 43210"
+        error={error}
+        inputClassName="rounded-xl"
+        triggerClassName="rounded-xl"
+      />
+    </div>
   );
 }

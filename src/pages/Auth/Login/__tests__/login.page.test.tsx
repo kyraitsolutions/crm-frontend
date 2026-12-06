@@ -2,11 +2,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COOKIES_STORAGE } from "@/constants";
 import { server } from "@/test/msw/server";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
+
+// Phone picker starts on India here (detection is by time zone).
+vi.mock("@/utils/detect-country", () => ({ detectCountry: async () => "IN" }));
 import { LoginPage } from "../login.page";
 
 // Guards the login contract that live users depend on:
@@ -155,7 +158,10 @@ describe("LoginPage", () => {
       const user = userEvent.setup();
       renderLogin();
       await user.click(screen.getByRole("button", { name: "Sign in with OTP instead" }));
-      await user.type(await screen.findByLabelText("Email"), "priya@ananta.in");
+      // The password form (which also has an "Email" field) animates out first; typing
+      // into it while it leaves meant "Send code" never fired (flaky under load).
+      await waitFor(() => expect(screen.queryByLabelText("Password")).not.toBeInTheDocument(), { timeout: 3000 });
+      await user.type(screen.getByLabelText("Email"), "priya@ananta.in");
       await user.click(screen.getByRole("button", { name: "Send code" }));
       await screen.findByText("Enter your sign-in code", {}, { timeout: 3000 });
       return user;
@@ -231,9 +237,15 @@ describe("LoginPage", () => {
       renderLogin();
       await user.click(screen.getByRole("button", { name: "Sign in with OTP instead" }));
       await user.click(await screen.findByRole("radio", { name: "Phone" }));
-      await user.click(screen.getByRole("button", { name: "Send code" }));
 
-      expect(await screen.findByRole("alert")).toHaveTextContent("SMS codes aren't available yet");
+      // The number is checked first (shared phone rules)…
+      await user.click(screen.getByRole("button", { name: "Send code" }));
+      expect(await screen.findByText("Enter a phone number.")).toBeInTheDocument();
+
+      // …then SMS explains it isn't available yet.
+      await user.type(screen.getByLabelText("Phone"), "9876543210");
+      await user.click(screen.getByRole("button", { name: "Send code" }));
+      expect(await screen.findByText(/SMS codes aren't available yet/)).toBeInTheDocument();
     });
   });
 });

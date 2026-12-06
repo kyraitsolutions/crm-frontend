@@ -1,9 +1,10 @@
 import { useState } from "react";
 
-import { KyraRadioGroup } from "@/components/kyra";
+import { KyraPhoneField, KyraRadioGroup } from "@/components/kyra";
 import { useSendLoginCode } from "../../hooks/use-send-login-code";
 import type { TAuthAlert } from "../../utils/auth-errors";
 import { validateEmail } from "../../utils/auth-validation";
+import { validatePhone } from "@/utils/phone.utils";
 import { AuthAlertSlot } from "../form/auth-alert";
 import { AuthLinkButton, AuthPrimaryButton } from "../form/auth-buttons";
 import { AuthField } from "../form/auth-field";
@@ -26,6 +27,7 @@ export const OtpRequestStep = ({ email, onEmailChange, onCodeSent, onBack, onRej
   const { send, sending } = useSendLoginCode();
   const [channel, setChannel] = useState<TChannel>("email");
   const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string>();
   const [emailError, setEmailError] = useState<string>();
   const [alert, setAlert] = useState<TAuthAlert | null>(null);
 
@@ -36,6 +38,9 @@ export const OtpRequestStep = ({ email, onEmailChange, onCodeSent, onBack, onRej
     if (sending) return;
 
     if (channel === "phone") {
+      const problem = validatePhone(phone, { required: true });
+      setPhoneError(problem);
+      if (problem) return onReject();
       setAlert({ tone: "warning", title: "SMS codes aren't available yet", message: "Choose Email to get your sign-in code." });
       return;
     }
@@ -62,6 +67,7 @@ export const OtpRequestStep = ({ email, onEmailChange, onCodeSent, onBack, onRej
           setChannel(value);
           setAlert(null);
           setEmailError(undefined);
+          setPhoneError(undefined);
         }}
         options={[
           { value: "email", label: "Email" },
@@ -87,17 +93,15 @@ export const OtpRequestStep = ({ email, onEmailChange, onCodeSent, onBack, onRej
           }}
         />
       ) : (
-        <AuthField
+        <KyraPhoneField
           id="otp-phone"
-          name="phone"
           label="Phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="+91  98765 43210"
+          placeholder="98765 43210"
           value={phone}
-          onChange={(e) => {
-            setPhone(e.target.value);
+          error={phoneError}
+          onChange={(next) => {
+            setPhone(next);
+            setPhoneError(undefined);
             setAlert(null);
           }}
         />

@@ -7,6 +7,13 @@ import {
   CAROUSEL_MAX_CARDS,
   CAROUSEL_MIN_CARDS,
 } from "../constants/template.constants";
+import { validatePhone } from "@/utils/phone.utils";
+
+/** "Call phone" button: same rules as every phone field, on the number Meta will get. */
+const phoneButtonError = (button: { countryCode?: string; phoneNumber?: string }) => {
+  const national = String(button.phoneNumber || "").replace(/\D/g, "");
+  return validatePhone(national ? `${button.countryCode || "+91"}${national}` : "", { required: true });
+};
 
 const carouselMediaSchema = z.object({
   previewUrl: z.string().min(1),
@@ -175,6 +182,14 @@ export const templateSchema = z
       });
     }
 
+    (data.buttons || []).forEach((button: any, index: number) => {
+      if (button?.kind !== "PHONE_NUMBER") return;
+      const message = phoneButtonError(button);
+      if (message) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ["buttons", index, "phoneNumber"] });
+      }
+    });
+
     if (data.templateType !== "CAROUSEL") return;
 
     if (data.category !== "Marketing") {
@@ -294,10 +309,11 @@ export const templateSchema = z
           });
         }
 
-        if (button.kind === "PHONE_NUMBER" && !button.phoneNumber?.trim()) {
+        const phoneError = button.kind === "PHONE_NUMBER" ? phoneButtonError(button) : undefined;
+        if (phoneError) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Phone number is required",
+            message: phoneError,
             path: [
               "carousel",
               "cards",

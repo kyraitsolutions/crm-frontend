@@ -24,8 +24,14 @@ export const API_ENDPOINT_PATH = {
     getDashboardOverviewPath: (id: string) => `/account/${id}/overview`,
   },
 
+  GEO: {
+    CITIES: `/geo/cities`,
+    POSTAL_CODE: `/geo/postal-code`,
+  },
+
   ORGANIZATION: {
     ONBOARDING: `/organization/onboarding`,
+    ONBOARDING_DRAFT: `/organization/onboarding/draft`,
     getOrganizationDetailsByOrganizationIdPath: (id: string) =>
       `/organization/${id}`,
     updateOrganizationPath: (id: string) => `/organization/${id}`,

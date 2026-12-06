@@ -4,11 +4,12 @@ import { useNavigate } from "react-router-dom";
 
 import { AuthService } from "@/services";
 import type { ApiError } from "@/types";
+import { formatPhone, validatePhone } from "@/utils/phone.utils";
 import { meetsPasswordRules, passwordScore } from "@/utils/password.utils";
 import type { TAccountDraft } from "../components/register/account-card-preview";
 import { toRegisterAlert, type TRegisterAlert } from "../utils/auth-errors";
 import { saveAuthToken, startGoogleSignIn } from "../utils/auth-session";
-import { isEmail, normalizePhone, PHONE_PATTERN, validateEmail } from "../utils/auth-validation";
+import { isEmail, validateEmail } from "../utils/auth-validation";
 
 // All sign-up state and rules. The page renders; this hook decides.
 // Contract: POST /api/auth/register { firstName, lastName, email, phone?, password }
@@ -29,12 +30,12 @@ export type TRegisterErrors = Partial<Record<TRegisterField, string>>;
 
 const EMPTY: TRegisterValues = { firstName: "", lastName: "", email: "", phone: "", password: "", confirmPassword: "" };
 
+// `phone` is E.164 from KyraPhoneField ("+919876543210") or "".
 const validate = (values: TRegisterValues, agreed: boolean): TRegisterErrors => {
-  const phone = normalizePhone(values.phone);
   return {
     firstName: values.firstName.trim() ? undefined : "Enter your first name.",
     email: validateEmail(values.email.trim(), "Enter your work email."),
-    phone: phone && !PHONE_PATTERN.test(phone) ? "Enter a valid phone number, like +91 98765 43210." : undefined,
+    phone: validatePhone(values.phone), // optional; checked for its country when given
     password: meetsPasswordRules(values.password) ? undefined : "Your password doesn't meet all the rules below.",
     confirmPassword: !values.confirmPassword
       ? "Confirm your password."
@@ -86,7 +87,7 @@ export const useRegisterForm = () => {
     try {
       setLoading(true);
       setAlert(null);
-      const phone = normalizePhone(values.phone);
+      const phone = values.phone;
       const response = await authService.register({
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
@@ -119,7 +120,7 @@ export const useRegisterForm = () => {
     firstName: values.firstName,
     lastName: values.lastName,
     email: values.email,
-    phone: values.phone,
+    phone: values.phone ? formatPhone(values.phone) : "",
     strength: passwordScore(values.password),
     emailValid: isEmail(values.email.trim()),
     passwordOk: meetsPasswordRules(values.password) && values.password === values.confirmPassword,

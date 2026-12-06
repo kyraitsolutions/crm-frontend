@@ -1,5 +1,5 @@
 import { AppLayout, RootLayout } from "@/layouts";
-import { AuthCallbackPage, OnBoardingPage } from "@/pages";
+import { AuthCallbackPage } from "@/pages";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 // import { builderRoutes } from "./builder.routes";
 import { dashboardRoutes } from "./dashboard.routes";
@@ -80,7 +80,8 @@ export const appRoutes = createBrowserRouter([
           },
           {
             path: "/on-boarding",
-            element: <OnBoardingPage />,
+            // Lazy: keeps the country/state data (country-state-city) out of the main bundle.
+            lazy: () => import("@/pages/Onboarding/onboarding.page").then((m) => ({ Component: m.OnboardingPage })),
           },
           // {
           //   path: "/*",

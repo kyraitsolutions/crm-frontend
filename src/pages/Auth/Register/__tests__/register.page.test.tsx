@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COOKIES_STORAGE } from "@/constants";
 import { server } from "@/test/msw/server";
@@ -11,6 +11,9 @@ import { Register } from "../register.page";
 
 // Guards the sign-up contract:
 // POST .../auth/register { firstName, lastName, email, phone?, password } → result.doc.token → cookie → "/".
+
+// The phone picker starts on the visitor's country (time zone); fix it to India here.
+vi.mock("@/utils/detect-country", () => ({ detectCountry: async () => "IN" }));
 
 const REGISTER_URL = "*/auth/register";
 const STRONG = "Kyra#2026pass";
@@ -27,12 +30,12 @@ const renderRegister = () =>
   );
 
 const fillForm = async (overrides: Partial<Record<string, string>> = {}, agree = true) => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null }); // no pause between keys: these forms are long
   const values = {
     "First name": "Priya",
     "Last name": "Sharma",
     "Work email": "  Priya@Aarohi.in ",
-    Phone: "+91 98765 43210",
+    Phone: "98765 43210", // the picker supplies +91
     Password: STRONG,
     "Confirm password": STRONG,
     ...overrides,

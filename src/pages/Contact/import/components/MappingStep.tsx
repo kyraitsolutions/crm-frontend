@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getCountries, getCountryCallingCode } from "react-phone-number-input";
+import { KyraCountrySelect } from "@/components/kyra";
 import type { ApiError } from "@/types";
 import { ImportErrorAlert } from "./ImportErrorAlert";
 import { importErrorCopy } from "../constants/import.errors";
@@ -171,18 +171,13 @@ export function MappingStep({
 
       <div className="max-w-xs space-y-2">
         <Label htmlFor="import-default-country">Default country (required)</Label>
-        <Select value={defaultCountry || undefined} onValueChange={onCountry}>
-          <SelectTrigger id="import-default-country" className="w-full">
-            <SelectValue placeholder="Select a country" />
-          </SelectTrigger>
-          <SelectContent className="max-h-80">
-            {getCountries().map((country) => (
-              <SelectItem key={country} value={country}>
-                {country} (+{getCountryCallingCode(country)})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <KyraCountrySelect
+          id="import-default-country"
+          value={defaultCountry || ""}
+          onValueChange={onCountry}
+          placeholder="Select a country"
+          className="h-9"
+        />
         <p className="text-xs text-muted-foreground">
           Used to read national phone numbers. Not filled in unless your organization already has a country.
         </p>

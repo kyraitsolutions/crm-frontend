@@ -4,9 +4,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { KyraPhoneField, toE164 } from "@/components/kyra";
+import { validatePhone } from "@/utils/phone.utils";
 import { useAuthStore } from "@/stores";
 import { getFirstWordOfSentence } from "@/utils/typography.utils";
-import { Camera, Locate, Pencil, Phone } from "lucide-react";
+import { Camera, Locate, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 // import TwoFactorAuth from "../components/TwoFactorAuth";
 // import ChangePassword from "../components/ChangePassword";
@@ -124,7 +126,16 @@ export default function ProfilePage() {
     }
   };
 
+  const [phoneError, setPhoneError] = useState<string>();
+
   const handleSave = async () => {
+    // Shared phone rules (optional field); the backend checks again.
+    const phoneProblem = validatePhone(profile.phone);
+    setPhoneError(phoneProblem);
+    if (phoneProblem) {
+      toastService.error(phoneProblem);
+      return;
+    }
     // const payload = {
     //   accountName: profile.accountName,
     //   emails: profile.emails,
@@ -132,8 +143,12 @@ export default function ProfilePage() {
     //   phone: profile.phone,
     //   avatar: profile.avatar,
     // };
+    // `phone` is on the profile document but not in the auth store type.
+    const storedPhone = (user?.userProfile as { phone?: string } | undefined)?.phone || "";
     const payload = {
       ...profile,
+      // A stored number the field couldn't read stays as it was unless one is typed.
+      phone: profile.phone || (toE164(storedPhone) ? "" : storedPhone),
     };
 
     setLoading(true);
@@ -157,7 +172,7 @@ export default function ProfilePage() {
     setProfile({
       firstName: data?.userProfile?.firstName || "",
       lastName: data?.userProfile?.lastName || "",
-      phone: data?.userProfile?.phone || "",
+      phone: toE164(data?.userProfile?.phone),
       city: data?.userProfile?.address?.city || "",
       state: data?.userProfile?.address?.state || "",
       country: data?.userProfile?.address?.country || "",
@@ -268,19 +283,21 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-sm text-gray-500">Phone</Label>
-              <div className="relative">
-                <Phone className="absolute left-2 top-2.5 h-4 w-4 text-gray-400" />
-                <Input
-                  className="shadow-none border rounded-none focus-visible:ring-0 disabled:border disabled:bg-gray-100 disabled:border-foreground/40 disabled:rounded-2xl px-8"
-                  value={profile.phone}
-                  disabled={!editMode}
-                  placeholder="91xxxxxxxxxx"
-                  onChange={(e) =>
-                    setProfile((p) => ({ ...p, phone: e.target.value }))
-                  }
-                />
-              </div>
+              <Label htmlFor="profile-phone" className="text-sm text-gray-500">Phone</Label>
+              <KyraPhoneField
+                id="profile-phone"
+                ariaLabel="Phone"
+                value={profile.phone}
+                disabled={!editMode}
+                placeholder="98765 43210"
+                onChange={(phone) => {
+                  setProfile((p) => ({ ...p, phone }));
+                  setPhoneError(undefined);
+                }}
+                error={phoneError}
+                inputClassName="h-9 disabled:opacity-100 disabled:bg-gray-100 disabled:border-foreground/40 disabled:rounded-2xl"
+                triggerClassName="h-9 disabled:opacity-100 disabled:bg-gray-100 disabled:border-foreground/40 disabled:rounded-2xl"
+              />
             </div>
 
             <div className="space-y-2">

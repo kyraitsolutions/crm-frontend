@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { CountryCodeSelect } from "@/components/common/CountryCodeSelect";
+import { KyraPhoneField } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { FEATURE } from "@/constants/subscription.constant";
 import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
@@ -27,8 +27,7 @@ import { useWhatsAppMarketingStore } from "@/pages/WhatsappMarketing/store/whats
 import { Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { CountryCode } from "libphonenumber-js/core";
-import { getCountryCallingCode } from "react-phone-number-input";
+import { validatePhone } from "@/utils/phone.utils";
 
 type WhatsAppBroadcastDialogProps = {
   open: boolean;
@@ -63,7 +62,6 @@ export function WhatsAppBroadcastDialog({
     templateId: "",
     scheduledAt: "",
     testName: "",
-    testCountry: "IN",
     testPhone: "",
   });
 
@@ -142,17 +140,18 @@ export function WhatsAppBroadcastDialog({
       toast.error("Select a template first");
       return;
     }
-    if (!form.testPhone.trim()) {
-      toast.error("Enter a WhatsApp number for the test");
+    const phoneProblem = validatePhone(form.testPhone, { required: true, label: "WhatsApp number" });
+    if (phoneProblem) {
+      toast.error(phoneProblem);
       return;
     }
     try {
       setTesting(true);
-      const callingCode = getCountryCallingCode(form.testCountry as CountryCode);
       await whatsappBroadcastService.test(accountId, {
         templateId: form.templateId,
         name: form.testName,
-        phone: `${callingCode}${form.testPhone.replace(/\D/g, "")}`,
+        // Same shape as before: country code + number, no "+".
+        phone: form.testPhone.replace(/\D/g, ""),
       });
       toast.success("Test message sent");
     } catch (error: any) {
@@ -279,20 +278,21 @@ export function WhatsAppBroadcastDialog({
 
             <div className="rounded-xl border p-4 space-y-3">
               <p className="font-medium">Test Campaign</p>
-              <div className="grid grid-cols-1 md:grid-cols-[1fr_140px_1fr_auto] gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_1.6fr_auto] md:items-start gap-2">
                 <Input
                   placeholder="Username"
                   value={form.testName}
                   onChange={(e) => setForm({ ...form, testName: e.target.value })}
                 />
-                <CountryCodeSelect
-                  value={form.testCountry}
-                  onChange={(value) => setForm({ ...form, testCountry: value })}
-                />
-                <Input
-                  placeholder="WhatsApp Number"
+                <KyraPhoneField
+                  id="broadcast-test-phone"
+                  ariaLabel="WhatsApp number for the test"
+                  placeholder="WhatsApp number"
                   value={form.testPhone}
-                  onChange={(e) => setForm({ ...form, testPhone: e.target.value })}
+                  onChange={(testPhone) => setForm((prev) => ({ ...prev, testPhone }))}
+                  validationLabel="WhatsApp number"
+                  inputClassName="h-9 rounded-md"
+                  triggerClassName="h-9 rounded-md"
                 />
                 <Button type="button" variant="outline" disabled={testing} onClick={() => void sendTest()}>
                   <Send className="h-4 w-4" />

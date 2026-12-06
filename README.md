@@ -74,14 +74,14 @@ src/pages/Auth/
   Login/login.page.tsx        step switcher only (password → OTP request → OTP code)
   Register/register.page.tsx  layout + form + ID card wiring only
   components/
-    layout/   auth-layout (shell, theme) · brand-panel · benefit-showcase · product-previews · form-backdrop · theme-toggle
+    layout/   auth-layout (shell, theme) · brand-panel · benefit-showcase · product-previews · form-backdrop
     form/     auth-heading · auth-alert · auth-field (+ PasswordToggle) · auth-buttons (primary, link, Google, back, divider)
     login/    password-sign-in-step · otp-request-step · otp-code-step   (each owns its fields, errors and API call)
     register/ register-form · account-card-preview · member-id-card · setup-progress
     recovery/ forgot-email-step · check-inbox-step · set-password-step · password-updated · reset-link-problem · recovery-illustration
   ForgotPassword/forgotPassword.page.tsx   email → check inbox (link or code) → new password → done
   ResetPassword/reset-password.page.tsx    opened from the email link (#token=…), public even when signed in
-  hooks/      use-auth-theme · use-send-login-code · use-send-reset-email · use-register-form (all sign-up state and rules)
+  hooks/      use-send-login-code · use-send-reset-email · use-register-form (all sign-up state and rules)
   utils/      auth-errors (API error → message) · auth-validation · auth-session (cookie, Google redirect) · mail-provider ("Open Gmail")
   components/layout/auth-steps.tsx   step cross-fade + shake, shared by Login and recovery
 ```
@@ -121,18 +121,59 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Recovery tests: send, Open Gmail, validation, rate limit, code → new password → done, expired code, weak/mismatched password, link valid / expired / missing / already used
 - [x] `vitest` `testTimeout` 15 s: form tests that type character by character hit the 5 s default on a busy machine
 
-### Next
+### Done on `fix/onboarding`: workspace setup (Figma "N1 · Onboarding", 7:203–7:220)
 
-- [ ] Verify email after sign-up (Figma 12 · 7:136): needs a backend endpoint first
+- [x] New `/on-boarding` flow (`pages/Onboarding/`): Personal information → Company information → Workspace goals → Connect channels → Invite team → Workspace ready. Desktop step list (288px), phone/tablet "Step N of 4" progress bar, sticky Back / Continue bar
+- [x] "Continue" on Workspace goals sends **one** request that creates the workspace (company, address, GSTIN, currency, policies, your name/role/phone/photo, goals). A retry after a lost response (`409 ORGANIZATION_EXISTS`) carries on instead of failing
+- [x] **Progress saved to the database:** every "Continue" on steps 1–2 saves the draft (`PUT /organization/onboarding/draft`), so there is no separate Save button. Signing in again (any device) resumes on the saved step with the fields filled; the newer copy wins against the tab's `sessionStorage` copy (kept so a refresh never loses typing). A failed save shows a "Progress not saved" warning but doesn't block. The draft is deleted when the workspace is created
+- [x] **Log out** button in the top bar: saves the draft first; if that fails it asks ("Your progress isn't saved" → "Log out anyway")
+- [x] Profile photo upload (PNG/JPG/WebP ≤ 5 MB) with progress, through the presigned URL
+- [x] Country → state from `country-state-city`; currency follows the country; GSTIN checked only for India
+- [x] Connect channels opens the existing WhatsApp / Instagram / Facebook / Chatbot settings pages; "Skip for now" per channel. Invite team uses `POST /team` (roles from `/roles`, Owner hidden, Account manager by default) and shows per-email errors
+- [x] Icons from Lucide / react-icons (no Figma SVG files). "Take a quick tour" left out: there is no tour yet
+- [x] `/on-boarding` is lazy-loaded: the country/state data (~690 kB) is no longer in the main bundle
+- [x] The "Enable notifications" overlay no longer covers onboarding (shows once they reach the dashboard)
+- [x] Removed the old `pages/on-boarding/*` (single long form) and the `console.log` calls in `ProtectedOnly`
+- [x] Uploads send the exact `Content-Type` the URL was signed with (`uploadFileToS3WithPresignedUrl(…, contentType)`)
+- [x] **`KyraCombobox` / `KyraSelectField`** (`components/kyra`): the one dropdown for the whole app. Field-style trigger, popover list (Radix Popover + cmdk), a search box when there are **more than 3** options (`SEARCH_THRESHOLD`), keyboard (↓/Enter/Esc, type to filter), optional `leading` (flag/icon), `hint` and `keywords`. Replaces the native `<select>` in onboarding
+- [x] **`KyraPhoneField`**: searchable country picker with SVG flags (emoji flags show as letters on Windows) + calling code; as-you-type formatting; value in E.164; changing the country keeps the digits typed. Validated against the country's numbering plan (`react-phone-number-input`, already installed)
+- [x] **Country detection** (`utils/detect-country.ts`, `useDetectedCountry`): time zone → country (handles old names like `Asia/Calcutta`), then the browser language region, then India. No IP lookup, nothing leaves the browser. Sets the phone country and the company country + currency until the user picks one
+- [x] Required/optional markers: red `*` + "Fields marked * are required", "(optional)" tags, `aria-required` (`KyraFieldLabel`; sign-in forms unchanged)
+- [x] Phone field shows numbers in international format without the code (`88204 45101`); the national format added India's trunk "0" (`088204 45101`) when the step was reopened
+- [x] Onboarding form follows the available width (container queries): 688px up to the 1440 Figma desktop, then 1040px with 3-column field grids and 2-column goal/channel cards, 1280px on very wide screens; 1 column on phones
+- [x] **Country code on every phone input** (`KyraPhoneField`): sign-up, phone OTP sign-in, Create/Edit contact, Add lead (phone + WhatsApp), team member, My profile, Company profile, Make a call, WhatsApp test broadcast, WhatsApp template "Call phone" button, lead-form preview. Starts on the visitor's country (time zone), follows a saved number's country, validates per country. Old `CountryCodeSelect` and the import "Default country" use the same flag picker (`KyraCountrySelect`; import still has no default)
+- [x] Saved numbers in older shapes ("9876543210", "919876543210") are read as E.164 by `toE164`. Numbers the field can't read are saved unchanged unless the user types a new one (profile, team, company)
+- [x] What each form sends is unchanged in shape: E.164 for contacts/leads/profiles/calls (Twilio needs it); broadcast test keeps "919876543210"; the template button keeps country / "+91" / national digits. Contacts no longer assume 10-digit Indian numbers (any country)
+- [x] Dropdown lists (`KyraCombobox`) follow the dark sign-in theme (they render outside the page)
+- [x] **Light / Dark / System** (Figma "Settings · Appearance" → Interface mode): one saved preference (`_kyra-theme-mode`, default System; the old sign-in-only `_kyra-auth-mode` is carried over). One sun/moon button (`KyraThemeToggle`, animated, respects reduced motion) on the sign-in screens and in the onboarding top bar: a click picks Light or Dark; choosing System again belongs in Settings → Appearance. Follows the OS live in System, syncs across tabs, survives refresh (inline script in `index.html` paints it before the app loads)
+- [x] Applied only on screens built on the Kyra tokens: sign-in, sign-up, password reset, Google callback, onboarding (`useThemedScreen()`). The app loader keeps the current theme (`useThemedScreen("inherit")`), so sign-in → Google → onboarding never flashes light. **The dashboard stays light** until each module moves to `ky-*` tokens (~2,000 fixed light classes today); new redesigned screens add `useThemedScreen()`
+- [x] Dropdowns/popovers on themed screens are dark too (theme is on `<html>`); app loader moved to Kyra tokens
+- [x] "Enable notifications" prompt waits for the dashboard layout (`data-kyra-app-shell`). It covered onboarding after Google sign-in, because the URL still read `/dashboard` while onboarding loaded
+- [x] Onboarding "Log out" no longer wraps on 360px phones
+- [x] **One set of phone rules** (`utils/phone.utils.ts`, also exported from `components/kyra`): `validatePhone(value, { required, label, country })`, `phoneSchema()` for zod forms, `isPhoneValid`, `toE164`, `formatPhone`. Messages name the country and the field: "This WhatsApp number is too short for India.", "Check the country code of this phone number.", "Enter a valid mobile number for India." (`libphonenumber-js`, now a direct dependency)
+- [x] `KyraPhoneField` checks the number when you leave the box (not while typing, not when empty) and clears the message once it's fixed; `validationLabel` names the field; `role="alert"` + `aria-invalid`
+- [x] Used by: sign-up, phone OTP sign-in, onboarding, Create/Edit contact, Add lead (phone + WhatsApp), team member, My profile, Company profile (only when the number is edited), Make a call, WhatsApp test broadcast, WhatsApp template "Call phone" buttons (main + carousel). The template form now toasts its first error on submit (errors there had no visible message)
+- [x] **Address: Country → State → City → Address → PIN** (`KyraAddressFields`, `components/kyra/kyra-address-fields.tsx`; rules in `utils/address.utils.ts`). Each list follows the one before: a new country clears state, city and PIN; a new state clears the city. City list per state from `GET /geo/cities` (search, plus "Use “…”" for towns not listed). State hidden for countries without states; PIN field hidden where there are no postal codes (UAE, Hong Kong…); label follows the country (PIN code / ZIP code / Postcode)
+- [x] PIN / ZIP checked for the country's format ("Enter a valid PIN code for India."), then looked up when you leave the field: "✓ Kolkata, West Bengal", or "This PIN code is in Karnataka, not West Bengal." which blocks Continue. Unknown code → warning only; lookup down → never blocks. Before, State was a free text box when a country had no state list, and Chrome's saved addresses popped over it
+- [x] Used in onboarding and Settings → Company profile (edit form now lazy; its save errors were silent, now a toast). Country/state data left the main bundle (−670 kB, −144 kB gzip)
+- [x] `.env.example` added (no address keys on the frontend)
+- [x] Workspace goals use the sign-in / sign-up checkbox (`KyraCheckboxBox`, the box part of `KyraCheckbox`); the whole card stays clickable with a hidden native checkbox
+- [x] "Free trial isn't set up" (`TRIAL_PLAN_MISSING`) gets its own message instead of "Something went wrong"
+- [x] Fixed a flaky sign-in OTP test (it typed into the outgoing password form's Email field during the step animation)
+- [x] Onboarding tests: full flow + payload, validation and focus, draft after refresh, save on Continue, restore saved draft, log out (saved / save failed), server error, already-created retry, channel hand-off, failed invite
+
+ (Figma 12 · 7:136): needs a backend endpoint first
 - [ ] Terms and Privacy links: no pages yet (Figma "04 · Terms & Privacy")
 - [ ] "Remember me" sets the cookie lifetime only; the backend JWT expiry still decides the real session length
 - [ ] Account locked / Email not verified states are ready in the UI, but the backend does not send those codes yet
 - [ ] Phone OTP (SMS) needs a phone field on users and an SMS provider
-- [ ] Code-split routes (`React.lazy`): the main bundle is over 500 kB, which slows the first load of every page, including login
+- [ ] Code-split routes (`React.lazy`): the main bundle is over 500 kB, which slows the first load of every page, including login (`/on-boarding` is already split)
 - [ ] Settings → Appearance (brand swatches + Light/Dark/System) using `ThemeUtils`
 - [ ] App shell: sidebar and top bar on the `ky-*` tokens
 - [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
 - [ ] Unify icons on Lucide (Tabler is used in 9 files, react-icons in 37)
+- [ ] Move remaining dropdowns to `KyraSelectField` / `KyraCombobox` module by module (e.g. `components/common/CountryCodeSelect` in the WhatsApp template builder and broadcast dialog → `KyraPhoneField`)
+- [ ] Address suggestions (Google Places) and company auto-fill from the email domain: waiting for API keys
 
 ### Work plan (one area per day; UI and its API fixed together)
 
@@ -144,7 +185,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 
 - The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
 - `ApiService` clears **all** cookies on any 401
-- Many `console.log` calls in services and route guards (`ProtectedOnly`)
+- Many `console.log` calls in services (`ProtectedOnly` is clean now)
 - `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake)
 
 ## Package audit (Dec 2026)

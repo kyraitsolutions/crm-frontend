@@ -9,6 +9,8 @@ import { useLeadsStore } from "../store/lead.store";
 import { useConfigurationStore } from "@/pages/Settings/configuration/store/configuration.store";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { KyraPhoneField } from "@/components/kyra";
+import { validatePhone } from "@/utils/phone.utils";
 
 const suggestedTags = [
   "Hot Lead",
@@ -34,9 +36,8 @@ const AddLead = () => {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    phone: "",
-    countryCode: "",
-    mobile: "",
+    phone: "", // E.164 from KyraPhoneField ("+919876543210")
+    mobile: "", // WhatsApp number, E.164 or ""
     title: "",
     company: "",
     message: "",
@@ -53,6 +54,7 @@ const AddLead = () => {
     tags: [] as string[],
   });
 
+  const [phoneErrors, setPhoneErrors] = useState<{ phone?: string; mobile?: string }>({});
   const [customFields, setCustomFields] = useState([{ key: "", value: "" }]);
 
   const handleCustomFieldChange = (
@@ -122,7 +124,7 @@ const AddLead = () => {
     const payload = {
       name: form.name,
       email: form.email,
-      phone: form.countryCode + form.phone,
+      phone: form.phone,
       mobile: form.mobile,
       title: form.title,
       company: form.company,
@@ -142,7 +144,6 @@ const AddLead = () => {
       country: form.country,
     };
 
-    console.log(payload);
     return {
       ...payload,
       accountId,
@@ -151,9 +152,18 @@ const AddLead = () => {
   };
 
   const handleSubmit = async () => {
-    console.log(generatePayload());
-    if (!form.name || !form.phone) {
-      alert("Name and Phone are required");
+    // Shared phone rules; messages show under each field.
+    const errors = {
+      phone: validatePhone(form.phone, { required: true }),
+      mobile: validatePhone(form.mobile, { label: "WhatsApp number" }),
+    };
+    setPhoneErrors(errors);
+    if (!form.name) {
+      alert("Name is required");
+      return;
+    }
+    if (errors.phone || errors.mobile) {
+      document.getElementById(errors.phone ? "phone" : "mobile")?.focus();
       return;
     }
 
@@ -256,28 +266,20 @@ const AddLead = () => {
                 <label className="text-sm" htmlFor="phone">
                   Phone<span className="text-red-500">*</span>
                 </label>
-                <div className="flex gap-2">
-                  <select
-                    name="countryCode"
-                    value={form.countryCode}
-                    onChange={handleChange}
-                    required
-                    className="input-field py-[6.5px] px-2 shadow-xs border border-primary outline-none w-28"
-                  >
-                    <option value="+91">🇮🇳 +91</option>
-                    <option value="+1">🇺🇸 +1</option>
-                    <option value="+44">🇬🇧 +44</option>
-                    <option value="+61">🇦🇺 +61</option>
-                    <option value="+971">🇦🇪 +971</option>
-                  </select>
-                  <Input
-                    name="phone"
-                    placeholder="Phone"
-                    required
-                    className="input-field"
-                    onChange={handleChange}
-                  />
-                </div>
+                <KyraPhoneField
+                  id="phone"
+                  ariaLabel="Phone"
+                  requirement="required"
+                  placeholder="Phone"
+                  value={form.phone}
+                  onChange={(phone) => {
+                    setForm((prev) => ({ ...prev, phone }));
+                    setPhoneErrors((prev) => ({ ...prev, phone: undefined }));
+                  }}
+                  error={phoneErrors.phone}
+                  inputClassName="h-9 rounded-2xl border-primary/30 focus-visible:border-primary/40 focus-visible:ring-0"
+                  triggerClassName="h-9 rounded-2xl border-primary/30"
+                />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-sm" htmlFor="company">
@@ -305,11 +307,19 @@ const AddLead = () => {
                 <label className="text-sm" htmlFor="mobile">
                   Whatsapp Number
                 </label>
-                <Input
-                  name="mobile"
+                <KyraPhoneField
+                  id="mobile"
+                  ariaLabel="Whatsapp Number"
                   placeholder="Whatsapp Number"
-                  className="input-field"
-                  onChange={handleChange}
+                  value={form.mobile}
+                  onChange={(mobile) => {
+                    setForm((prev) => ({ ...prev, mobile }));
+                    setPhoneErrors((prev) => ({ ...prev, mobile: undefined }));
+                  }}
+                  error={phoneErrors.mobile}
+                  validationLabel="WhatsApp number"
+                  inputClassName="h-9 rounded-2xl border-primary/30 focus-visible:border-primary/40 focus-visible:ring-0"
+                  triggerClassName="h-9 rounded-2xl border-primary/30"
                 />
               </div>
               <div className="flex flex-col gap-1">

@@ -17,6 +17,22 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet" />
   <title>Kyra AI CRM</title>
+  <!-- Interface mode before the first paint (no light flash on refresh). Same rules as
+       src/utils/theme.utils.ts: keep the keys and THEMED_PATHS in sync with it. -->
+  <script>
+    (function () {
+      try {
+        var paths = ["/login", "/register", "/forgot-password", "/reset-password", "/auth/callback", "/on-boarding"];
+        var here = location.pathname;
+        if (!paths.some(function (p) { return here.indexOf(p) === 0; })) return;
+        var read = function (key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+        var mode = read("_kyra-theme-mode") || read("_kyra-auth-mode") || "system";
+        var dark = mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body>

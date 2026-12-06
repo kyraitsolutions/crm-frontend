@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { KyraCheckbox, PasswordStrength } from "@/components/kyra";
+import { KyraCheckbox, KyraPhoneField, PasswordStrength } from "@/components/kyra";
 import { registerFieldId, type TRegisterController, type TRegisterValues } from "../../hooks/use-register-form";
 import { AuthAlertSlot } from "../form/auth-alert";
 import { AuthBackLink, AuthPrimaryButton, AuthTextLink, GoogleButton, OrDivider } from "../form/auth-buttons";
@@ -63,7 +63,15 @@ export const RegisterForm = ({ controller }: { controller: TRegisterController }
         placeholder="priya@company.com"
       />
 
-      <AuthField {...bind("phone")} name="tel" label="Phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91  98765 43210" />
+      <KyraPhoneField
+        id={registerFieldId("phone")}
+        label="Phone"
+        requirement="optional"
+        value={values.phone}
+        error={errors.phone}
+        onChange={(phone) => setValue("phone", phone)}
+        placeholder="98765 43210"
+      />
 
       <div className="flex flex-col gap-3">
         <AuthField

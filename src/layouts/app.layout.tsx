@@ -63,7 +63,8 @@ export function AppLayout() {
 
   return (
     <SocketProvider accountId={String(accountId)}>
-      <div className="flex h-screen w-full">
+      {/* data-kyra-app-shell: the notifications prompt waits for the dashboard itself. */}
+      <div data-kyra-app-shell className="flex h-screen w-full">
         <AppSidebar />
 
         <main className="min-w-0 flex-1 flex flex-col overflow-hidden">

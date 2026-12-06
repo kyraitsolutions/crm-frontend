@@ -1,9 +1,9 @@
 import { API_ENDPOINT_PATH } from "@/constants/api's-path";
-import type { ApiResponse, OnboardingFormData } from "@/types";
+import type { ApiResponse, TOnboardingRequest } from "@/types";
 import { ApiService } from "./api.service";
 
 export class OrganizationService extends ApiService {
-  async createOnboarding(data: OnboardingFormData): Promise<ApiResponse<any>> {
+  async createOnboarding(data: TOnboardingRequest): Promise<ApiResponse<{ id: string; name: string }>> {
     return await this.get(
       `${API_ENDPOINT_PATH?.ORGANIZATION?.ONBOARDING}`,
       data,

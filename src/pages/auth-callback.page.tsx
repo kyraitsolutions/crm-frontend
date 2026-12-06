@@ -9,11 +9,13 @@ import { fadeUp, staggerContainer } from "@/lib/motion";
 import { KyraLogo } from "@/components/kyra";
 import { AuthLinkButton, AuthPrimaryButton } from "@/pages/Auth/components";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
+import { useThemedScreen } from "@/hooks/use-theme";
 
 // Figma: "17 · Google sign-in · Loading" and "18 · Google sign-in · Failed".
 // Success path unchanged: ?token=… → auth cookie → /dashboard.
 
 export const AuthCallbackPage = () => {
+  useThemedScreen(); // same theme as the sign-in screen it came from
   const location = useLocation();
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);

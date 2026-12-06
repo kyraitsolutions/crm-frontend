@@ -1,6 +1,7 @@
 "use client";
 
 import Loader from "@/components/Loader";
+import { KyraPhoneField } from "@/components/kyra";
 import LeadFormSkeleton from "@/components/skeltons/LeadFormSkelton";
 import { Button } from "@/components/ui/button";
 import {
@@ -544,10 +545,15 @@ export default function LeadFormNew() {
                     )}
 
                     {formFields.phoneNumber && (
-                      <Input
+                      <KyraPhoneField
+                        id="lead-form-preview-phone"
+                        ariaLabel="Phone Number"
                         placeholder="Phone Number"
+                        value=""
+                        onChange={() => {}}
                         disabled
-                        className="rounded-2xl"
+                        inputClassName="h-9 rounded-2xl"
+                        triggerClassName="h-9 rounded-2xl"
                       />
                     )}
 

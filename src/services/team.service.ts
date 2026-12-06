@@ -1,13 +1,13 @@
 import type { ApiResponse } from "@/types";
 import { ApiService } from "./api.service";
-import type { ITeam } from "@/types/teams.type";
+import type { ITeam, TTeamInvite } from "@/types/teams.type";
 
 export class TeamService extends ApiService {
   async getTeamMembers(): Promise<ApiResponse<any>> {
     return await this.get("/team");
   }
 
-  async createTeamMember(teamMember: ITeam): Promise<ApiResponse<any>> {
+  async createTeamMember(teamMember: ITeam | TTeamInvite): Promise<ApiResponse<any>> {
     return await this.post("/team", teamMember);
   }
 
