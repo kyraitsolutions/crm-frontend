@@ -194,11 +194,31 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Dark mode for the older pages (`styles/kyra-dark-legacy.css`): inside the app content, dialogs and popovers, the gray/slate scales, `bg-white`, pastel backgrounds (`bg-*-50/100/200`), dark text shades and the common neutral hex colours switch to a dark palette. The brand colour no longer turns blue in dark
 - [x] Rounded corners everywhere: `--radius` was `0rem` (made every `rounded-sm/md/lg/xl` square); now 10px (sm 6 · md 8 · lg 10 · xl 14)
 
+### Done on `fix/leads`: Leads Centre list (Figma "Tables" 2:134 desktop, 2:1112 tablet, 2:1559 phone)
+
+- [x] New list (`pages/LeadCentre/list/`): heading, Add lead (+ Import CSV), card with lead count and Export, search, Filters panel (status with live counts, stage, source, owner incl. Unassigned), created-date presets + custom range, sort (newest, oldest, recent activity, name, score), Columns (show/hide, saved on the device), removable filter chips with Clear all
+- [x] Table: avatar + name + email, phone, source, stage (change it right in the row), status (Open / Pending / Closed), owner, score bar, last activity, created; sortable headers; row menu (open, copy phone, copy email). Phones get cards instead of the table
+- [x] Select rows (page checkbox with mixed state, "Select all N") → bulk bar: Assign, Change stage, Export; Export alone works for "all matching"
+- [x] Rows per page 10 / 25 / 50 / 100 and numbered pages
+- [x] The whole query lives in the URL (`?status=pending&sort=score&page=2`), so Back from a lead returns to the same filtered page and a link can be shared
+- [x] Fixes from the old list: it loaded twice on every change, search waited 2 s, the table was replaced by a spinner on every change, page size was stuck at 10, the "Today / This week / Last week" views were wrong (last week = this week), unread filter did nothing. New leads arriving live refresh the list
+- [x] Loading skeleton, "no leads yet" (Add / Import), "no leads match" (Clear filters), and an error with Try again
+- [x] Permissions: Add needs `leads.create`, stage/assign `leads.edit`, export `leads.export`
+- [x] `ApiService` can download files (`responseType: "blob"`)
+- [x] Summary cards above the list: Total leads, Open, Contacted, Follow up, Converted (with conversion %). Counts follow the search, owner, source and date filters; clicking a card filters the list (`?stage=…` / `?status=…`) and marks it active. A card whose stage is not set up in Settings → Lead status is greyed out with a hint. Phones scroll the cards sideways
+- [x] Download report: a one-page-plus PDF (`list/lead-report.ts`, jsPDF loaded only when clicked) for the current filters: KPIs, leads per day (chosen range or last 30 days), and breakdowns by stage, status, source and owner. Header actions are Download report, Export, Import CSV, Add lead; on phones they fold into a "More actions" menu
+- [x] "Assigned to" quick filter in the toolbar (Everyone / Unassigned / one person; several people still in Filters). With the Converted card it shows who converted what; the cards and report follow it
+- [x] Icons: column headers have icons; WhatsApp, Instagram, Meta and Google Ads sources show their brand mark (name in the tooltip), other sources show their name; a lead without a name gets a person icon instead of initials
+- [x] Tests: query ⇄ URL, payload, dates, loading, filtering, URL restore, bulk assign, permissions, error/empty states, summary cards, report, owner filter and icons (156 tests in total)
+- [ ] Not in this pass: bulk Delete / Tag / Send WhatsApp / Send email, column reordering and pinning, Priority column (no such field yet), lead detail redesign (only phone frames in Figma)
+- Old list components (`components/list/*`, `pages/leadCentre.page.tsx`) are no longer used; remove in the cleanup PR
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)
 2. Sidebar + Settings (done on `fix/sidebar-settings`; notification settings restyle still open)
-3. Then one module per day (Leads, Inbox, Campaigns, …), each on its own `fix/<area>` branch
+3. Leads Centre list (done on `fix/leads`)
+4. Then one module per day (Lead detail, Inbox, Campaigns, …), each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

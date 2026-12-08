@@ -81,6 +81,8 @@ export const useSignOut = () => {
 const ROW =
   "group/row flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] leading-5 text-[#e2e8f0] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]";
 const ROW_ACTIVE = "bg-[color-mix(in_srgb,var(--ky-brand-700)_24%,#0f172a)] font-semibold text-[var(--ky-brand-200)] hover:bg-[color-mix(in_srgb,var(--ky-brand-700)_30%,#0f172a)]";
+/** One square, centred cell for every icon in the rail, so they all line up. */
+const RAIL_CELL = "mx-auto h-10 w-10 justify-center gap-0 p-0";
 const ICON = "size-[18px] shrink-0 text-[#cbd5e1]";
 const ICON_ACTIVE = "text-[var(--ky-brand-300)]";
 
@@ -132,7 +134,7 @@ function WorkspaceSwitcher({ collapsed, onNavigate }: { collapsed: boolean; onNa
           aria-label={`Workspace: ${current?.accountName || "none selected"}. Switch workspace`}
           className={cn(
             "flex w-full items-center gap-2.5 rounded-lg bg-[#1e293b] text-left outline-none transition-colors hover:bg-[#334155]/80 focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]",
-            collapsed ? "size-11 justify-center p-0" : "h-11 px-2",
+            collapsed ? RAIL_CELL : "h-11 px-2",
           )}
         >
           {chip}
@@ -224,7 +226,7 @@ function RailFlyout({ item, activeChild, active, onNavigate }: { item: TNavItem;
             setOpen(true);
           }}
           onPointerLeave={leave}
-          className={cn(ROW, "justify-center px-0 py-2.5", active && ROW_ACTIVE)}
+          className={cn(ROW, RAIL_CELL, active && ROW_ACTIVE)}
         >
           <Icon className={cn(ICON, active && ICON_ACTIVE)} />
         </button>
@@ -285,7 +287,7 @@ function NavRow({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <Link to={item.to} onClick={onNavigate} aria-label={item.label} aria-current={isActive ? "page" : undefined} className={cn(ROW, "justify-center px-0 py-2.5", isActive && ROW_ACTIVE)}>
+          <Link to={item.to} onClick={onNavigate} aria-label={item.label} aria-current={isActive ? "page" : undefined} className={cn(ROW, RAIL_CELL, isActive && ROW_ACTIVE)}>
             <Icon className={cn(ICON, isActive && ICON_ACTIVE)} />
           </Link>
         </TooltipTrigger>
@@ -440,7 +442,7 @@ function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
         <button
           type="button"
           aria-label={`Account menu for ${name || user?.email || "you"}`}
-          className={cn("flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]", collapsed && "justify-center")}
+          className={cn("flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]", collapsed && "mx-auto w-auto justify-center")}
         >
           {avatar}
           {!collapsed && (
@@ -521,11 +523,11 @@ export function KyraSidebar({ collapsed = false, onToggle, onNavigate, className
         <WorkspaceSwitcher collapsed={collapsed} onNavigate={onNavigate} />
       </div>
 
-      <div className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-color:#334155_transparent] [scrollbar-width:thin]")}>
+      <div className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-color:#334155_transparent] [scrollbar-width:thin]", collapsed && "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}>
         {sections.map((section) => (
           <div key={section.id} className="pt-3">
             {collapsed ? (
-              <div className="mx-auto mb-1.5 h-px w-6 bg-[#334155]" aria-hidden />
+              <div className="mx-auto mb-1.5 h-px w-8 bg-[#334155]" aria-hidden />
             ) : (
               <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">{section.label}</p>
             )}

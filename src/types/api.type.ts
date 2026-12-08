@@ -35,6 +35,8 @@ export interface RequestConfig {
   params?: Record<string, any>;
   timeout?: number;
   requiresAuth?: boolean;
+  /** "blob" for file downloads (CSV export): `data` is then the file itself. */
+  responseType?: "json" | "blob";
 }
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

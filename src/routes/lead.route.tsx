@@ -3,7 +3,7 @@ import { type RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
 import { PERMISSIONS } from "@/rbac";
 
-import LeadCenter from "@/pages/LeadCentre/pages/leadCentre.page";
+import LeadCenter from "@/pages/LeadCentre/list/LeadsCentrePage";
 import ImportLeadStep from "@/pages/LeadCentre/components/import/ImportLeadStep";
 import AddLead from "@/pages/LeadCentre/pages/AddLead.page";
 import LeadDetail from "@/pages/LeadCentre/pages/LeadDetails.page";

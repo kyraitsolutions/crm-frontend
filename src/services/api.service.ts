@@ -66,6 +66,15 @@ class ApiService {
   }
 
   private handleResponse(response: AxiosResponse) {
+    // File downloads: hand back the file and its headers untouched.
+    if (response?.config?.responseType === "blob") {
+      return {
+        data: response.data,
+        status: response.status,
+        message: "",
+        headers: response.headers,
+      };
+    }
     return {
       data: response?.data?.result,
       status: response?.data?.responseStatusCode,
@@ -134,6 +143,7 @@ class ApiService {
       headers: config?.headers,
       params: config?.params,
       timeout: config?.timeout,
+      ...(config?.responseType ? { responseType: config.responseType } : {}),
     };
 
     if (method === "GET" || method === "DELETE") {
