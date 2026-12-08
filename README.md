@@ -243,7 +243,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Smaller, lighter headings: Leads Centre 32px bold → 20px semibold, summary numbers 24px bold → 20px semibold, Settings Profile / Appearance 20px bold → 18px semibold, onboarding 32 → 24px, sign-in/up headings 32 → 28px
 - Backend: two indexes for the panel's query (`organizationId + createdAt`, `organizationId + isRead`)
 
-### On `fix/notification-settings`: notification settings, sound, pop-ups, Notifications page, Lead Forms fix
+### Done on `fix/notification-settings`: notification settings, sound, pop-ups, Notifications page, Lead Forms fix
 
 - [x] **Settings → Notifications** rebuilt from Figma "N10" (51:7893 desktop, 51:8008 phone): "My notifications" tab with the event × channel grid (In-app / Pop-up / Sound / Browser / Email) grouped by Leads / Chats / Email / Campaigns / System, critical alerts locked on for in-app and email (lock + tooltip), phones get one card per event. "Lead alerts by source" checkboxes (saved as the source filter on New lead; Figma's "Web form" and "Website" are one source in the backend). "Save preferences" bar with Discard, enabled only when something changed
 - [x] Added from the design spec (not in the frame): notification sound (4 tones + No sound, Play to preview, volume, saved on this device), browser permission status with "Allow" / how to unblock, "Send test notification", quiet hours (from / to, crosses midnight, critical alerts still come through) and email Right away / Hourly / Daily digest. The old owner set-up is the "Team alerts" tab, unchanged inside
@@ -261,14 +261,30 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: alert rules, quiet hours, tones, pop-ups, Notifications page, settings grid / save / discard / tone, Lead Forms list / delete / permissions (190 in total)
 - Not in this pass: bulk select on the Notifications page; read state is still shared per notification (if one teammate reads a shared notification, it is read for everyone): per-user read state needs a backend change
 
+### On `fix/lead-detail`: Lead details (Figma "N5" · Lead details 51:3499 desktop, 51:3595 tablet, 51:3691 phone)
+
+- [x] **New layout from Figma**: header card with avatar, name, "Lead · stage", company and email; quick actions WhatsApp (wa.me), Call (tel:), Email (opens the email editor) and Convert; stage bar with one segment per configured stage (done stages ticked, Lost-type stages in red). Below: Contact info · Activity / Notes / Emails · AI summary, tags, tasks and deals. Three columns from 1536px, two from 1024px (side cards under contact info), one on phones (activity first)
+- [x] **Edit in place**: click a stage to move the lead; name, company, job title, email, phone and website edit inline (Enter saves, Esc cancels); owner is a dropdown; copy buttons for email and phone. Everything is hidden or disabled without the Leads "edit" permission
+- [x] **Notes**: always-visible composer (Note / Call / WhatsApp / Email / Message, Ctrl + Enter adds), newest first, "You" or the teammate's name. Emails tab lists sent emails with status and opens the text (no HTML is rendered)
+- [x] **AI summary** card reads the fields the backend really returns (summary, Hot / Warm / Cold, next step, needs, concerns); the old card read `assessment`, which the API never sends, so priority and contact flags never showed
+- [x] **Fixes**: the page needed Leads "create" permission instead of "view"; the previous lead flashed while the next loaded; a failed request showed "No leads yet · setup webhook" (now "Lead not found" or "Couldn't load this lead" with Try again and Back to leads); stages or teammates failing no longer hide the lead; the activity log reloads when the lead changes
+- [x] Removed from the page: the fake Attachments list (hard-coded sample files), dead prev / next arrows and "…" button. Convert is shown but disabled until the Deals module exists; Tasks and Deals cards say they're coming rather than showing sample data
+- [x] Light / dark from `--ky-*` tokens; icons on every field and action; headings 20px semibold
+- [x] **Checked against the Figma exports** (`design/n5/Lead details · Desktop / Tablet / Phone.png`): WhatsApp is now the main action (filled), Convert an outline button; WhatsApp and Calls tabs added (notes logged as those types, the composer switches its type to match); on phones the actions sit in a bar pinned above the bottom tabs, as in the phone frame. Kept on purpose: no second "Lead details" page title (the top bar shows the greeting), stage labels under the bar from 640px. Tasks tab waits for the Tasks module
+- [x] **Phones fixed**: the page spilled past the right edge (the grid's single column grew to its widest card, ~514px on a 360px screen, and the app's `overflow-hidden` cut it off). The Leads layout used `overflow-x-hidden`, which also broke anything pinned with `sticky`; now `overflow-x-clip`. Now `minmax(0,1fr)`; on phones the stage bar becomes a thin progress bar with "Step 3 of 6" and a stage picker (six labels didn't fit), the name wraps to 2 lines, company and email go on their own line
+- [x] **Layout check in a real browser**: `e2e/lead-detail.spec.ts` opens the page at 360 / 390 / 834 / 1440px against a stubbed API, fails if anything is cut off or scrolls sideways, and saves light and dark screenshots to `test-results/`. Run `npm run test:e2e -- e2e/lead-detail.spec.ts` (add `PW_CHANNEL=msedge` to use the installed Edge when Playwright's browser isn't downloaded)
+- [x] Unit tests: `src/pages/LeadCentre/__tests__/lead-detail.test.tsx` (9): layout and links (header and phone bar), stage change, inline edit, add note, log a call, read-only, not found, retry, AI summary. 199 in total
+- Not in this pass: old detail components (`Sidebar`, `DetailTabs`, `OverviewTab`, `Overview`, `DetailCard`, `Notes`, `Emails`, `Attachment`, `FollowUpsTab`, `TimelineTab`, `LeadHeader`) are unused now and go in the cleanup PR; attachments need a backend; Contact details (51:3767) reuses this layout in the Contacts pass
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)
 2. Sidebar + Settings (done on `fix/sidebar-settings`; notification settings restyle still open)
 3. Leads Centre list (done on `fix/leads`)
 4. Notification bell panel (done on `fix/notifications`)
-5. Notification settings, sound, pop-ups and Notifications page (on `fix/notification-settings`)
-6. Next, in order: Lead detail · Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email) · Dashboard home. Each on its own `fix/<area>` branch, cut from the previous one
+5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
+6. Lead detail (on `fix/lead-detail`)
+7. Next, in order: Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email) · Dashboard home. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

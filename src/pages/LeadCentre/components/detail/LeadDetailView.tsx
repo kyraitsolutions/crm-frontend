@@ -1,18 +1,35 @@
-import AILeadSummary from "@/components/common/AILeadSummary";
-import OverviewTab from "./tabs/OverviewTab";
-import TimelineTab from "./tabs/TimelineTab";
-import LeadHeader from "../list/LeadHeader";
-import Sidebar from "./Sidebar";
-import DetailTabs from "./DetailTabs";
-import EmailEditor from "./EmailEditor";
-import { useRef, useState } from "react";
-import type { ILead } from "../../types/lead.type";
+import { useState, type ComponentType } from "react";
+import { Link } from "react-router-dom";
+import { formatDistanceToNow } from "date-fns";
+import { ArrowLeft, ArrowRightLeft, Clock3, Mail, MessageCircle, Phone } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { hasPermission, PERMISSIONS } from "@/rbac";
+import { useAuthStore } from "@/stores";
+import { useAccountAccessStore } from "@/stores/account-access.store";
+import { ToastMessageService } from "@/services";
+import { LEADS_PATHS } from "@/constants/routes/leads.path";
 import type { ConfigurationItem } from "@/pages/Settings/configuration/store/configuration.store";
 import type { ITeam } from "@/types/teams.type";
-import ButtonWithTitle from "@/components/ui/Buttons/ButtonWithTitle";
-import { timeAgo } from "@/utils/date.utils";
-import { Clock3 } from "lucide-react";
-import FollowUpsTab from "./tabs/FollowUpsTab";
+import type { ApiError } from "@/types";
+
+import { useLeadsStore } from "../../store/lead.store";
+import type { ILead } from "../../types/lead.type";
+import EmailEditor from "./EmailEditor";
+import LeadActivityPanel, { type ActivityTab } from "./LeadActivityPanel";
+import LeadContactCard from "./LeadContactCard";
+import LeadSidePanel from "./LeadSidePanel";
+import LeadStageBar from "./LeadStageBar";
+import {
+  CARD,
+  MUTED,
+  initialsOf,
+  orderedStages,
+  stageLabel,
+  telLink,
+  whatsappLink,
+  type NoteSource,
+} from "./lead-detail.utils";
 
 interface ILeadDetailViewProps {
   lead: ILead;
@@ -20,227 +37,173 @@ interface ILeadDetailViewProps {
   users: ITeam[];
 }
 
+const toast = new ToastMessageService();
+
+const ACTION =
+  "inline-flex h-9 min-w-0 items-center justify-center gap-2 rounded-lg border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 text-sm font-medium text-[var(--ky-text)] outline-none transition-colors hover:bg-[var(--ky-bg-surface-sunken)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] aria-disabled:pointer-events-none aria-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50";
+/** Figma makes WhatsApp the main action (filled brand button). */
+const ACTION_PRIMARY =
+  "inline-flex h-9 min-w-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-[var(--ky-brand-solid)] px-3 text-sm font-medium text-[var(--ky-brand-on-solid)] outline-none transition-colors hover:bg-[var(--ky-primary-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
+function ActionLink({ href, icon: Icon, label, hint, tone, primary }: { href: string | null; icon: ComponentType<{ className?: string }>; label: string; hint: string; tone?: string; primary?: boolean }) {
+  const className = primary ? ACTION_PRIMARY : ACTION;
+  const content = (
+    <>
+      <Icon className={cn("size-4 shrink-0", !primary && tone)} /> <span className="truncate">{label}</span>
+    </>
+  );
+  if (!href) {
+    return (
+      <span role="link" aria-disabled="true" title={hint} className={className}>
+        {content}
+      </span>
+    );
+  }
+  return (
+    <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={className}>
+      {content}
+    </a>
+  );
+}
+
+/** WhatsApp · Call · Email · Convert. Shown in the header from 640px, and as a bar pinned to the bottom on phones. */
+function QuickActions({ lead, label, className, onEmail }: { lead: ILead; label: string; className?: string; onEmail: () => void }) {
+  return (
+    <div role="group" aria-label={label} className={className}>
+      <ActionLink primary href={whatsappLink(lead.phone)} icon={MessageCircle} label="WhatsApp" hint="Add a phone number with country code to message on WhatsApp" />
+      <ActionLink href={telLink(lead.phone)} icon={Phone} label="Call" hint="Add a phone number to call" tone="text-sky-500" />
+      <button type="button" className={ACTION} disabled={!lead.email} title={lead.email ? `Email ${lead.email}` : "Add an email address first"} onClick={onEmail}>
+        <Mail className="size-4 shrink-0 text-violet-500" /> <span className="truncate">Email</span>
+      </button>
+      <button type="button" disabled title="Converting a lead to a deal comes with the Deals module" className={cn(ACTION, "disabled:cursor-not-allowed")}>
+        <ArrowRightLeft className="size-4 shrink-0 text-emerald-500" /> <span className="truncate">Convert</span>
+      </button>
+    </div>
+  );
+}
+
+/** Lead details, laid out as Figma N5 "Lead details" (desktop 51:3499, tablet 51:3595, phone 51:3691). */
 const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
-  const [activeTab, setActiveTab] = useState<
-    "overview" | "timeline" | "followUps" | "aiSummary"
-  >("overview");
-  const [openEmailEditor, setOpenEmailEditor] = useState(false);
+  const { accountId, user } = useAuthStore((state) => state);
+  const permissions = useAccountAccessStore((state) => state.permissions);
+  const updateLeadField = useLeadsStore((state) => state.updateLeadField);
 
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [tab, setTab] = useState<ActivityTab>("activity");
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [savingStage, setSavingStage] = useState(false);
 
-  const scrollToSection = (section: string) => {
-    const container = scrollContainerRef.current;
-    const target = sectionRefs.current[section];
+  const canEdit = hasPermission(permissions, PERMISSIONS.LEADS.UPDATE);
+  const stages = orderedStages(leadStages);
+  const account = String(accountId);
 
-    if (!container || !target) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const targetRect = target.getBoundingClientRect();
-
-    container.scrollTo({
-      top: targetRect.top - containerRect.top + container.scrollTop,
-      behavior: "smooth",
-    });
+  const save = async (field: Parameters<typeof updateLeadField>[2], value: unknown, success = "Lead updated") => {
+    try {
+      await updateLeadField(account, lead.id, field, value);
+      toast.success(success);
+      return true;
+    } catch (error) {
+      toast.error((error as ApiError)?.message || "Couldn't update the lead. Try again.");
+      return false;
+    }
   };
 
+  const changeStage = async (key: string) => {
+    setSavingStage(true);
+    await save("stage", key, `Moved to ${stageLabel(stages, key)}`);
+    setSavingStage(false);
+  };
+
+  const addNote = (source: NoteSource, message: string) =>
+    save(
+      "notes",
+      [...(lead.notes ?? []), { activitySource: source, attachment: "", message, createdBy: user?.id != null ? String(user.id) : undefined, createdAt: new Date().toISOString() }],
+      "Note added",
+    );
+
+  const updated = lead.updatedAt ? formatDistanceToNow(new Date(lead.updatedAt), { addSuffix: true }) : "";
+  const subtitle = [lead.company, lead.email].filter(Boolean).join(" · ");
+
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col bg-[#f4f5f8]">
-      <LeadHeader lead={lead} onClick={() => setOpenEmailEditor(!openEmailEditor)} />
+    <div className="min-h-full bg-[var(--ky-bg-canvas)] px-4 py-5 sm:px-6 lg:px-7">
+      <Link
+        to={LEADS_PATHS.getList(account)}
+        className={cn("inline-flex items-center gap-1.5 rounded-md text-[13px] outline-none hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]", MUTED)}
+      >
+        <ArrowLeft className="size-4" /> Leads
+      </Link>
 
-      <div className="flex overflow-hidden flex-1">
-        <Sidebar
-          onTabClick={scrollToSection}
-          counts={{
-            notes: lead.notes?.length ?? 0,
-            attachments: lead.attachments?.length ?? 0,
-            emails: lead.emails?.length ?? 0,
-            campaigns: 2,
-          }}
-        />
-
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="bg-white px-5 py-2 border-b">
-            <div className="flex justify-between items-center">
-              <DetailTabs activeTab={activeTab} onChange={setActiveTab} />
-
-              <div className="flex items-center gap-2 text-[#64748b] text-sm">
-                <ButtonWithTitle
-                  // title={formatDate(lead.updatedAt)}
-                  position="bottom"
-                  className="flex items-center gap-1"
-                >
-                  <Clock3 size={16} />
-                  Last Update : {timeAgo(lead?.updatedAt || "")}
-                </ButtonWithTitle>
-              </div>
+      {/* Figma "Stage and actions" */}
+      <header className={cn(CARD, "mt-3 p-5")}>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3.5">
+            {lead.profileImage ? (
+              <img src={lead.profileImage} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--ky-primary-subtle)] text-base font-semibold text-[var(--ky-primary-text)]">
+                {initialsOf(lead.name)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1 className="line-clamp-2 break-words text-lg font-semibold leading-6 text-[var(--ky-text)] sm:truncate sm:text-xl sm:leading-7">{lead.name}</h1>
+              <p className={cn("mt-0.5 text-[13px]", MUTED)}>Lead · {stageLabel(stages, lead.stage)}</p>
+              {subtitle && <p className={cn("truncate text-[13px]", MUTED)} title={subtitle}>{subtitle}</p>}
             </div>
           </div>
 
-          {renderTab()}
+          <QuickActions lead={lead} label="Lead actions" className="hidden flex-wrap items-center gap-2 sm:flex" onEmail={() => setEmailOpen(true)} />
+        </div>
+
+        {stages.length > 0 && (
+          <div className="mt-5 border-t border-[var(--ky-border)] pt-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[var(--ky-text-secondary)]">Stage</p>
+              {updated && (
+                <p className={cn("flex items-center gap-1 text-xs", MUTED)}>
+                  <Clock3 className="size-3.5" aria-hidden /> Updated {updated}
+                </p>
+              )}
+            </div>
+            <LeadStageBar stages={stages} stage={lead.stage} canEdit={canEdit} saving={savingStage} onChange={changeStage} />
+          </div>
+        )}
+      </header>
+
+      {/* minmax(0,1fr): a plain 1fr column grows to its widest child and pushes cards off a phone screen. */}
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,1fr)_320px]">
+        <div className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-start-1">
+          <LeadContactCard lead={lead} users={users} canEdit={canEdit} onSave={(field, value) => save(field, value)} />
+        </div>
+
+        <div className="order-1 min-w-0 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 2xl:row-span-1">
+          <LeadActivityPanel
+            lead={lead}
+            accountId={account}
+            users={users}
+            currentUserId={user?.id != null ? String(user.id) : undefined}
+            canEdit={canEdit}
+            tab={tab}
+            onTabChange={setTab}
+            onAddNote={addNote}
+            onCompose={() => setEmailOpen(true)}
+          />
+        </div>
+
+        <div className="order-3 min-w-0 lg:order-none lg:col-start-1 lg:row-start-2 2xl:col-start-3 2xl:row-start-1">
+          <LeadSidePanel lead={lead} accountId={account} canEdit={canEdit} />
         </div>
       </div>
 
-      <EmailEditor
+      {/* Figma phone "Bottom action bar": always in reach while scrolling. */}
+      <QuickActions
         lead={lead}
-        isOpen={openEmailEditor}
-        onClose={() => setOpenEmailEditor(false)}
+        label="Quick actions"
+        className="sticky bottom-0 z-10 -mx-4 -mb-5 mt-5 grid grid-cols-4 gap-2 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 py-2 sm:hidden [&>*]:h-12 [&>*]:flex-col [&>*]:gap-1 [&>*]:px-1 [&>*]:text-xs"
+        onEmail={() => setEmailOpen(true)}
       />
+
+      <EmailEditor lead={lead} isOpen={emailOpen} onClose={() => setEmailOpen(false)} />
     </div>
   );
-
-  function renderTab() {
-    switch (activeTab) {
-      case "overview":
-        return (
-          <OverviewTab
-            lead={lead}
-            users={users}
-            leadStages={leadStages}
-            onCompose={() => setOpenEmailEditor(true)}
-            scrollContainerRef={scrollContainerRef}
-            sectionRefs={sectionRefs}
-          />
-        );
-
-      case "timeline":
-        return <TimelineTab lead={lead} />;
-      case "followUps":
-        return <FollowUpsTab lead={lead} />;
-
-      case "aiSummary":
-        return <AILeadSummary leadId={String(lead.id)} />;
-
-      default:
-        return null;
-    }
-  }
 };
 
 export default LeadDetailView;
-
-// import { useRef, useState } from "react";
-// import { Clock3 } from "lucide-react";
-
-// import type { ILead } from "../../types/lead.type";
-// import type { ITeam } from "@/types/teams.type";
-// import type { ConfigurationItem } from "@/pages/Settings/configuration/store/configuration.store";
-
-// import { timeAgo } from "@/utils/date.utils";
-// import { formatDate } from "@/utils/date-utils";
-
-// import ButtonWithTitle from "@/components/ui/Buttons/ButtonWithTitle";
-// import AILeadSummary from "@/components/common/AILeadSummary";
-
-// import Sidebar from "./Sidebar";
-// import Overview from "./Overview";
-// import DetailCard from "./DetailCard";
-// import Notes from "./Notes";
-// import Emails from "./Emails";
-// import Attachment from "./Attachment";
-// import Timeline from "./tabs/TimelineTab";
-// import EmailEditor from "./EmailEditor";
-// import LeadHeader from "../list/LeadHeader";
-// import DetailTabs from "./DetailTabs";
-
-// interface LeadDetailViewProps {
-//   lead: ILead;
-//   leadStages: ConfigurationItem[];
-//   users: ITeam[];
-// }
-
-// const LeadDetailView = ({ lead, leadStages, users }: LeadDetailViewProps) => {
-//   const [activeTab, setActiveTab] = useState("overview");
-//   const [openEmailEditor, setOpenEmailEditor] = useState(false);
-
-//   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-
-//   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-
-//   const scrollToSection = (section: string) => {
-//     const container = scrollContainerRef.current;
-//     const target = sectionRefs.current[section];
-
-//     if (!container || !target) return;
-
-//     const containerRect = container.getBoundingClientRect();
-//     const targetRect = target.getBoundingClientRect();
-
-//     container.scrollTo({
-//       top: targetRect.top - containerRect.top + container.scrollTop,
-//       behavior: "smooth",
-//     });
-//   };
-
-//   return (
-//     <div className="h-[calc(100vh-64px)] bg-[#f4f5f8] flex flex-col">
-//       <LeadHeader lead={lead} onClick={() => setOpenEmailEditor(true)} />
-
-//       <div className="flex overflow-hidden">
-//         <Sidebar
-//           onTabClick={scrollToSection}
-//           counts={{
-//             notes: lead.notes?.length ?? 0,
-//             attachments: lead.attachments?.length ?? 0,
-//             emails: lead.emails?.length ?? 0,
-//             campaigns: 2,
-//           }}
-//         />
-
-//         <div className="flex-1 flex flex-col overflow-hidden">
-//           <DetailTabs activeTab={activeTab as any} onChange={setActiveTab} />
-
-//           {activeTab === "overview" && (
-//             <div
-//               ref={scrollContainerRef}
-//               className="flex-1 overflow-y-auto p-5 space-y-5"
-//             >
-//               <div ref={(el) => (sectionRefs.current.overview = el)}>
-//                 <Overview lead={lead} leadStages={leadStages} users={users} />
-//               </div>
-
-//               <div ref={(el) => (sectionRefs.current.details = el)}>
-//                 <DetailCard lead={lead} />
-//               </div>
-
-//               <div ref={(el) => (sectionRefs.current.notes = el)}>
-//                 <Notes lead={lead} />
-//               </div>
-
-//               <div ref={(el) => (sectionRefs.current.emails = el)}>
-//                 <Emails
-//                   lead={lead}
-//                   onCompose={() => setOpenEmailEditor(true)}
-//                 />
-//               </div>
-
-//               <div ref={(el) => (sectionRefs.current.attachments = el)}>
-//                 <Attachment />
-//               </div>
-//             </div>
-//           )}
-
-//           {activeTab === "timeline" && (
-//             <div className="flex-1 overflow-y-auto p-5">
-//               <Timeline />
-//             </div>
-//           )}
-
-//           {activeTab === "aiSummary" && (
-//             <div className="flex-1 overflow-y-auto p-5">
-//               <AILeadSummary leadId={String(lead.id)} />
-//             </div>
-//           )}
-//         </div>
-//       </div>
-
-//       <EmailEditor
-//         lead={lead}
-//         isOpen={openEmailEditor}
-//         onClose={() => setOpenEmailEditor(false)}
-//       />
-//     </div>
-//   );
-// };
-
-// export default LeadDetailView;

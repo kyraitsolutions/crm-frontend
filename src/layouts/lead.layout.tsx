@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 const LeadLayout = () => {
   return (
     <div className="flex min-w-0 w-full max-w-full">
-      <main className="min-w-0 w-full max-w-full overflow-x-hidden">
+      <main className="min-w-0 w-full max-w-full overflow-x-clip">
         <Outlet />
       </main>
     </div>

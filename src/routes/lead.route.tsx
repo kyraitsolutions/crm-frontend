@@ -42,7 +42,7 @@ export const leadRoutes: RouteObject[] = [
       },
       {
         element: (
-          <RequirePermission permission={PERMISSIONS.LEADS.CREATE}>
+          <RequirePermission permission={PERMISSIONS.LEADS.VIEW}>
             <LeadDetail />
           </RequirePermission>
         ),
