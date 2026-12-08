@@ -1,0 +1,184 @@
+/*
+ * Dark mode for pages not yet moved to the ky-* tokens.
+ *
+ * Most dashboard pages hard-code light colours (bg-white, bg-gray-50, text-gray-900,
+ * border-gray-200, …). In Tailwind v4 the gray/slate/zinc/neutral/stone utilities read
+ * --color-<family>-<shade>, so inside the app content we swap those ramps for a dark
+ * ramp: light shades become dark surfaces and dark shades become light text. Brand and
+ * status colours (pink, green, red, blue, …) are left alone.
+ *
+ * Scope: the content area ([data-kyra-content]) and the dialogs, sheets and popovers it
+ * opens (they are portaled to <body>). The navy sidebar uses fixed hex colours, so it
+ * looks the same in both modes. Remove this file once every module uses ky-* tokens.
+ */
+
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) {
+  --kyra-dark-0: #0d1117;   /* page */
+  --kyra-dark-1: #151a21;   /* card (bg-white) */
+  --kyra-dark-2: #1b212a;
+  --kyra-dark-3: #2a313c;   /* borders */
+  --kyra-dark-4: #3a4350;
+  --kyra-dark-5: #6b7686;
+  --kyra-dark-6: #8b95a5;   /* muted text */
+  --kyra-dark-7: #a7b0bd;
+  --kyra-dark-8: #c4cbd5;
+  --kyra-dark-9: #dbe0e7;
+  --kyra-dark-10: #eef1f5;  /* body text */
+  --kyra-dark-11: #f7f9fb;
+
+  --color-gray-50: var(--kyra-dark-0);
+  --color-gray-100: var(--kyra-dark-2);
+  --color-gray-200: var(--kyra-dark-3);
+  --color-gray-300: var(--kyra-dark-4);
+  --color-gray-400: var(--kyra-dark-5);
+  --color-gray-500: var(--kyra-dark-6);
+  --color-gray-600: var(--kyra-dark-7);
+  --color-gray-700: var(--kyra-dark-8);
+  --color-gray-800: var(--kyra-dark-9);
+  --color-gray-900: var(--kyra-dark-10);
+  --color-gray-950: var(--kyra-dark-11);
+
+  --color-slate-50: var(--kyra-dark-0);
+  --color-slate-100: var(--kyra-dark-2);
+  --color-slate-200: var(--kyra-dark-3);
+  --color-slate-300: var(--kyra-dark-4);
+  --color-slate-400: var(--kyra-dark-5);
+  --color-slate-500: var(--kyra-dark-6);
+  --color-slate-600: var(--kyra-dark-7);
+  --color-slate-700: var(--kyra-dark-8);
+  --color-slate-800: var(--kyra-dark-9);
+  --color-slate-900: var(--kyra-dark-10);
+  --color-slate-950: var(--kyra-dark-11);
+
+  --color-zinc-50: var(--kyra-dark-0);
+  --color-zinc-100: var(--kyra-dark-2);
+  --color-zinc-200: var(--kyra-dark-3);
+  --color-zinc-300: var(--kyra-dark-4);
+  --color-zinc-400: var(--kyra-dark-5);
+  --color-zinc-500: var(--kyra-dark-6);
+  --color-zinc-600: var(--kyra-dark-7);
+  --color-zinc-700: var(--kyra-dark-8);
+  --color-zinc-800: var(--kyra-dark-9);
+  --color-zinc-900: var(--kyra-dark-10);
+
+  --color-neutral-50: var(--kyra-dark-0);
+  --color-neutral-100: var(--kyra-dark-2);
+  --color-neutral-200: var(--kyra-dark-3);
+  --color-neutral-300: var(--kyra-dark-4);
+  --color-neutral-400: var(--kyra-dark-5);
+  --color-neutral-500: var(--kyra-dark-6);
+  --color-neutral-600: var(--kyra-dark-7);
+  --color-neutral-700: var(--kyra-dark-8);
+  --color-neutral-800: var(--kyra-dark-9);
+  --color-neutral-900: var(--kyra-dark-10);
+
+  --color-stone-50: var(--kyra-dark-0);
+  --color-stone-100: var(--kyra-dark-2);
+  --color-stone-200: var(--kyra-dark-3);
+  --color-stone-300: var(--kyra-dark-4);
+  --color-stone-400: var(--kyra-dark-5);
+  --color-stone-500: var(--kyra-dark-6);
+  --color-stone-600: var(--kyra-dark-7);
+  --color-stone-700: var(--kyra-dark-8);
+  --color-stone-800: var(--kyra-dark-9);
+  --color-stone-900: var(--kyra-dark-10);
+
+  color: var(--kyra-dark-10);
+}
+
+/* White surfaces and black text (text-white on brand buttons is left as it is). */
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.bg-white, .hover\:bg-white:hover) {
+  background-color: var(--kyra-dark-1);
+}
+.dark [data-kyra-content] {
+  background-color: var(--kyra-dark-0);
+}
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) .text-black {
+  color: var(--kyra-dark-10);
+}
+
+/* Colour families: pale backgrounds become soft tints of the colour, borders a little
+   stronger; dark text shades (700–900) read as light ones. Solid buttons keep their colour. */
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) {
+  --color-red-50: color-mix(in oklab, var(--color-red-500) 12%, transparent);
+  --color-red-100: color-mix(in oklab, var(--color-red-500) 18%, transparent);
+  --color-red-200: color-mix(in oklab, var(--color-red-500) 32%, transparent);
+  --color-orange-50: color-mix(in oklab, var(--color-orange-500) 12%, transparent);
+  --color-orange-100: color-mix(in oklab, var(--color-orange-500) 18%, transparent);
+  --color-orange-200: color-mix(in oklab, var(--color-orange-500) 32%, transparent);
+  --color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, transparent);
+  --color-amber-100: color-mix(in oklab, var(--color-amber-500) 18%, transparent);
+  --color-amber-200: color-mix(in oklab, var(--color-amber-500) 32%, transparent);
+  --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 12%, transparent);
+  --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 18%, transparent);
+  --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 32%, transparent);
+  --color-lime-50: color-mix(in oklab, var(--color-lime-500) 12%, transparent);
+  --color-lime-100: color-mix(in oklab, var(--color-lime-500) 18%, transparent);
+  --color-lime-200: color-mix(in oklab, var(--color-lime-500) 32%, transparent);
+  --color-green-50: color-mix(in oklab, var(--color-green-500) 12%, transparent);
+  --color-green-100: color-mix(in oklab, var(--color-green-500) 18%, transparent);
+  --color-green-200: color-mix(in oklab, var(--color-green-500) 32%, transparent);
+  --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 12%, transparent);
+  --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 18%, transparent);
+  --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 32%, transparent);
+  --color-teal-50: color-mix(in oklab, var(--color-teal-500) 12%, transparent);
+  --color-teal-100: color-mix(in oklab, var(--color-teal-500) 18%, transparent);
+  --color-teal-200: color-mix(in oklab, var(--color-teal-500) 32%, transparent);
+  --color-cyan-50: color-mix(in oklab, var(--color-cyan-500) 12%, transparent);
+  --color-cyan-100: color-mix(in oklab, var(--color-cyan-500) 18%, transparent);
+  --color-cyan-200: color-mix(in oklab, var(--color-cyan-500) 32%, transparent);
+  --color-sky-50: color-mix(in oklab, var(--color-sky-500) 12%, transparent);
+  --color-sky-100: color-mix(in oklab, var(--color-sky-500) 18%, transparent);
+  --color-sky-200: color-mix(in oklab, var(--color-sky-500) 32%, transparent);
+  --color-blue-50: color-mix(in oklab, var(--color-blue-500) 12%, transparent);
+  --color-blue-100: color-mix(in oklab, var(--color-blue-500) 18%, transparent);
+  --color-blue-200: color-mix(in oklab, var(--color-blue-500) 32%, transparent);
+  --color-indigo-50: color-mix(in oklab, var(--color-indigo-500) 12%, transparent);
+  --color-indigo-100: color-mix(in oklab, var(--color-indigo-500) 18%, transparent);
+  --color-indigo-200: color-mix(in oklab, var(--color-indigo-500) 32%, transparent);
+  --color-violet-50: color-mix(in oklab, var(--color-violet-500) 12%, transparent);
+  --color-violet-100: color-mix(in oklab, var(--color-violet-500) 18%, transparent);
+  --color-violet-200: color-mix(in oklab, var(--color-violet-500) 32%, transparent);
+  --color-purple-50: color-mix(in oklab, var(--color-purple-500) 12%, transparent);
+  --color-purple-100: color-mix(in oklab, var(--color-purple-500) 18%, transparent);
+  --color-purple-200: color-mix(in oklab, var(--color-purple-500) 32%, transparent);
+  --color-fuchsia-50: color-mix(in oklab, var(--color-fuchsia-500) 12%, transparent);
+  --color-fuchsia-100: color-mix(in oklab, var(--color-fuchsia-500) 18%, transparent);
+  --color-fuchsia-200: color-mix(in oklab, var(--color-fuchsia-500) 32%, transparent);
+  --color-pink-50: color-mix(in oklab, var(--color-pink-500) 12%, transparent);
+  --color-pink-100: color-mix(in oklab, var(--color-pink-500) 18%, transparent);
+  --color-pink-200: color-mix(in oklab, var(--color-pink-500) 32%, transparent);
+  --color-rose-50: color-mix(in oklab, var(--color-rose-500) 12%, transparent);
+  --color-rose-100: color-mix(in oklab, var(--color-rose-500) 18%, transparent);
+  --color-rose-200: color-mix(in oklab, var(--color-rose-500) 32%, transparent);
+  /* Brand tints (selected rows, avatar chips) and dark brand text. */
+  --ky-brand-50: color-mix(in oklab, var(--ky-brand-500) 18%, transparent);
+  --ky-brand-100: color-mix(in oklab, var(--ky-brand-500) 26%, transparent);
+  --ky-brand-800: var(--ky-brand-300);
+  --ky-brand-900: var(--ky-brand-200);
+}
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-red-700, .text-red-800, .text-red-900, .text-red-950) { color: var(--color-red-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-orange-700, .text-orange-800, .text-orange-900, .text-orange-950) { color: var(--color-orange-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950) { color: var(--color-amber-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-yellow-700, .text-yellow-800, .text-yellow-900, .text-yellow-950) { color: var(--color-yellow-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-lime-700, .text-lime-800, .text-lime-900, .text-lime-950) { color: var(--color-lime-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-green-700, .text-green-800, .text-green-900, .text-green-950) { color: var(--color-green-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950) { color: var(--color-emerald-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-teal-700, .text-teal-800, .text-teal-900, .text-teal-950) { color: var(--color-teal-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-cyan-700, .text-cyan-800, .text-cyan-900, .text-cyan-950) { color: var(--color-cyan-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-sky-700, .text-sky-800, .text-sky-900, .text-sky-950) { color: var(--color-sky-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-blue-700, .text-blue-800, .text-blue-900, .text-blue-950) { color: var(--color-blue-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-indigo-700, .text-indigo-800, .text-indigo-900, .text-indigo-950) { color: var(--color-indigo-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-violet-700, .text-violet-800, .text-violet-900, .text-violet-950) { color: var(--color-violet-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-purple-700, .text-purple-800, .text-purple-900, .text-purple-950) { color: var(--color-purple-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-fuchsia-700, .text-fuchsia-800, .text-fuchsia-900, .text-fuchsia-950) { color: var(--color-fuchsia-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-pink-700, .text-pink-800, .text-pink-900, .text-pink-950) { color: var(--color-pink-300); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(.text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950) { color: var(--color-rose-300); }
+
+/* Hard-coded neutral hex colours used by older pages (exact class names only). */
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="bg-[#f8fafc]"], [class~="bg-[#F8FAFC]"], [class~="bg-[#f9fafb]"], [class~="bg-[#F9FAFB]"], [class~="bg-[#f4f5f8]"], [class~="bg-[#F7F6F4]"], [class~="bg-[#f7f5f3]"], [class~="bg-[#f8f9fc]"], [class~="bg-[#f3f7f9]"]) { background-color: var(--kyra-dark-0); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="bg-[#fff]"], [class~="bg-[#FFF]"], [class~="bg-[#ffffff]"], [class~="bg-[#FFFFFF]"], [class~="bg-[#FBFAF9]"], [class~="bg-[#fbfaf9]"], [class~="bg-[white]"], [class~="bg-white/95"], [class~="bg-white/90"], [class~="bg-white/80"], [class~="bg-white/70"], [class~="bg-white/60"]) { background-color: var(--kyra-dark-1); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="bg-[#F3F4F6]"], [class~="bg-[#f3f4f6]"], [class~="bg-[#EFEDEB]"], [class~="bg-[#F4F3F2]"], [class~="bg-[#f3f1f2]"]) { background-color: var(--kyra-dark-2); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="text-[#37322F]"], [class~="text-[#37322f]"], [class~="text-[#111827]"], [class~="text-[#1f2937]"], [class~="text-[#1F2937]"], [class~="text-[#1e293b]"], [class~="text-[#0f172a]"]) { color: var(--kyra-dark-10); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="text-[#4B5563]"], [class~="text-[#4b5563]"], [class~="text-[#475569]"], [class~="text-[#6b7280]"], [class~="text-[#6B7280]"], [class~="text-[#605A57]"], [class~="text-[#605a57]"]) { color: var(--kyra-dark-7); }
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="border-[#E5E7EB]"], [class~="border-[#e5e7eb]"], [class~="border-[#e0dedb]"], [class~="border-[#E0DEDB]"], [class~="border-[#d8deeb]"], [class~="border-[#d7d9f1]"], [class~="border-[#E9E9E9]"]) { border-color: var(--kyra-dark-3); }

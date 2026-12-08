@@ -23,10 +23,14 @@
     (function () {
       try {
         var paths = ["/login", "/register", "/forgot-password", "/reset-password", "/auth/callback", "/on-boarding"];
+        var app = ["/dashboard", "/teams"];
         var here = location.pathname;
-        if (!paths.some(function (p) { return here.indexOf(p) === 0; })) return;
+        var starts = function (p) { return here.indexOf(p) === 0; };
+        var inApp = app.some(starts);
+        if (!inApp && !paths.some(starts)) return;
         var read = function (key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
-        var mode = read("_kyra-theme-mode") || read("_kyra-auth-mode") || "system";
+        // The app stays light until the user has picked a mode (same rule as ThemeUtils.effectiveMode).
+        var mode = read("_kyra-theme-mode") || read("_kyra-auth-mode") || (inApp ? "light" : "system");
         var dark = mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.classList.toggle("dark", dark);
         document.documentElement.style.colorScheme = dark ? "dark" : "light";

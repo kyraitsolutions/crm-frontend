@@ -21,16 +21,22 @@ const isThemeMode = (value: unknown): value is TThemeMode => value === "light" |
 
 /** Paths whose first paint is a themed screen: themed before React starts (no flash). */
 const THEMED_PATHS = ["/login", "/register", "/forgot-password", "/reset-password", "/auth/callback", "/on-boarding"];
+/** The signed-in app: dark only once the user has chosen a mode (see `effectiveMode`). */
+const DASHBOARD_PATHS = ["/dashboard", "/teams"];
 
 const darkQuery = () => (typeof window !== "undefined" ? window.matchMedia?.("(prefers-color-scheme: dark)") : undefined);
 
 type TListener = () => void;
+type TScreenKind = "on" | "inherit" | "dashboard";
 const listeners = new Set<TListener>();
 
 // Which screens are mounted: "on" screens make the page themed; "inherit" ones (the loader
 // between screens) keep it as it is, so sign-in → loader → onboarding never flashes light.
 let onCount = 0;
 let inheritCount = 0;
+/** The app shell is mounted (or, before React, the URL is a dashboard one). */
+let dashCount = 0;
+let bootDashboard = false;
 let themed = false;
 let watching = false;
 /** Only used when storage is blocked. */
@@ -60,6 +66,26 @@ export class ThemeUtils {
       // Blocked or corrupt storage: fall through to the default.
     }
     return DEFAULT_THEME_MODE;
+  }
+
+  /** Has the user picked a mode (here, on sign-in, or in Settings)? */
+  static hasSavedMode(): boolean {
+    if (sessionMode) return true;
+    try {
+      return localStorage.getItem(THEME_STORAGE.mode) !== null || localStorage.getItem(THEME_STORAGE.authMode) !== null;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * The mode that applies on the current screen. The dashboard stays light for anyone who
+   * has never chosen, so existing users on a dark OS see no change until they pick Dark
+   * (or System) themselves.
+   */
+  static effectiveMode(): TThemeMode {
+    if ((dashCount > 0 || bootDashboard) && onCount === 0 && !ThemeUtils.hasSavedMode()) return "light";
+    return ThemeUtils.getMode();
   }
 
   /** "system" → what the OS uses right now. */
@@ -95,7 +121,7 @@ export class ThemeUtils {
 
   /** Light or dark as currently shown on the page. */
   static shown(): "light" | "dark" {
-    return themed ? ThemeUtils.resolve() : "light";
+    return themed ? ThemeUtils.resolve(ThemeUtils.effectiveMode()) : "light";
   }
 
   static subscribe(listener: TListener): () => void {
@@ -104,15 +130,20 @@ export class ThemeUtils {
     return () => listeners.delete(listener);
   }
 
-  /** A screen built on the Kyra tokens mounts (`inherit`: keep the current look only). */
-  static enter(kind: "on" | "inherit" = "on"): void {
+  /**
+   * A screen built on the Kyra tokens mounts (`inherit`: keep the current look only;
+   * `dashboard`: the app shell, themed with the light default described in `effectiveMode`).
+   */
+  static enter(kind: TScreenKind = "on"): void {
     if (kind === "on") onCount += 1;
+    else if (kind === "dashboard") dashCount += 1;
     else inheritCount += 1;
     ThemeUtils.evaluate();
   }
 
-  static leave(kind: "on" | "inherit" = "on"): void {
+  static leave(kind: TScreenKind = "on"): void {
     if (kind === "on") onCount = Math.max(0, onCount - 1);
+    else if (kind === "dashboard") dashCount = Math.max(0, dashCount - 1);
     else inheritCount = Math.max(0, inheritCount - 1);
     // The next screen mounts in the same React commit: decide after it, so a themed →
     // themed move never shows one light frame.
@@ -129,7 +160,9 @@ export class ThemeUtils {
     try {
       ThemeUtils.applyBrand(ThemeUtils.getBrand());
       // Same paths as the inline script in index.html (which already painted it).
-      themed = THEMED_PATHS.some((path) => window.location.pathname.startsWith(path));
+      const path = window.location.pathname;
+      bootDashboard = DASHBOARD_PATHS.some((prefix) => path.startsWith(prefix));
+      themed = bootDashboard || THEMED_PATHS.some((prefix) => path.startsWith(prefix));
       ThemeUtils.paint();
       ThemeUtils.watch();
     } catch (error) {
@@ -139,8 +172,11 @@ export class ThemeUtils {
   }
 
   private static evaluate(): void {
-    const next = onCount > 0 || (inheritCount > 0 && themed);
-    if (next === themed) return;
+    const next = onCount > 0 || dashCount > 0 || (inheritCount > 0 && themed);
+    // The boot guess holds through the loader until a real screen (or nothing) takes over.
+    const wasBoot = bootDashboard;
+    if (onCount > 0 || dashCount > 0 || !next) bootDashboard = false;
+    if (next === themed && wasBoot === bootDashboard) return;
     themed = next;
     ThemeUtils.sync();
   }

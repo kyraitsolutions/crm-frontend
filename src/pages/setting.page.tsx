@@ -17,6 +17,7 @@ import {
   Instagram,
   LayoutGrid,
   MessageCircle,
+  Palette,
   Puzzle,
   Search,
   Send,
@@ -34,7 +35,8 @@ import {
 import { Link } from "react-router-dom";
 
 const ITEM_META: Record<string, { icon: LucideIcon; hint: string }> = {
-  Profile: { icon: User, hint: "Your name, email, and sign-in" },
+  Profile: { icon: User, hint: "Your name, phone, photo and time zone" },
+  Appearance: { icon: Palette, hint: "Light, dark and brand colour" },
   "Company Details": {
     icon: Building2,
     hint: "Business name and company info",

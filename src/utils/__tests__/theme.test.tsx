@@ -36,7 +36,7 @@ const load = async () => {
   const { ThemeUtils } = await import("../theme.utils");
   const { useThemedScreen } = await import("@/hooks/use-theme");
   const { KyraThemeToggle } = await import("@/components/kyra/kyra-theme-toggle");
-  const Screen = ({ kind = "on" as "on" | "inherit" }) => {
+  const Screen = ({ kind = "on" as "on" | "inherit" | "dashboard" }) => {
     useThemedScreen(kind);
     return <KyraThemeToggle />;
   };
@@ -123,11 +123,11 @@ describe("interface mode", () => {
     expect(document.documentElement.style.colorScheme).toBe("");
   });
 
-  it("keeps a dark page dark through the loader to the next screen, and never darkens the dashboard loader", async () => {
+  it("keeps a dark page dark through the loader to the next screen", async () => {
     localStorage.setItem("_kyra-theme-mode", JSON.stringify("dark"));
     const { Screen } = await load();
 
-    // Sign-in (dark) → loader → onboarding: dark the whole way.
+    // Sign-in (dark) → loader → onboarding → dashboard shell: dark the whole way.
     const view = render(<Screen />);
     view.rerender(<Screen key="loader" kind="inherit" />);
     await flush();
@@ -135,16 +135,47 @@ describe("interface mode", () => {
     view.rerender(<Screen key="onboarding" />);
     await flush();
     expect(isDark()).toBe(true);
+    view.rerender(<Screen key="dashboard" kind="dashboard" />);
+    await flush();
+    expect(isDark()).toBe(true);
 
-    // Onboarding → dashboard: light.
-    view.rerender(<p key="dashboard">Dashboard</p>);
+    // A page outside any Kyra screen is light.
+    view.rerender(<p key="plain">Plain</p>);
     await flush();
     expect(isDark()).toBe(false);
+  });
 
-    // Refresh on the dashboard: the loader stays light.
-    view.rerender(<Screen key="loader-2" kind="inherit" />);
+  it("dashboard: light until the user picks a mode, even on a dark OS", async () => {
+    setOsDark(true);
+    const { Screen } = await load();
+    render(<Screen kind="dashboard" />);
     await flush();
     expect(isDark()).toBe(false);
+    expect(screen.getByRole("button", { name: "Switch to dark mode" })).toBeInTheDocument();
+
+    // The toggle saves a choice and the dashboard follows it.
+    await userEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
+    expect(isDark()).toBe(true);
+    expect(JSON.parse(localStorage.getItem("_kyra-theme-mode") || "null")).toBe("dark");
+    await userEvent.click(screen.getByRole("button", { name: "Switch to light mode" }));
+    expect(isDark()).toBe(false);
+  });
+
+  it("dashboard: a saved System follows the OS", async () => {
+    localStorage.setItem("_kyra-theme-mode", JSON.stringify("system"));
+    setOsDark(true);
+    const { Screen } = await load();
+    render(<Screen kind="dashboard" />);
+    await flush();
+    expect(isDark()).toBe(true);
+  });
+
+  it("sign-in screens keep following the device by default", async () => {
+    setOsDark(true);
+    const { Screen } = await load();
+    render(<Screen />);
+    await flush();
+    expect(isDark()).toBe(true);
   });
 
   it("starts themed on a sign-in URL, and drops it if that page redirects to the dashboard", async () => {
@@ -168,11 +199,27 @@ describe("interface mode", () => {
     window.history.pushState({}, "", "/");
   });
 
-  it("stays light on the dashboard URL even with a dark preference", async () => {
+  it("dashboard URL: dark before React starts when Dark was chosen, light when nothing was chosen", async () => {
     localStorage.setItem("_kyra-theme-mode", JSON.stringify("dark"));
     window.history.pushState({}, "", "/dashboard");
-    const { ThemeUtils } = await load();
-    ThemeUtils.init();
+    let mod = await load();
+    mod.ThemeUtils.init();
+    expect(isDark()).toBe(true);
+
+    // Refresh with no choice saved on a dark OS: light, and the loader keeps it light.
+    vi.resetModules();
+    localStorage.clear();
+    document.documentElement.className = "";
+    setOsDark(true);
+    mod = await load();
+    mod.ThemeUtils.init();
+    expect(isDark()).toBe(false);
+    const view = render(<mod.Screen kind="inherit" />);
+    mod.ThemeUtils.settle();
+    await flush();
+    expect(isDark()).toBe(false);
+    view.rerender(<mod.Screen key="shell" kind="dashboard" />);
+    await flush();
     expect(isDark()).toBe(false);
     window.history.pushState({}, "", "/");
   });

@@ -11,6 +11,8 @@ React 19 + TypeScript + Vite 7, Tailwind CSS v4, shadcn/ui (Radix), zustand, rea
 npm install
 # .env (not committed)
 #   VITE_API_URL=http://localhost:<backend-port>
+#   VITE_SUPPORT_URL=   (optional: help button link; hidden when empty)
+# See .env.example for every variable.
 npm run dev          # http://localhost:5173
 ```
 
@@ -168,17 +170,34 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [ ] Account locked / Email not verified states are ready in the UI, but the backend does not send those codes yet
 - [ ] Phone OTP (SMS) needs a phone field on users and an SMS provider
 - [ ] Code-split routes (`React.lazy`): the main bundle is over 500 kB, which slows the first load of every page, including login (`/on-boarding` is already split)
-- [ ] Settings → Appearance (brand swatches + Light/Dark/System) using `ThemeUtils`
-- [ ] App shell: sidebar and top bar on the `ky-*` tokens
+- [ ] Settings → Notifications: restyle to Figma 12:7294 (page works, old look inside the new frame)
+- [ ] Settings → Appearance "Whole workspace" + custom hex colour (needs a workspace setting on the backend)
+- [ ] Remove the old `components/app-sidebar.tsx`, `nav-main.tsx`, `nav-user.tsx`, `site-header.tsx` and `pages/Profile/UserProfile/pages/Profile.tsx` once the new shell has been live for a while (no longer used)
 - [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
 - [ ] Unify icons on Lucide (Tabler is used in 9 files, react-icons in 37)
 - [ ] Move remaining dropdowns to `KyraSelectField` / `KyraCombobox` module by module (e.g. `components/common/CountryCodeSelect` in the WhatsApp template builder and broadcast dialog → `KyraPhoneField`)
 - [ ] Address suggestions (Google Places) and company auto-fill from the email domain: waiting for API keys
 
+### Done on `fix/sidebar-settings`: app shell + Settings (Figma "N2 Shell" 12:1028–12:1464, Settings 12:7522, Appearance 1:462)
+
+- [x] New sidebar (`components/shell/kyra-sidebar.tsx`): dark navy, Kyra logo, workspace switcher with search, sections Home / CRM / Marketing / Automation / Grow with Lucide icons and expandable groups, Notifications + Settings footer, plan card (plan name and the monthly allowance closest to its limit, or trial days left from the real trial dates), user menu with Profile / Settings / Log out. Accent colours follow the brand theme (`--ky-brand-*`)
+- [x] One menu definition for every layout (`components/shell/nav-config.ts`): each link sits behind the same permission its route checks, groups drop sub-pages the user can't open, and pages that don't exist yet (Deals, Tasks, Reports, …) are left out. The active link is the deepest match, so detail pages (`/leads/123`) and tool pages under `/settings` (`/settings/whatsapp/template-messages`) highlight the right item
+- [x] Groups (WhatsApp / Email Marketing, Meta, Channels): each sub-page has its own icon and hangs off a guide line under the parent icon; the open page lights its piece of the line in the brand colour (same icons in the collapsed-rail flyout)
+- [x] Collapse to a 72px rail with tooltips and hover/click flyouts for groups; remembered on the device
+- [x] Under 1024px: hamburger opens the sidebar as a drawer. Phones: bottom bar Home / Inbox / Leads / Marketing / More
+- [x] Top bar (`kyra-topbar.tsx`): breadcrumb + page title, search field with ⌘K / Ctrl K (now waits for a pause in typing instead of calling the API on every key), Add menu, notifications bell with unread count, help link (`VITE_SUPPORT_URL`, hidden when empty), avatar
+- [x] Settings layout: from 1024px the Account / Workspace / Billing / System menu is a panel docked beside the main sidebar, styled like the sidebar groups (group icon, page icons on a guide line, open page in the brand colour). Groups fold, and the whole panel folds to an icon rail with tooltips; both are remembered on the device. Phones/tablets: scrolling tabs with icons. Tool pages under `/settings` keep their own full-width layout
+- [x] Settings → Profile rebuilt: photo (PNG/JPG/WebP up to 5 MB, remove), full name, work email (read-only), phone (`KyraPhoneField`), time zone (searchable, with UTC offsets; old browser names like Asia/Calcutta shown as Asia/Kolkata). Fixes: saving showed nothing (no message, errors only in the console), the sidebar/header kept the old name until a reload, and the form posted every address field
+- [x] Settings → Appearance: Light / Dark / System and the 10 brand colours, applied straight away, with a live Light + Dark preview. Saved on the device ("whole workspace" and custom colours need a server setting; not offered yet)
+- [x] Tests: nav permissions and active matching, sidebar groups/rail, plan-card maths, settings menu, profile save payload and errors, appearance (143 tests in total)
+- [x] Light / dark button (sun / moon) in the top bar for every app page. The dashboard opens in light until the user picks a mode; the choice is saved on the device and survives reloads
+- [x] Dark mode for the older pages (`styles/kyra-dark-legacy.css`): inside the app content, dialogs and popovers, the gray/slate scales, `bg-white`, pastel backgrounds (`bg-*-50/100/200`), dark text shades and the common neutral hex colours switch to a dark palette. The brand colour no longer turns blue in dark
+- [x] Rounded corners everywhere: `--radius` was `0rem` (made every `rounded-sm/md/lg/xl` square); now 10px (sm 6 · md 8 · lg 10 · xl 14)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)
-2. Sidebar + Settings (profile incl. phone, appearance, notifications)
+2. Sidebar + Settings (done on `fix/sidebar-settings`; notification settings restyle still open)
 3. Then one module per day (Leads, Inbox, Campaigns, …), each on its own `fix/<area>` branch
 
 ### Known issues (not changed yet)

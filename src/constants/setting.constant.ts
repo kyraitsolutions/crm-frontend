@@ -17,6 +17,7 @@ export const settingSections: SettingSection[] = [
     title: "General",
     items: [
       { label: "Profile", link: "/profile" },
+      { label: "Appearance", link: "/appearance" },
       {
         label: "Company Details",
         link: "/company-details",
