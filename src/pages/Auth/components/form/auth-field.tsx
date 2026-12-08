@@ -15,22 +15,31 @@ type TAuthFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   trailing?: ReactNode;
   /** Shows "*" or "(optional)" next to the label. Sign-in forms leave it unset. */
   requirement?: TRequirement;
+  /** Small icon inside the input, on the left. */
+  icon?: ReactNode;
 };
 
 /** Label + input + optional trailing control + error text (wired with aria-describedby). */
-export const AuthField = forwardRef<HTMLInputElement, TAuthFieldProps>(({ label, error, trailing, requirement, id, className, ...props }, ref) => (
+export const AuthField = forwardRef<HTMLInputElement, TAuthFieldProps>(({ label, error, trailing, requirement, icon, id, className, ...props }, ref) => (
   <div className="flex flex-col gap-1.5">
     <KyraFieldLabel htmlFor={id} label={label} requirement={requirement} />
     <div className="flex items-center gap-2">
-      <input
-        ref={ref}
-        id={id}
-        aria-invalid={!!error || undefined}
-        aria-required={requirement === "required" || undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={cn(authInputClass, className)}
-        {...props}
-      />
+      <div className="relative min-w-0 flex-1">
+        {icon && (
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ky-text-secondary [&_svg]:size-4">
+            {icon}
+          </span>
+        )}
+        <input
+          ref={ref}
+          id={id}
+          aria-invalid={!!error || undefined}
+          aria-required={requirement === "required" || undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={cn(authInputClass, icon && "pl-9", className)}
+          {...props}
+        />
+      </div>
       {trailing}
     </div>
     {error && (

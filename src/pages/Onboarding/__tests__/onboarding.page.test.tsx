@@ -297,7 +297,10 @@ describe("Onboarding page", () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(await screen.findByLabelText("Last name"), "Sharma");
-    await user.click(screen.getByRole("button", { name: "Log out" }));
+    // The preview beside the form follows what is typed.
+    expect(within(screen.getByRole("complementary", { name: "Preview" })).getByText(/Sharma/)).toBeInTheDocument();
+    // Desktop: Log out sits at the foot of the step list.
+    await user.click(within(screen.getByRole("navigation", { name: "Workspace setup" })).getByRole("button", { name: "Log out" }));
 
     expect(await screen.findByText("Sign in page")).toBeInTheDocument();
     expect(saved).toMatchObject({ step: 0, personal: { lastName: "Sharma" } });
@@ -310,7 +313,7 @@ describe("Onboarding page", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByLabelText("First name");
-    await user.click(screen.getByRole("button", { name: "Log out" }));
+    await user.click(within(screen.getByRole("navigation", { name: "Workspace setup" })).getByRole("button", { name: "Log out" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Your progress isn't saved");
     expect(screen.queryByText("Sign in page")).not.toBeInTheDocument();

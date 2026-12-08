@@ -23,6 +23,7 @@ import type { ApiError, IUser } from "@/types";
 import type { IAccount } from "@/types/accounts.type";
 import { EMAIL_PATTERN } from "@/pages/Auth/utils/auth-validation";
 import { OnboardingLayout } from "./components/onboarding-layout";
+import { OnboardingPreview } from "./components/onboarding-preview";
 import { ChannelsStep, type TChannel } from "./components/steps/channels-step";
 import { CompanyStep } from "./components/steps/company-step";
 import { GoalsStep } from "./components/steps/goals-step";
@@ -389,8 +390,10 @@ export function OnboardingPage() {
     <OnboardingLayout
       current={Math.min(step, STEP.channels)}
       actions={actions}
-      headerAction={
-        <AuthOutlineButton className="h-9 w-auto shrink-0 gap-2 whitespace-nowrap px-3" onClick={() => void logout()} disabled={loggingOut || busy} aria-busy={loggingOut || undefined}>
+      account={{ name: [draft.personal.firstName, draft.personal.lastName].join(" ").trim(), email: user?.email }}
+      preview={<OnboardingPreview draft={draft} step={step} email={user?.email} invites={invites.filter((row) => row.email.trim()).length} />}
+      logout={
+        <AuthOutlineButton className="h-9 w-full shrink-0 gap-2 whitespace-nowrap px-3 lg:justify-start" onClick={() => void logout()} disabled={loggingOut || busy} aria-busy={loggingOut || undefined}>
           <LogOut className="size-4" aria-hidden />
           {loggingOut ? "Saving…" : "Log out"}
         </AuthOutlineButton>

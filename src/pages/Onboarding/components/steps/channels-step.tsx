@@ -1,4 +1,4 @@
-import { Loader2, MessagesSquare } from "lucide-react";
+import { Loader2, MessagesSquare, Plug } from "lucide-react";
 import type { ComponentType } from "react";
 import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa6";
 
@@ -69,7 +69,7 @@ type TProps = {
 
 export const ChannelsStep = ({ skipped, onToggleSkip, onConnect, connecting }: TProps) => (
   <div className="flex flex-col gap-[22px]">
-    <StepHeading section="Channels" overline="Step 4 of 4" title="Connect channels" description="Choose where you’ll talk to customers. You can skip any channel for now." />
+    <StepHeading section="Channels" overline="Step 4 of 4" title="Connect channels" description="Choose where you’ll talk to customers. You can skip any channel for now." icon={Plug} />
     <ul className={CARD_GRID}>
       {CHANNELS.map((channel) => {
         const { id, name, description, action, icon: Icon, tile } = channel;

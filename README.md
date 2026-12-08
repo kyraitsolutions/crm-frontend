@@ -220,6 +220,15 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Checked in Chrome: log in → log out → create account in the same tab → onboarding form. Tests: `auth-session.test.ts` (158 tests in total)
 - No backend change; the backend branch has the same code as `fix/leads`
 
+### Done on `fix/onboarding-preview`: onboarding layout refresh
+
+- [x] Form sits right next to the step list (no longer centred in the page)
+- [x] Live preview on the right (1280px and wider, `components/onboarding-preview.tsx`): profile, company, address, goals, channels/team as typed, with a "Setup N% complete" bar; the section for the current step is highlighted
+- [x] Background art (inline SVG, decorative only): brand glow, dot grid, contour lines; works in light and dark
+- [x] Icons: each step in the list and each step heading; text fields (name, company, website, tax ID, policy links) get an icon inside the input (`AuthField` has a new optional `icon` prop)
+- [x] Log out moved from the top bar to the foot of the step list, under the signed-in name and email; on phones and tablets (no step list) it stays in the top bar
+- [x] Tests updated (158 in total)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

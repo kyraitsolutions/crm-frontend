@@ -1,4 +1,4 @@
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Loader2, UserRound } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 
 import { KyraPhoneField, KyraSelectField } from "@/components/kyra";
@@ -13,7 +13,7 @@ import { FIELD_GRID, type TStepFormProps } from "./step-types";
 /** `defaultCountry`: ISO code for the phone picker until the number says otherwise. */
 export const PersonalStep = ({ value, errors, onChange, disabled, defaultCountry }: TStepFormProps<TPersonalDraft> & { defaultCountry?: string }) => (
   <div className="flex flex-col gap-[22px]">
-    <StepHeading section="Your profile" overline="Step 1 of 4" title="Personal information" description="Tell us a little about yourself." />
+    <StepHeading section="Your profile" overline="Step 1 of 4" title="Personal information" description="Tell us a little about yourself." icon={UserRound} />
     <p className="-mt-2.5 text-xs leading-4 text-ky-text-secondary">
       Fields marked <span className="text-ky-danger">*</span> are required.
     </p>
@@ -21,6 +21,7 @@ export const PersonalStep = ({ value, errors, onChange, disabled, defaultCountry
     <div className={FIELD_GRID}>
       <AuthField
         id="firstName"
+        icon={<UserRound />}
         label="First name"
         requirement="required"
         autoComplete="given-name"
@@ -32,6 +33,7 @@ export const PersonalStep = ({ value, errors, onChange, disabled, defaultCountry
       />
       <AuthField
         id="lastName"
+        icon={<UserRound />}
         label="Last name"
         requirement="optional"
         autoComplete="family-name"

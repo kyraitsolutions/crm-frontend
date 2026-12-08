@@ -1,4 +1,4 @@
-import { Check, Plus, X } from "lucide-react";
+import { Check, Plus, X, UsersRound } from "lucide-react";
 
 import { KyraSelectField, type TSelectOption } from "@/components/kyra";
 import { AuthField, AuthOutlineButton } from "@/pages/Auth/components";
@@ -26,7 +26,7 @@ export const TeamStep = ({ workspaceName, rows, roles, rolesError, onChange, dis
 
   return (
     <div className="flex flex-col gap-[22px]">
-      <StepHeading section="Team" overline="Step 4 of 4 · Team" title="Invite team" description={`Add teammates to collaborate in ${workspaceName || "your workspace"}.`} />
+      <StepHeading section="Team" overline="Step 4 of 4 · Team" title="Invite team" description={`Add teammates to collaborate in ${workspaceName || "your workspace"}.`} icon={UsersRound} />
       <div className="flex flex-col gap-3 rounded-[14px] border border-ky-border bg-ky-bg-surface p-4">
         {rows.map((row, index) => (
           <div key={row.key} className="grid items-start gap-3 @xl:grid-cols-[1fr_1fr_auto] @xl:gap-x-4">

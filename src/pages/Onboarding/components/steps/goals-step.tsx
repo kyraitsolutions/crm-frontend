@@ -1,3 +1,4 @@
+import { Target } from "lucide-react";
 import { KyraCheckboxBox } from "@/components/kyra";
 import { cn } from "@/lib/utils";
 import { GOALS, type TGoal } from "../../utils/onboarding-options";
@@ -11,7 +12,7 @@ export const GoalsStep = ({ value, onChange, disabled }: { value: TGoal[]; onCha
 
   return (
     <div className="flex flex-col gap-[22px]">
-      <StepHeading section="Your goals" overline="Step 3 of 4" title="What will you use Kyra for?" description="Select all that apply." />
+      <StepHeading section="Your goals" overline="Step 3 of 4" title="What will you use Kyra for?" description="Select all that apply." icon={Target} />
       <fieldset className={CARD_GRID} disabled={disabled}>
         <legend className="sr-only">Workspace goals</legend>
         {GOALS.map(({ value: goal, title, description, icon: Icon }) => {
