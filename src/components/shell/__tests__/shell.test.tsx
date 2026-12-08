@@ -10,7 +10,7 @@ import { useAuthStore } from "@/stores";
 
 import { buildNav, findActive } from "../nav-config";
 import { highestUsage, KyraSidebar, trialElapsed } from "../kyra-sidebar";
-import { titleFromPath } from "../kyra-topbar";
+import { greetingFor, titleFromPath } from "../kyra-topbar";
 
 const ACC = "/dashboard/account/a1";
 const ALL = Object.values(PERMISSIONS).flatMap((group) => Object.values(group as Record<string, string>));
@@ -92,6 +92,17 @@ describe("plan card maths", () => {
     expect(trialElapsed(start, end, Date.parse("2026-01-06T00:00:00Z"))).toBe(50);
     expect(trialElapsed(start, end, Date.parse("2026-02-01T00:00:00Z"))).toBe(100);
     expect(trialElapsed(null, end)).toBe(0);
+  });
+});
+
+describe("greetingFor", () => {
+  it("follows the time of day", () => {
+    expect(greetingFor(6).text).toBe("Good morning");
+    expect(greetingFor(11).text).toBe("Good morning");
+    expect(greetingFor(12).text).toBe("Good afternoon");
+    expect(greetingFor(17).text).toBe("Good evening");
+    expect(greetingFor(23).text).toBe("Good evening");
+    expect(greetingFor(2).icon).toBe(greetingFor(22).icon);
   });
 });
 

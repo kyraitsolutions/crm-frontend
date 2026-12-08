@@ -235,8 +235,8 @@ export default function LeadsCentrePage() {
     <div data-leads-top className="min-w-0 px-4 py-5 sm:px-6 lg:px-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ky-brand-700)]">CRM / Lead management</p>
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-[32px] sm:leading-10">Leads Centre</h1>
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ky-primary-text)]">CRM / Lead management</p>
+          <h1 className="mt-1 text-xl font-semibold leading-7 text-gray-900">Leads Centre</h1>
           <p className="mt-1 text-sm text-gray-500">Manage, qualify and follow up with leads across every channel.</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

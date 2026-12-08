@@ -1,103 +1,109 @@
-import { Chatbot } from "@/icons/icons";
+import { BellOff, Check, MoreHorizontal } from "lucide-react";
 
-import { MdOutlinePeopleOutline } from "react-icons/md";
-import { TbNotification } from "react-icons/tb";
-import { formatDate } from "@/utils/date-utils";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import type { TNotification } from "../types/notification.type";
+import { moduleLook, notificationTime } from "../notification.utils";
 
-const NotificationCard = ({ data }: { data: TNotification }) => {
+// One row inside a Today / Earlier card of the bell panel (Figma 51:7783): unread dot, icon chip (or the
+// sender's photo with the chip as a badge), title, two-line body, kind · time, and a
+// "…" menu. The menu has its own column, so it never sits on top of the text.
+
+type Props = {
+  data: TNotification;
+  onOpen: () => void;
+  onMarkRead: () => void;
+  onMute: () => void;
+};
+
+const NotificationCard = ({ data, onOpen, onMarkRead, onMute }: Props) => {
+  const look = moduleLook(data);
+  const Icon = look.icon;
+  const unread = !data.isRead;
+  const grouped = Number(data.unreadCount) > 1 ? Number(data.unreadCount) : 0;
+  const time = notificationTime(data.createdAt);
+
   return (
-    <div
-      className={`relative flex gap-4 items-start px-4 py-2.5 transition-all duration-200 cursor-pointer hover:-translate-y-[1px] ${!data?.isRead
-          ? "bg-primary/5 border-primary/25 shadow-primary/10"
-          : "border-gray-200"
-        }`}
+    <li
+      className={cn(
+        "group relative flex items-start gap-2.5 px-3 py-2.5 transition-colors hover:bg-[var(--ky-bg-surface-sunken)]",
+        unread && "bg-[var(--ky-brand-500)]/[0.06]",
+      )}
     >
-      {/* {!data?.isRead && (
-        <span className="absolute top-4 right-4 size-2.5 rounded-full bg-primary animate-pulse" />
-      )} */}
+      <span
+        aria-hidden
+        className={cn("mt-3.5 size-1.5 shrink-0 rounded-full", unread ? "bg-[var(--ky-brand-500)]" : "bg-transparent")}
+      />
 
-      <div className="relative shrink-0">
-        <Avatar className="size-11 flex items-center justify-center bg-gray-100 border border-gray-200">
-          <AvatarImage
-            className="object-cover bg-orange-600 text-white"
-            src={data?.image || ""}
-          />
+      <span className="relative mt-0.5 shrink-0" aria-hidden>
+        {data.image ? (
+          <>
+            <img src={data.image} alt="" className="size-8 rounded-full object-cover" />
+            <span className={cn("absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full ring-2 ring-[var(--ky-bg-surface)]", look.chip)}>
+              <Icon className="size-3" />
+            </span>
+          </>
+        ) : (
+          <span className={cn("grid size-8 place-items-center rounded-full", look.chip)}>
+            <Icon className="size-4" />
+          </span>
+        )}
+      </span>
 
-          <MdOutlinePeopleOutline size={20} className="text-gray-400" />
-        </Avatar>
-
-        <span className="absolute bottom-0 -right-1 size-5 flex items-center justify-center rounded-full ring-2 ring-white bg-green-500 shadow-sm">
-          <Chatbot />
+      {/* The whole text block opens the record; it is a real button for keyboard users. */}
+      <button
+        type="button"
+        onClick={onOpen}
+        className="min-w-0 flex-1 rounded-md text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--ky-brand-400)]"
+      >
+        <span className={cn("line-clamp-2 break-words text-[13px] leading-5 text-[var(--ky-text)]", unread ? "font-medium" : "font-normal")}>
+          {data.title || look.label}
         </span>
-      </div>
+        {data.description && data.description !== data.title && (
+          <span className="mt-0.5 line-clamp-2 break-words text-xs leading-[18px] text-[var(--ky-text-secondary)]">{data.description}</span>
+        )}
+        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-[var(--ky-text-secondary)]">
+          <span>{look.label}</span>
+          {time && (
+            <>
+              <span aria-hidden>·</span>
+              <time dateTime={data.createdAt}>{time}</time>
+            </>
+          )}
+          {grouped > 0 && (
+            <span className="rounded-full bg-[var(--ky-bg-surface-sunken)] px-1.5 py-px text-[11px] font-semibold text-[var(--ky-text-secondary)]">
+              {grouped} new
+            </span>
+          )}
+        </span>
+      </button>
 
-      <div className="flex-1 flex flex-col gap-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <p
-            className={`text-xs font-medium break-words ${!data?.isRead ? "text-primary" : "text-gray-800"
-              }`}
-          >
-            {data.title}
-          </p>
-
-          <div className="flex items-center gap-1 shrink-0">
-            {(data as any)?.unreadCount > 1 && (
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                {(data as any).unreadCount}
-              </span>
-            )}
-            {!data?.isRead && (
-              <span className="text-[8px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-primary/15 text-primary">
-                New
-              </span>
-            )}
-          </div>
-        </div>
-
-        <p
-          className={`text-xs leading-relaxed ${!data?.isRead ? "text-gray-700" : "text-gray-500"
-            }`}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          aria-label="Notification actions"
+          className="relative z-10 -mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-[var(--ky-text-secondary)] outline-none transition hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)] data-[state=open]:bg-[var(--ky-bg-surface-sunken)] data-[state=open]:text-[var(--ky-text)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100"
         >
-          {data.description}
-        </p>
-
-        <div className="flex items-center gap-1 pt-1 text-gray-400">
-          <TbNotification size={14} />
-
-          <p className="text-[11px]">{formatDate(data.createdAt)}</p>
-        </div>
-      </div>
-    </div>
+          <MoreHorizontal className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          {unread && (
+            <DropdownMenuItem onSelect={onMarkRead}>
+              <Check className="size-4" /> Mark as read
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={onMute}>
+            <BellOff className="size-4" /> Mute for 24 hours
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </li>
   );
 };
 
 export default NotificationCard;
-
-// <div
-//   className={`flex gap-4 items-center px-3 py-1 rounded-2xl ${!data?.isRead && "bg-linear-to-r from-primary/10 to-black/05 border border-gray-300"}`}
-// >
-//   <div className="relative">
-//     <Avatar className="size-10 flex items-center justify-center bg-gray-100">
-//       <AvatarImage
-//         className="object-cover bg-orange-600 text-white"
-//         src={data?.image || ""}
-//       />
-//       <MdOutlinePeopleOutline size={20} className="text-gray-400" />
-//     </Avatar>
-
-//     <span className="absolute bottom-0 -right-1 size-4 flex items-center justify-center rounded-full ring-2 ring-white bg-green-400 z-50">
-//       <Chatbot />
-//     </span>
-//   </div>
-
-//   <div className="w-full flex flex-col gap-1">
-//     <p className="text-sm text-primary font-medium">{data.title}</p>
-//     <p className="text-xs">{data.description}</p>
-//     <p className="flex text-xs items-center gap-1 text-gray-500">
-//       <TbNotification size={15} /> {formatDate(data.createdAt)}
-//     </p>
-//   </div>
-// </div>

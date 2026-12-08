@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Bell, CircleHelp, Menu, Search, X } from "lucide-react";
+import { Bell, CircleHelp, Menu, Moon, Search, Sun, Sunrise, Sunset, X, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
@@ -17,8 +17,10 @@ import { activeSettingsLink } from "@/pages/Settings/settings-nav";
 
 import { initialsOf, useNav } from "./kyra-sidebar";
 
-// Top bar (Figma "N2 Shell"): breadcrumb + page title, search (⌘K / Ctrl K), quick add,
-// notifications, help and the avatar. Under 1024px the hamburger opens the drawer.
+// Top bar (Figma "N2 Shell"): workspace + a time-of-day greeting, search (⌘K / Ctrl K),
+// quick add, notifications, help and the avatar. Under 1024px the hamburger opens the drawer.
+// The page title is not repeated here: every page has its own heading. It names the browser
+// tab instead.
 
 const SETTINGS = `${ROUTES.DASHBOARD}/settings`;
 /** Help centre or mailto: link; the help button is hidden when it is not set. */
@@ -30,6 +32,24 @@ export const titleFromPath = (pathname: string) => {
   if (!last || /^[0-9a-f-]{8,}$/i.test(last) || /^\d+$/.test(last) || last === "dashboard") return "Dashboard";
   const words = decodeURIComponent(last).replace(/[-_]+/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** "Good morning" 5–11 · "Good afternoon" 12–16 · "Good evening" 17–20 and at night, with an icon. */
+export const greetingFor = (hour: number): { text: string; icon: LucideIcon; tone: string } => {
+  if (hour >= 5 && hour < 12) return { text: "Good morning", icon: Sunrise, tone: "text-amber-500" };
+  if (hour >= 12 && hour < 17) return { text: "Good afternoon", icon: Sun, tone: "text-amber-500" };
+  if (hour >= 17 && hour < 21) return { text: "Good evening", icon: Sunset, tone: "text-orange-500" };
+  return { text: "Good evening", icon: Moon, tone: "text-indigo-400" };
+};
+
+/** The hour, re-read every minute so the greeting turns over while the app stays open. */
+const useHour = () => {
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const timer = window.setInterval(() => setHour(new Date().getHours()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return hour;
 };
 
 const isMac = () => typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
@@ -49,7 +69,13 @@ export function KyraTopbar({ onOpenMenu }: { onOpenMenu?: () => void }) {
   // Settings pages: "Settings / Profile" rather than "Settings" everywhere.
   const settingsPage = active?.item.id === "settings" ? activeSettingsLink(pathname) : undefined;
   const title = settingsPage?.label ?? (active?.child && active.child.label !== "Overview" ? active.child.label : active?.item.label || titleFromPath(pathname));
-  const parent = settingsPage ? "Settings" : active?.child ? active.item.label : undefined;
+  const hour = useHour();
+  const greeting = greetingFor(hour);
+  const GreetingIcon = greeting.icon;
+
+  useEffect(() => {
+    document.title = title === "Dashboard" ? "Kyra AI CRM" : `${title} · Kyra AI CRM`;
+  }, [title]);
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -89,6 +115,7 @@ export function KyraTopbar({ onOpenMenu }: { onOpenMenu?: () => void }) {
     setMobileSearch(false);
   };
 
+  const firstName = (user?.userProfile?.firstName || user?.firstName || "").trim();
   const name = [user?.userProfile?.firstName || user?.firstName, user?.userProfile?.lastName || user?.lastName].filter(Boolean).join(" ");
   const photo = user?.userProfile?.profilePicture || user?.profilePicture;
 
@@ -101,16 +128,14 @@ export function KyraTopbar({ onOpenMenu }: { onOpenMenu?: () => void }) {
       )}
 
       <div className={cn("min-w-0 flex-1", mobileSearch && "hidden md:block")}>
-        <nav aria-label="Breadcrumb" className="hidden truncate text-[11px] leading-4 text-gray-500 sm:block">
-          <span className="font-medium">{workspace}</span>
-          {parent && (
-            <>
-              <span className="px-1 text-gray-300">/</span>
-              <span>{parent}</span>
-            </>
-          )}
-        </nav>
-        <h1 className="truncate text-base font-semibold leading-6 text-gray-900 sm:text-lg">{title}</h1>
+        <p className="hidden truncate text-[11px] leading-4 text-gray-500 sm:block">{workspace}</p>
+        <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium leading-6 text-gray-900">
+          <GreetingIcon className={cn("size-4 shrink-0", greeting.tone)} aria-hidden />
+          <span className="truncate">
+            {greeting.text}
+            {firstName ? `, ${firstName}` : ""}
+          </span>
+        </p>
       </div>
 
       {/* Search: a field from md up; below md an icon that opens it in place of the title. */}

@@ -157,7 +157,7 @@ export default function ProfileSettingsPage() {
 
   return (
     <form onSubmit={save} noValidate className="rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
-      <h2 className="text-xl font-bold text-gray-900">Profile</h2>
+      <h2 className="text-lg font-semibold text-gray-900">Profile</h2>
       <p className="mt-1 text-xs text-gray-500">Update your name and contact details.</p>
 
       <div className="mt-5 flex items-center gap-3">

@@ -229,12 +229,28 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Log out moved from the top bar to the foot of the step list, under the signed-in name and email; on phones and tablets (no step list) it stays in the top bar
 - [x] Tests updated (158 in total)
 
+### Done on `fix/notifications`: bell panel (Figma "N10 Notifications" · Bell panel 51:7777 desktop, 51:7798 phone, 51:7819 empty)
+
+- [x] Rebuilt the panel the bell opens (`pages/Notification/`). Before, it was an `absolute` box inside the top bar, so it was positioned relative to the header, ran under/over the sidebar, was cut off or misplaced on pages with their own scroll or stacking, and was a fixed 400px (wider than a 390px phone)
+- [x] Now matches Figma: a 420×600 dropdown under the bell from 640px up, full screen on phones, portaled to `<body>` (Radix Dialog), so no page can clip it or sit on top of it. Escape, a click outside or (phones) the close button closes it
+- [x] Header: "Notifications" + "N unread", "Mark all read" link (disabled when nothing is unread), settings gear. The "Open filters" button that did nothing is gone
+- [x] Tabs All / Leads / Chats / Email / Campaigns / System as plain labels with an underline and unread counts; they scroll sideways instead of wrapping. "Unread only" row with a switch. (Email is not in the Figma frame; kept because email bounces/replies have their own module)
+- [x] Today / Earlier cards with divided rows; row = unread dot, icon per kind (or the sender's photo with the icon as a badge), title and body clamped to 2 lines, "Lead · 5 min ago", "3 new" for grouped chats. "Mute 24h" sat on top of the title and the New badge; it is now in a "…" menu in its own column (with Mark as read). "You're all caught up in this view." under the list when nothing in view is unread
+- [x] Loading skeleton, empty state "You're all caught up / New updates will appear here." (Figma 51:7819), and "Couldn't load notifications" with Try again (the store now keeps `notificationsError`; the failure was only logged to the console)
+- [x] Fix: notifications filed by event key (`lead.created`, `chatbot.handoff`, `whatsapp.*`) never showed under their tab (the prefix `lead` was compared with `leads`)
+- [x] Light and dark from the `--ky-*` tokens (surface, border, text, `--ky-primary-text`), which switch with `.dark` on `<html>`. Was a fixed green-to-orange gradient. Note for later screens: `kyra-dark-legacy.css` only darkens *descendants* of a dialog, so a `bg-white` on a dialog/sheet panel itself stays white in dark; and the `dark:` variant only matches `<html>` itself (`&:is(.dark)`), so `dark:` classes inside the app do nothing. Use `--ky-*` tokens
+- [x] Tests: helpers, portal, grouping, tabs + counts, unread only, mark all / one, mute, settings link, Escape, loading / empty / error (169 tests in total)
+- [x] Top bar: the workspace name and a greeting ("Good morning, Sumit" with a sunrise / sun / sunset / moon icon, turns over on the hour) instead of repeating the page title the page already shows. The page title now names the browser tab ("Leads Centre · Kyra AI CRM")
+- [x] Smaller, lighter headings: Leads Centre 32px bold → 20px semibold, summary numbers 24px bold → 20px semibold, Settings Profile / Appearance 20px bold → 18px semibold, onboarding 32 → 24px, sign-in/up headings 32 → 28px
+- Backend: two indexes for the panel's query (`organizationId + createdAt`, `organizationId + isRead`)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)
 2. Sidebar + Settings (done on `fix/sidebar-settings`; notification settings restyle still open)
 3. Leads Centre list (done on `fix/leads`)
-4. Then one module per day (Lead detail, Inbox, Campaigns, …), each on its own `fix/<area>` branch, cut from the previous one
+4. Notification bell panel (done on `fix/notifications`)
+5. Next, in order: Settings → Notifications restyle (Figma 12:7294) · Lead detail · Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email) · Dashboard home. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

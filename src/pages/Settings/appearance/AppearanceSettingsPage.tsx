@@ -76,7 +76,7 @@ export default function AppearanceSettingsPage() {
     <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
       <section className="min-w-0 flex-1 space-y-5 rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Appearance</h2>
+          <h2 className="text-lg font-semibold text-gray-900">Appearance</h2>
           <p className="mt-1 text-xs text-gray-500">Choose how Kyra looks on this device. Changes apply straight away.</p>
         </div>
 

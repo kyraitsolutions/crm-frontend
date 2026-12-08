@@ -1,78 +1,65 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { BellRing, CheckCheck, MailOpen, RotateCw, WifiOff } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useNavigate } from "react-router-dom";
+
 import { NOTIFICATION_SOCKET_EVENTS } from "@/constants/socketEvent.constatn";
 import { LEADS_PATHS } from "@/constants/routes/leads.path";
 import { ACCOUNT_PATHS } from "@/constants/routes";
 import { useAuthStore } from "@/stores";
 import { useSocketEvent } from "@/websocket/socket.hook";
 import { useConversationStore } from "@/pages/LiveChat/store/conversation.store";
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
-import { useNavigate } from "react-router-dom";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { ToastMessageService } from "@/services";
+
 import NotificationCard from "./components/NotificationCard";
 import NotificationHeader from "./components/NotificationHeader";
 import { useNotificationStore } from "./store/notification.store";
-import DataLoader from "@/components/Loader/data-loader";
 import { notificationSettingsService } from "./services/notification-settings.service";
-import { ToastMessageService } from "@/services";
+import { MODULE_TABS, groupByDay, inferModule, notificationId, resolveEntity } from "./notification.utils";
+
+// Colours come from the --ky-* tokens, which switch with the theme on <html>. (The legacy
+// dark override in kyra-dark-legacy.css only reaches *descendants* of a dialog, so a
+// bg-white on the panel itself stayed white in dark mode.)
+//
+// Bell panel (Figma "N10 Notifications" · Bell panel 51:7777 / 51:7798): a 420×600 dropdown
+// under the bell from 640px up, full screen on phones. It is portaled to <body>, so no page layout, sticky header or
+// sidebar can clip it or sit on top of it.
 
 const toast = new ToastMessageService();
+const SETTINGS_PATH = "/dashboard/settings/notifications";
 
-const MODULE_CHIPS = [
-  { key: "all", label: "All" },
-  { key: "leads", label: "Leads" },
-  { key: "conversations", label: "Chats" },
-  { key: "email", label: "Email" },
-  { key: "campaigns", label: "Campaigns" },
-  { key: "system", label: "System" },
-] as const;
-
-function inferModule(notification: any): string {
-  if (notification.module) return String(notification.module);
-  const eventKey = String(notification.eventKey || "");
-  if (eventKey.includes(".")) return eventKey.split(".")[0];
-  const type = String(notification.type || "");
-  if (type === "new_lead") return "leads";
-  if (type === "message" || type === "chatbot" || type === "communication") {
-    return "conversations";
-  }
-  if (type === "system_alert") return "system";
-  return "all";
-}
-
-const Notification = ({
-  open,
-  setOpen,
-}: {
-  open: boolean;
-  setOpen: Dispatch<SetStateAction<boolean>>;
-}) => {
-  const { user } = useAuthStore((state) => state);
+const Notification = ({ open, setOpen }: { open: boolean; setOpen: Dispatch<SetStateAction<boolean>> }) => {
+  const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const {
     notifications,
     loadingNotifications,
+    notificationsError,
+    bellCount,
     fetchNotifications,
     prependNotification,
     markAsRead,
+    markAllAsRead,
   } = useNotificationStore((state) => state);
 
-  const [moduleFilter, setModuleFilter] = useState<string>("all");
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<string>("all");
   const [unreadOnly, setUnreadOnly] = useState(false);
 
-  const organizationId = String(
-    (user as any)?.organization?.id || (user as any)?.organization?._id || "",
-  );
+  const organizationId = String((user as any)?.organization?.id || (user as any)?.organization?._id || "");
+  const hasOrganization = Boolean(organizationId) && organizationId !== "undefined";
 
   useEffect(() => {
-    if (!organizationId || organizationId === "undefined") return;
-    void fetchNotifications(organizationId);
-  }, [organizationId, fetchNotifications]);
+    if (hasOrganization) void fetchNotifications(organizationId);
+  }, [hasOrganization, organizationId, fetchNotifications]);
+
+  // A failed load is retried when the panel is opened again.
+  useEffect(() => {
+    if (open && notificationsError && hasOrganization) void fetchNotifications(organizationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useSocketEvent(
     NOTIFICATION_SOCKET_EVENTS?.NOTIFICATION?.NEW_NOTIFICATION,
@@ -81,105 +68,75 @@ const Notification = ({
         const notification = data?.notification || data;
         if (!notification) return;
         prependNotification(notification);
-        if (typeof window !== "undefined" && "Notification" in window) {
-          if (window.Notification.permission === "granted") {
-            new window.Notification(notification.title || "New notification", {
-              body: notification.description || notification.title,
-            });
-          }
+        if (typeof window !== "undefined" && "Notification" in window && window.Notification.permission === "granted") {
+          new window.Notification(notification.title || "New notification", {
+            body: notification.description || notification.title,
+          });
         }
       },
       [prependNotification],
     ),
   );
 
-  const filtered = useMemo(() => {
-    return notifications.filter((notification) => {
-      if (unreadOnly && notification.isRead) return false;
-      if (moduleFilter === "all") return true;
-      return inferModule(notification) === moduleFilter;
-    });
-  }, [notifications, moduleFilter, unreadOnly]);
+  const unreadByTab = useMemo(() => {
+    const counts: Record<string, number> = { all: 0 };
+    for (const notification of notifications) {
+      if (notification.isRead) continue;
+      counts.all += 1;
+      const module = inferModule(notification);
+      counts[module] = (counts[module] || 0) + 1;
+    }
+    return counts;
+  }, [notifications]);
 
-  const resolveEntity = (notification: any) => {
-    const eventKey = String(notification.eventKey || "");
-    const type = String(notification.type || "");
-    const entityType =
-      notification.entityType ||
-      (eventKey.startsWith("lead.") || type === "new_lead"
-        ? "lead"
-        : eventKey.startsWith("conversation.") ||
-            eventKey === "chatbot.handoff" ||
-            type === "message" ||
-            type === "chatbot" ||
-            type === "communication"
-          ? "conversation"
-          : null);
-    const entityId =
-      notification.entityId ||
-      notification.meta?.conversationId ||
-      notification.meta?.leadId ||
-      notification.typeId ||
-      null;
-    return {
-      entityType: entityType ? String(entityType) : null,
-      entityId: entityId ? String(entityId) : null,
-    };
-  };
+  const groups = useMemo(() => {
+    const visible = notifications.filter((notification) => {
+      if (unreadOnly && notification.isRead) return false;
+      return tab === "all" || inferModule(notification) === tab;
+    });
+    return groupByDay(visible);
+  }, [notifications, tab, unreadOnly]);
 
   const muteNotification = async (notification: any) => {
     const { entityType, entityId } = resolveEntity(notification);
     if (!entityType || !entityId) {
-      toast.error("This notification can’t be muted");
+      toast.error("This notification can't be muted");
       return;
     }
     try {
-      const until = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
       await notificationSettingsService.muteEntity({
         entityType,
         entityId,
-        until,
+        until: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         reason: "muted_from_sidebar",
       });
       toast.success("Muted for 24 hours");
     } catch (error: any) {
-      toast.error(error?.message || "Failed to mute");
+      toast.error(error?.message || "Couldn't mute this notification");
     }
   };
 
-  const openNotification = (notification: any) => {
-    markAsRead(String(notification.id || notification._id));
-    const deepLink = String(notification.deepLink || "");
-    if (deepLink.startsWith("/dashboard")) {
-      setOpen(false);
-      navigate(deepLink);
-      return;
-    }
+  const go = (path: string) => {
+    setOpen(false);
+    navigate(path);
+  };
 
-    const accountId = String(
-      notification.accountId || notification.meta?.accountId || "",
-    );
+  const openNotification = (notification: any) => {
+    markAsRead(notificationId(notification));
+    const deepLink = String(notification.deepLink || "");
+    if (deepLink.startsWith("/dashboard")) return go(deepLink);
+
+    const accountId = String(notification.accountId || notification.meta?.accountId || "");
     const type = notification.type;
     const eventKey = String(notification.eventKey || "");
-    const leadId =
-      notification.meta?.leadId ||
-      notification.entityId ||
-      notification.typeId;
+    const leadId = notification.meta?.leadId || notification.entityId || notification.typeId;
     const conversationId =
       notification.meta?.conversationId ||
-      (notification.entityType === "conversation"
-        ? notification.entityId
-        : null) ||
+      (notification.entityType === "conversation" ? notification.entityId : null) ||
       notification.typeId;
 
-    if (
-      (type === "new_lead" || eventKey.startsWith("lead.")) &&
-      accountId &&
-      leadId
-    ) {
-      setOpen(false);
-      navigate(LEADS_PATHS.getLeadDetail(accountId, String(leadId)));
-      return;
+    if ((type === "new_lead" || eventKey.startsWith("lead.")) && accountId && leadId) {
+      return go(LEADS_PATHS.getLeadDetail(accountId, String(leadId)));
     }
 
     if (
@@ -190,100 +147,140 @@ const Notification = ({
         eventKey === "chatbot.handoff") &&
       accountId
     ) {
-      if (conversationId) {
-        useConversationStore
-          .getState()
-          .setSelectConversationId(String(conversationId));
-      }
-      setOpen(false);
-      navigate(`${ACCOUNT_PATHS.byId(accountId)}/live-chat`);
+      if (conversationId) useConversationStore.getState().setSelectConversationId(String(conversationId));
+      go(`${ACCOUNT_PATHS.byId(accountId)}/live-chat`);
     }
   };
 
+  const showSkeleton = loadingNotifications && notifications.length === 0;
+  const showError = !loadingNotifications && notificationsError && notifications.length === 0;
+
+  const unreadInView = groups.some((group) => group.items.some((notification) => !notification.isRead));
+
   return (
-    <Fragment>
-      {open && (
-        <div
-          onClick={() => setOpen(false)}
-          className="absolute h-screen w-screen bg-black/40 top-0 right-0 z-10 flex justify-end"
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Portal>
+        {/* Clear on desktop (a dropdown under the bell); the panel is full screen on phones. */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-transparent" />
+        <DialogPrimitive.Content
+          data-kyra-notifications
+          ref={panelRef}
+          // Focus the panel, not its first button: a tooltip would open on focus and
+          // swallow the first Escape.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            panelRef.current?.focus();
+          }}
+          className="fixed inset-0 z-50 flex h-dvh w-full flex-col bg-[var(--ky-bg-surface)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-200 sm:inset-auto sm:right-4 sm:top-[72px] sm:h-[min(600px,calc(100dvh-88px))] sm:w-[420px] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:border sm:border-[var(--ky-border)] sm:shadow-[0_16px_48px_-12px_rgb(0_0_0/0.28)]"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-linear-to-b from-green-50 to-orange-50 w-100 h-full px-4 overflow-y-scroll hide-scrollbar shadow-xl"
-          >
-            <NotificationHeader />
+          <NotificationHeader unread={bellCount} onMarkAllRead={markAllAsRead} onOpenSettings={() => go(SETTINGS_PATH)} />
 
-            <div className="flex flex-wrap gap-1.5 mt-1">
-              {MODULE_CHIPS.map((chip) => (
+          {/* Tabs (Figma: plain labels); they scroll sideways instead of wrapping. */}
+          <div role="tablist" aria-label="Filter notifications" className="flex gap-4 overflow-x-auto border-b border-[var(--ky-border)] px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {MODULE_TABS.map((item) => {
+              const selected = tab === item.key;
+              const count = unreadByTab[item.key] || 0;
+              return (
                 <button
-                  key={chip.key}
+                  key={item.key}
                   type="button"
-                  onClick={() => setModuleFilter(chip.key)}
-                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                    moduleFilter === chip.key
-                      ? "bg-primary text-white border-primary"
-                      : "bg-white/80 text-gray-600 border-gray-200"
-                  }`}
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setTab(item.key)}
+                  className={cn(
+                    "relative flex h-9 shrink-0 items-center gap-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:text-[var(--ky-text)] after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full",
+                    selected
+                      ? "text-[var(--ky-text)] after:bg-[var(--ky-brand-500)]"
+                      : "text-[var(--ky-text-secondary)] after:bg-transparent hover:text-[var(--ky-text)]",
+                  )}
                 >
-                  {chip.label}
+                  {item.label}
+                  {count > 0 && (
+                    <span className="min-w-[18px] rounded-full bg-[var(--ky-primary-subtle)] px-1 text-center text-[10px] font-semibold leading-4 text-[var(--ky-primary-text)]">
+                      {count > 99 ? "99+" : count}
+                    </span>
+                  )}
                 </button>
-              ))}
-            </div>
+              );
+            })}
+          </div>
 
-            <div className="flex items-center justify-between mt-3">
-              <h1 className="text-md font-semibold">Latest</h1>
-              <button
-                type="button"
-                onClick={() => setUnreadOnly((v) => !v)}
-                className={`text-xs px-2 py-1 rounded border ${
-                  unreadOnly
-                    ? "bg-primary text-white border-primary"
-                    : "bg-white text-gray-600 border-gray-200"
-                }`}
-              >
-                Unread only
-              </button>
-            </div>
+          <label className="flex cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-[13px] text-[var(--ky-text)]">
+            <span className="inline-flex items-center gap-2">
+              <MailOpen className="size-4 text-[var(--ky-text-secondary)]" aria-hidden />
+              Unread only
+            </span>
+            <Switch checked={unreadOnly} onCheckedChange={setUnreadOnly} aria-label="Show unread only" className="data-[state=checked]:bg-[var(--ky-brand-solid)] data-[state=unchecked]:bg-[var(--ky-border-strong)]" />
+          </label>
 
-            {loadingNotifications && notifications.length === 0 ? (
-              <div className="py-8">
-                <DataLoader />
-              </div>
-            ) : filtered.length === 0 ? (
-              <p className="text-sm text-slate-500 mt-6">
-                {notifications.length === 0
-                  ? "No notifications yet. New leads and WhatsApp conversations will appear here."
-                  : "No notifications match this filter."}
-              </p>
-            ) : (
-              <div className="divide-y divide-primary/10! mt-4">
-                {filtered.map((notification) => (
-                  <div key={notification.id} className="relative">
-                    <button
-                      type="button"
-                      className="w-full text-left"
-                      onClick={() => openNotification(notification)}
-                    >
-                      <NotificationCard data={notification} />
-                    </button>
-                    <button
-                      type="button"
-                      className="absolute top-2 right-3 text-[10px] text-gray-500 hover:text-gray-800 underline"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void muteNotification(notification);
-                      }}
-                    >
-                      Mute 24h
-                    </button>
-                  </div>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 pb-3">
+            {showSkeleton ? (
+              <ul aria-label="Loading notifications" className="overflow-hidden rounded-xl border border-[var(--ky-border)]">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <li key={index} className="flex gap-2.5 border-b border-[var(--ky-border)] px-3 py-3 last:border-b-0">
+                    <span className="size-8 shrink-0 animate-pulse rounded-full bg-[var(--ky-bg-surface-sunken)]" />
+                    <span className="flex-1 space-y-2 pt-1">
+                      <span className="block h-3 w-3/4 animate-pulse rounded bg-[var(--ky-bg-surface-sunken)]" />
+                      <span className="block h-3 w-1/2 animate-pulse rounded bg-[var(--ky-bg-surface-sunken)]" />
+                    </span>
+                  </li>
                 ))}
+              </ul>
+            ) : showError ? (
+              <div className="flex flex-col items-center px-6 py-14 text-center">
+                <span className="grid size-11 place-items-center rounded-full bg-[var(--ky-danger-bg)] text-[var(--ky-danger)]">
+                  <WifiOff className="size-5" />
+                </span>
+                <p className="mt-3 text-sm font-medium text-[var(--ky-text)]">Couldn't load notifications</p>
+                <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">Check your connection and try again.</p>
+                <button
+                  type="button"
+                  onClick={() => hasOrganization && fetchNotifications(organizationId)}
+                  className="mt-4 inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--ky-border)] px-3 text-[13px] font-medium text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)]"
+                >
+                  <RotateCw className="size-4" /> Try again
+                </button>
               </div>
+            ) : groups.length === 0 ? (
+              // Figma 51:7819
+              <div className="flex flex-col items-center px-6 py-14 text-center">
+                <span className="grid size-11 place-items-center rounded-full bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]">
+                  <BellRing className="size-5" />
+                </span>
+                <p className="mt-3 text-sm font-medium text-[var(--ky-text)]">You're all caught up</p>
+                <p className="mt-1 max-w-64 text-xs text-[var(--ky-text-secondary)]">
+                  {notifications.length === 0 ? "New updates will appear here." : "Nothing matches this filter."}
+                </p>
+              </div>
+            ) : (
+              <>
+                {groups.map((group) => (
+                  <section key={group.label} aria-label={group.label} className="overflow-hidden rounded-xl border border-[var(--ky-border)]">
+                    <h3 className="border-b border-[var(--ky-border)] px-3 py-2.5 text-sm font-semibold text-[var(--ky-text)]">{group.label}</h3>
+                    <ul className="divide-y divide-[var(--ky-border)]">
+                      {group.items.map((notification) => (
+                        <NotificationCard
+                          key={notificationId(notification)}
+                          data={notification}
+                          onOpen={() => openNotification(notification)}
+                          onMarkRead={() => markAsRead(notificationId(notification))}
+                          onMute={() => void muteNotification(notification)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+                {!unreadInView && (
+                  <p className="flex items-center gap-1.5 px-1 pt-1 text-xs text-[var(--ky-text-secondary)]">
+                    <CheckCheck className="size-3.5" aria-hidden /> You're all caught up in this view.
+                  </p>
+                )}
+              </>
             )}
           </div>
-        </div>
-      )}
-    </Fragment>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 };
 

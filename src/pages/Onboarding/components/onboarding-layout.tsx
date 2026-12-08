@@ -209,7 +209,7 @@ export const StepHeading = ({
         <span className={section ? "hidden lg:inline" : undefined}>{overline}</span>
         {section && <span className="lg:hidden">{section}</span>}
       </p>
-      <h1 tabIndex={-1} className="font-ky-heading text-2xl font-semibold leading-8 text-ky-text outline-none md:text-[32px] md:leading-10">
+      <h1 tabIndex={-1} className="font-ky-heading text-xl font-semibold leading-7 text-ky-text outline-none md:text-2xl md:leading-8">
         {title}
       </h1>
       <p className="text-sm leading-5 text-ky-text-secondary">{description}</p>

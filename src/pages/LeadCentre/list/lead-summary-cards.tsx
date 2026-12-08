@@ -120,7 +120,7 @@ export function LeadSummaryCards({
             <span className="min-w-0">
               <span className="block truncate text-xs font-medium uppercase tracking-wide text-gray-500">{card.label}</span>
               {summary ? (
-                <span className="block text-2xl font-bold tabular-nums leading-8 text-gray-900">{card.value.toLocaleString("en-IN")}</span>
+                <span className="block text-xl font-semibold tabular-nums leading-7 text-gray-900">{card.value.toLocaleString("en-IN")}</span>
               ) : (
                 <Skeleton className="my-1.5 h-6 w-14" />
               )}
