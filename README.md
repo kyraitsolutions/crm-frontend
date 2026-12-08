@@ -274,6 +274,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] **Phones fixed**: the page spilled past the right edge (the grid's single column grew to its widest card, ~514px on a 360px screen, and the app's `overflow-hidden` cut it off). The Leads layout used `overflow-x-hidden`, which also broke anything pinned with `sticky`; now `overflow-x-clip`. Now `minmax(0,1fr)`; on phones the stage bar becomes a thin progress bar with "Step 3 of 6" and a stage picker (six labels didn't fit), the name wraps to 2 lines, company and email go on their own line
 - [x] **Layout check in a real browser**: `e2e/lead-detail.spec.ts` opens the page at 360 / 390 / 834 / 1440px against a stubbed API, fails if anything is cut off or scrolls sideways, and saves light and dark screenshots to `test-results/`. Run `npm run test:e2e -- e2e/lead-detail.spec.ts` (add `PW_CHANNEL=msedge` to use the installed Edge when Playwright's browser isn't downloaded)
 - [x] Unit tests: `src/pages/LeadCentre/__tests__/lead-detail.test.tsx` (9): layout and links (header and phone bar), stage change, inline edit, add note, log a call, read-only, not found, retry, AI summary. 199 in total
+- [x] **N10 / N11 rechecked against the Figma exports** (`design/n10`, `design/n11`), fixed on this branch so it holds every earlier fix:
+  - Notification settings: channel cells are now the Figma "On / Off" pills (lock on critical in-app / email); on phones each event shows a row of 5 labelled pills
+  - Settings: on desktop `/dashboard/settings` opens Profile (Figma shows the form, not a hub); phones keep the card hub
+  - Users: rebuilt as the Figma table (Name, Email, Role, Workspaces, Status, "…" menu with Edit / Remove), a list on phones, search over 5 people, "Invite user". The owner can't be edited or removed, and you can't remove yourself
+  - Roles & permissions: role picker plus a module × action grid of tick tiles ("–" where an action doesn't apply), cards on phones, a pinned "Save permissions" bar with Discard. System roles and non-owners see it read-only; the owner can add and delete custom roles
+  - **My plan crashed the whole app** when the subscription had no billing block (`Cannot read properties of undefined (reading 'currentPeriodEnd')`). Every nested field is optional now. Restyled to Figma: plan card with status badge, "Renews 30 Dec 2026" (or trial days / ends / ended), Manage plan, Cancel renewal (asks first); "Usage this month" meters (amber from 85%, red when full); what's included; payment history as a table, or a list on phones
+  - Subscription plans: Figma layout: Monthly / Yearly toggle, 3 cards with limits as ticks, current plan highlighted with a "Current plan" label. After paying you land on My plan with a "Payment successful" banner; a failed or unverified payment shows "Payment failed" on the plans page (it was only a toast). Razorpay checkout uses the brand pink
+  - Checked in a real browser: `e2e/settings-design.spec.ts` opens all 6 pages at 1440px and 390px, fails on clipped content, saves light and dark screenshots, and checks My plan survives a subscription without billing data. Shared stubs are in `e2e/support/app-stubs.ts`
 - Not in this pass: old detail components (`Sidebar`, `DetailTabs`, `OverviewTab`, `Overview`, `DetailCard`, `Notes`, `Emails`, `Attachment`, `FollowUpsTab`, `TimelineTab`, `LeadHeader`) are unused now and go in the cleanup PR; attachments need a backend; Contact details (51:3767) reuses this layout in the Contacts pass
 
 ### Work plan (one area per day; UI and its API fixed together)
@@ -283,7 +291,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 3. Leads Centre list (done on `fix/leads`)
 4. Notification bell panel (done on `fix/notifications`)
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
-6. Lead detail (on `fix/lead-detail`)
+6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Next, in order: Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email) · Dashboard home. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)

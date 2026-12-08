@@ -9,7 +9,7 @@ import Storage from "@/pages/DataAdministration/storage.page";
 import Integrations from "@/pages/Integration/Integrations";
 import NotificationSettingPage from "@/pages/Notification/NotificationSettingPage";
 import CompanyDetails from "@/pages/Profile/CompanyDetails";
-import SettingPage from "@/pages/setting.page";
+import SettingsHome from "@/pages/Settings/SettingsHome";
 import { SubscriptionPage } from "@/pages/subscription.page";
 import Role from "@/pages/UsersAndControl/role.page";
 import Teams from "@/pages/UsersAndControl/teams2.page";
@@ -49,7 +49,7 @@ export const settingRoutes: RouteObject[] = [
         path: "settings",
         element: <SettingLayout />,
         children: [
-          { index: true, element: <SettingPage /> },
+          { index: true, element: <SettingsHome /> },
 
           { path: "profile", element: page(<ProfileSettingsPage />) },
           { path: "appearance", element: page(<AppearanceSettingsPage />) },

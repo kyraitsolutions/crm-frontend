@@ -318,18 +318,13 @@ function MyNotifications() {
                   <li key={event.key} className="rounded-lg border border-gray-200 p-3">
                     <p className="text-[13px] font-medium text-gray-900">{event.label}</p>
                     <p className="text-xs text-gray-500">{event.description}</p>
-                    <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
-                      {CHANNEL_COLUMNS.map(({ channel, label }) => {
-                        const Icon = CHANNEL_ICONS[channel];
-                        return (
-                          <label key={channel} className="flex items-center justify-between gap-2 text-xs text-gray-600">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Icon className="size-3.5" aria-hidden /> {label}
-                            </span>
-                            <ChannelSwitch event={event} channel={channel} label={label} on={isOn(event, channel)} onChange={(value) => toggle(event, channel, value)} />
-                          </label>
-                        );
-                      })}
+                    <div className="mt-3 grid grid-cols-5 gap-1.5">
+                      {CHANNEL_COLUMNS.map(({ channel, label }) => (
+                        <div key={channel} className="min-w-0">
+                          <p aria-hidden className="mb-1 truncate text-[11px] text-gray-500">{label}</p>
+                          <ChannelSwitch event={event} channel={channel} label={label} on={isOn(event, channel)} onChange={(value) => toggle(event, channel, value)} className="h-7 w-full min-w-0 gap-1 px-1 text-xs" />
+                        </div>
+                      ))}
                     </div>
                   </li>
                 ))}
@@ -489,25 +484,46 @@ function MyNotifications() {
   );
 }
 
-function ChannelSwitch({ event, channel, label, on, onChange }: { event: CatalogEvent; channel: NotificationChannel; label: string; on: boolean; onChange: (value: boolean) => void }) {
+/**
+ * Figma N10 channel toggle: a labelled pill, "On ●" in the brand tint or "○ Off" in grey,
+ * so the state reads without relying on colour alone. Critical in-app / email are locked on.
+ */
+function ChannelSwitch({ event, channel, label, on, onChange, className }: { event: CatalogEvent; channel: NotificationChannel; label: string; on: boolean; onChange: (value: boolean) => void; className?: string }) {
   const locked = event.critical && (channel === "in_app" || channel === "email");
   const control = (
-    <Switch
-      checked={on}
-      disabled={locked}
-      onCheckedChange={onChange}
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
       aria-label={`${event.label}: ${label}`}
-      className="data-[state=checked]:bg-[var(--ky-brand-solid)] data-[state=unchecked]:bg-[var(--ky-border-strong)]"
-    />
+      disabled={locked}
+      onClick={() => onChange(!on)}
+      className={cn(
+        "inline-flex h-8 min-w-[64px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:cursor-not-allowed",
+        on
+          ? "bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)] hover:bg-[var(--ky-primary-subtle-hover)]"
+          : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)] ring-1 ring-inset ring-[var(--ky-border)] hover:text-[var(--ky-text)]",
+        className,
+      )}
+    >
+      {on ? (
+        <>
+          On
+          {locked ? <Lock className="size-3" aria-hidden /> : <span aria-hidden className="size-2 rounded-full bg-[var(--ky-brand-solid)]" />}
+        </>
+      ) : (
+        <>
+          <span aria-hidden className="size-2.5 rounded-full border-[1.5px] border-current" />
+          Off
+        </>
+      )}
+    </button>
   );
   if (!locked) return control;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="inline-flex items-center gap-1">
-          {control}
-          <Lock className="size-3 text-gray-400" aria-hidden />
-        </span>
+        <span className="inline-flex">{control}</span>
       </TooltipTrigger>
       <TooltipContent>Critical alert: always on</TooltipContent>
     </Tooltip>
