@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { KyraLoader } from "@/components/Loader/kyra-loader";
-import { COOKIES_STORAGE } from "@/constants";
 import { fadeUp, staggerContainer } from "@/lib/motion";
 import { KyraLogo } from "@/components/kyra";
 import { AuthLinkButton, AuthPrimaryButton } from "@/pages/Auth/components";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
 import { useThemedScreen } from "@/hooks/use-theme";
+import { saveAuthToken } from "@/pages/Auth/utils/auth-session";
 
 // Figma: "17 · Google sign-in · Loading" and "18 · Google sign-in · Failed".
 // Success path unchanged: ?token=… → auth cookie → /dashboard.
@@ -27,7 +27,7 @@ export const AuthCallbackPage = () => {
       setFailed(true);
       return;
     }
-    CookieUtils.setItem(COOKIES_STORAGE.auth_token, token);
+    saveAuthToken(token);
     navigate("/dashboard");
   }, [location.search, navigate]);
 

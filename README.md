@@ -213,6 +213,13 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [ ] Not in this pass: bulk Delete / Tag / Send WhatsApp / Send email, column reordering and pinning, Priority column (no such field yet), lead detail redesign (only phone frames in Figma)
 - Old list components (`components/list/*`, `pages/leadCentre.page.tsx`) are no longer used; remove in the cleanup PR
 
+### Done on `fix/new-account-onboarding`: new accounts skipped onboarding
+
+- [x] Bug: after **Log out**, signing up (or in) in the same tab reused the previous user kept in memory. The route guard only loads the user when none is there, so a brand-new account was treated as already onboarded and sent to the dashboard (and a different person signing in briefly saw the previous person's workspace)
+- [x] Fix (`pages/Auth/utils/auth-session.ts`): `clearSession()` on every log out (sidebar, old nav menu, onboarding page) and `saveAuthToken()` on every sign-in / sign-up / Google return now also clear the user, workspace, permissions and workspace list in memory
+- [x] Checked in Chrome: log in → log out → create account in the same tab → onboarding form. Tests: `auth-session.test.ts` (158 tests in total)
+- No backend change; the backend branch has the same code as `fix/leads`
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

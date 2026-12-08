@@ -8,7 +8,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { AuthStoreManager, useAuthStore } from "@/stores";
 import { useAccountAccessStore } from "@/stores/account-access.store";
 import { useAccountsStore } from "@/stores/accounts.store";
-import { CookieUtils } from "@/utils/cookie-storage.utils";
+import { clearSession } from "@/pages/Auth/utils/auth-session";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -71,8 +71,8 @@ export const initialsOf = (text?: string | null) =>
 export const useSignOut = () => {
   const navigate = useNavigate();
   return () => {
-    CookieUtils.clear();
-    navigate("/login");
+    clearSession();
+    navigate("/login", { replace: true });
   };
 };
 

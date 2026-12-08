@@ -11,6 +11,7 @@ import { KyraLoader } from "@/components/Loader/kyra-loader";
 import { AuthAlertSlot, AuthLinkButton, AuthOutlineButton, AuthPrimaryButton } from "@/pages/Auth/components";
 import { COOKIES_STORAGE } from "@/constants";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
+import { clearSession } from "@/pages/Auth/utils/auth-session";
 import { networkOrServerAlert, type TAuthAlert } from "@/pages/Auth/utils/auth-errors";
 import { AuthService, UserService } from "@/services";
 import { AccountService } from "@/services/account.service";
@@ -228,8 +229,7 @@ export function OnboardingPage() {
     }
     clear(); // shared computers: the database has it now
     CookieUtils.removeItem(COOKIES_STORAGE.auth_token);
-    CookieUtils.clear();
-    new AuthStoreManager().setUser(null);
+    clearSession();
     navigate("/login", { replace: true });
   };
 

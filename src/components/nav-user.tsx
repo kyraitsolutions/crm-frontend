@@ -19,7 +19,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { CookieUtils } from "@/utils/cookie-storage.utils";
+import { clearSession } from "@/pages/Auth/utils/auth-session";
 import { useNavigate } from "react-router-dom";
 
 interface NavUserProps {
@@ -35,7 +35,7 @@ export function NavUser({ collapsed, user }: NavUserProps) {
   const { isMobile } = useSidebar();
   const navigate = useNavigate();
   const logoutHandler = () => {
-    CookieUtils.clear();
+    clearSession();
     navigate("/login");
   };
 
