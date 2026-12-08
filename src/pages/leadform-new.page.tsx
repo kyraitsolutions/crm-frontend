@@ -203,12 +203,10 @@ export default function LeadFormNew() {
       ) : (
         <div>
           {isView && (
-            <div className="flex justify-end py-2 px-6 sticky top-0">
+            <div className="flex justify-end px-4 pt-4 sm:px-6">
               <Link
                 to={`${LEAD_FORM_PATHS.update(String(accountId), String(formId))}`}
                 className="
-                sticky top-44
-                z-50
                 inline-flex items-center gap-2
                 rounded-2xl border border-[#16A34A]/30
                 bg-[#16A34A]/5 px-3 py-1.5
@@ -225,12 +223,12 @@ export default function LeadFormNew() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 px-6">
+          <div className="grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-10">
             {/* LEFT: Builder */}
             <div className="">
               <Card className="border-none shadow-none bg-transparent">
                 <CardHeader className="px-0">
-                  <CardTitle className="text-2xl font-medium text-[#37322F]">
+                  <CardTitle className="text-xl font-semibold text-[#37322F]">
                     Create New Lead Form
                   </CardTitle>
                   <CardDescription className="text-[#847971]">
@@ -370,7 +368,7 @@ export default function LeadFormNew() {
                         {customFields.map((field, index) => (
                           <div
                             key={index}
-                            className={`flex gap-3 items-center ${isView || !customFieldsEnabled ? "opacity-55 pointer-events-none" : ""}`}
+                            className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-2 sm:gap-3 ${isView || !customFieldsEnabled ? "opacity-55 pointer-events-none" : ""}`}
                           >
                             <Input
                               value={field.label}
@@ -382,7 +380,7 @@ export default function LeadFormNew() {
                                   e.target.value,
                                 )
                               }
-                              className="mt-2
+                              className="
                         bg-[#F7F6F4]
                         border-none
                         rounded-lg
@@ -394,7 +392,7 @@ export default function LeadFormNew() {
                               onChange={(e) =>
                                 updateCustomField(index, "key", e.target.value)
                               }
-                              className="mt-2
+                              className="
                         bg-[#F7F6F4]
                         border-none
                         rounded-lg
@@ -402,14 +400,22 @@ export default function LeadFormNew() {
                             />
                             <Switch
                               checked={field.required}
+                              aria-label={`${field.label || "Field"} is required`}
+                              title="Required"
                               onCheckedChange={(val) =>
                                 updateCustomField(index, "required", val)
                               }
                             />
-                            <Trash2
-                              className="size-12 text-red-500 cursor-pointer"
+                            {/* Was a 48px icon with a click handler; now a real, normal-size button. */}
+                            <button
+                              type="button"
+                              aria-label={`Remove ${field.label || "field"}`}
+                              title="Remove field"
                               onClick={() => removeCustomField(index)}
-                            />
+                              className="grid size-9 place-items-center rounded-lg text-red-500 transition-colors hover:bg-red-50"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
                           </div>
                         ))}
                       </div>
@@ -436,7 +442,7 @@ export default function LeadFormNew() {
                     </div>
 
                     {/* CTA */}
-                    <div className="grid grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                       <div>
                         <Label className="text-sm font-medium text-[#37322F]">
                           Success CTA
@@ -525,8 +531,8 @@ export default function LeadFormNew() {
             </div>
 
             {/* RIGHT: Preview */}
-            <div className="py-8">
-              <Card className="border-none shadow-none bg-[#FBFAF9] rounded-2xl">
+            <div className="pb-8 lg:py-8">
+              <Card className="border-none shadow-none bg-[#FBFAF9] rounded-2xl lg:sticky lg:top-4">
                 <CardContent className="">
                   <div className="grid gap-4">
                     {headerImage && (
@@ -573,17 +579,16 @@ export default function LeadFormNew() {
                       />
                     )}
 
-                    {customFields.map(
-                      (f, i) =>
-                        f.required && (
-                          <Input
-                            key={i}
-                            placeholder={f.label || "Custom Field"}
-                            disabled
-                            className="rounded-2xl"
-                          />
-                        ),
-                    )}
+                    {/* Every custom field shows in the preview (before, only required ones did). */}
+                    {customFieldsEnabled &&
+                      customFields.map((f, i) => (
+                        <Input
+                          key={i}
+                          placeholder={`${f.label || "Custom field"}${f.required ? " *" : ""}`}
+                          disabled
+                          className="rounded-2xl"
+                        />
+                      ))}
 
                     <Button
                       disabled

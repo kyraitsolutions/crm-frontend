@@ -1,14 +1,11 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { BellRing, CheckCheck, MailOpen, RotateCw, WifiOff } from "lucide-react";
+import { ArrowRight, BellRing, CheckCheck, MailOpen, RotateCw, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { NOTIFICATION_SOCKET_EVENTS } from "@/constants/socketEvent.constatn";
-import { LEADS_PATHS } from "@/constants/routes/leads.path";
-import { ACCOUNT_PATHS } from "@/constants/routes";
 import { useAuthStore } from "@/stores";
 import { useSocketEvent } from "@/websocket/socket.hook";
-import { useConversationStore } from "@/pages/LiveChat/store/conversation.store";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { ToastMessageService } from "@/services";
@@ -18,6 +15,9 @@ import NotificationHeader from "./components/NotificationHeader";
 import { useNotificationStore } from "./store/notification.store";
 import { notificationSettingsService } from "./services/notification-settings.service";
 import { MODULE_TABS, groupByDay, inferModule, notificationId, resolveEntity } from "./notification.utils";
+import { planAlerts, useNotificationPrefs, usePopups } from "./alerts/notification-alerts";
+import { playTone } from "./alerts/notification-sound";
+import { useOpenNotification } from "./hooks/use-open-notification";
 
 // Colours come from the --ky-* tokens, which switch with the theme on <html>. (The legacy
 // dark override in kyra-dark-legacy.css only reaches *descendants* of a dialog, so a
@@ -29,6 +29,7 @@ import { MODULE_TABS, groupByDay, inferModule, notificationId, resolveEntity } f
 
 const toast = new ToastMessageService();
 const SETTINGS_PATH = "/dashboard/settings/notifications";
+export const NOTIFICATIONS_PAGE_PATH = "/dashboard/notifications";
 
 const Notification = ({ open, setOpen }: { open: boolean; setOpen: Dispatch<SetStateAction<boolean>> }) => {
   const user = useAuthStore((state) => state.user);
@@ -61,20 +62,49 @@ const Notification = ({ open, setOpen }: { open: boolean; setOpen: Dispatch<SetS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const userId = String((user as any)?.id || (user as any)?._id || "");
+  const loadPrefs = useNotificationPrefs((state) => state.load);
+  const pushPopup = usePopups((state) => state.push);
+  const openRecord = useOpenNotification();
+
+  // The user's pop-up / sound / browser choices, once per session.
+  useEffect(() => {
+    if (hasOrganization) void loadPrefs();
+  }, [hasOrganization, loadPrefs]);
+
   useSocketEvent(
     NOTIFICATION_SOCKET_EVENTS?.NOTIFICATION?.NEW_NOTIFICATION,
     useCallback(
       (data) => {
         const notification = data?.notification || data;
         if (!notification) return;
+        const { enabled, settings, loaded } = useNotificationPrefs.getState();
+        if (!loaded) void loadPrefs();
+        const plan = planAlerts(notification, {
+          userId,
+          enabled,
+          settings,
+          tabHidden: typeof document !== "undefined" && document.visibilityState === "hidden",
+        });
+        // Personal notifications for someone else are not shown here.
+        if (!plan.show) return;
         prependNotification(notification);
-        if (typeof window !== "undefined" && "Notification" in window && window.Notification.permission === "granted") {
-          new window.Notification(notification.title || "New notification", {
+        if (plan.popup) pushPopup(notification);
+        if (plan.sound) playTone();
+        if (plan.browser && typeof window !== "undefined" && "Notification" in window && window.Notification.permission === "granted") {
+          const native = new window.Notification(notification.title || "New notification", {
             body: notification.description || notification.title,
+            tag: String(notification.id || notification._id || ""),
+            icon: "/favicon.png",
           });
+          native.onclick = () => {
+            window.focus();
+            openRecord(notification);
+            native.close();
+          };
         }
       },
-      [prependNotification],
+      [prependNotification, pushPopup, openRecord, loadPrefs, userId],
     ),
   );
 
@@ -122,34 +152,7 @@ const Notification = ({ open, setOpen }: { open: boolean; setOpen: Dispatch<SetS
   };
 
   const openNotification = (notification: any) => {
-    markAsRead(notificationId(notification));
-    const deepLink = String(notification.deepLink || "");
-    if (deepLink.startsWith("/dashboard")) return go(deepLink);
-
-    const accountId = String(notification.accountId || notification.meta?.accountId || "");
-    const type = notification.type;
-    const eventKey = String(notification.eventKey || "");
-    const leadId = notification.meta?.leadId || notification.entityId || notification.typeId;
-    const conversationId =
-      notification.meta?.conversationId ||
-      (notification.entityType === "conversation" ? notification.entityId : null) ||
-      notification.typeId;
-
-    if ((type === "new_lead" || eventKey.startsWith("lead.")) && accountId && leadId) {
-      return go(LEADS_PATHS.getLeadDetail(accountId, String(leadId)));
-    }
-
-    if (
-      (type === "message" ||
-        type === "communication" ||
-        type === "chatbot" ||
-        eventKey.startsWith("conversation.") ||
-        eventKey === "chatbot.handoff") &&
-      accountId
-    ) {
-      if (conversationId) useConversationStore.getState().setSelectConversationId(String(conversationId));
-      go(`${ACCOUNT_PATHS.byId(accountId)}/live-chat`);
-    }
+    if (openRecord(notification)) setOpen(false);
   };
 
   const showSkeleton = loadingNotifications && notifications.length === 0;
@@ -277,6 +280,17 @@ const Notification = ({ open, setOpen }: { open: boolean; setOpen: Dispatch<SetS
                 )}
               </>
             )}
+          </div>
+
+          {/* Design spec 11B · 4: footer link to the full page. */}
+          <div className="border-t border-[var(--ky-border)] p-2">
+            <button
+              type="button"
+              onClick={() => go(NOTIFICATIONS_PAGE_PATH)}
+              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium text-[var(--ky-primary-text)] outline-none hover:bg-[var(--ky-primary-subtle)] focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]"
+            >
+              View all notifications <ArrowRight className="size-4" />
+            </button>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

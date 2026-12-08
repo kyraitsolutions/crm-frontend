@@ -170,7 +170,6 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [ ] Account locked / Email not verified states are ready in the UI, but the backend does not send those codes yet
 - [ ] Phone OTP (SMS) needs a phone field on users and an SMS provider
 - [ ] Code-split routes (`React.lazy`): the main bundle is over 500 kB, which slows the first load of every page, including login (`/on-boarding` is already split)
-- [ ] Settings → Notifications: restyle to Figma 12:7294 (page works, old look inside the new frame)
 - [ ] Settings → Appearance "Whole workspace" + custom hex colour (needs a workspace setting on the backend)
 - [ ] Remove the old `components/app-sidebar.tsx`, `nav-main.tsx`, `nav-user.tsx`, `site-header.tsx` and `pages/Profile/UserProfile/pages/Profile.tsx` once the new shell has been live for a while (no longer used)
 - [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
@@ -244,13 +243,32 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Smaller, lighter headings: Leads Centre 32px bold → 20px semibold, summary numbers 24px bold → 20px semibold, Settings Profile / Appearance 20px bold → 18px semibold, onboarding 32 → 24px, sign-in/up headings 32 → 28px
 - Backend: two indexes for the panel's query (`organizationId + createdAt`, `organizationId + isRead`)
 
+### On `fix/notification-settings`: notification settings, sound, pop-ups, Notifications page, Lead Forms fix
+
+- [x] **Settings → Notifications** rebuilt from Figma "N10" (51:7893 desktop, 51:8008 phone): "My notifications" tab with the event × channel grid (In-app / Pop-up / Sound / Browser / Email) grouped by Leads / Chats / Email / Campaigns / System, critical alerts locked on for in-app and email (lock + tooltip), phones get one card per event. "Lead alerts by source" checkboxes (saved as the source filter on New lead; Figma's "Web form" and "Website" are one source in the backend). "Save preferences" bar with Discard, enabled only when something changed
+- [x] Added from the design spec (not in the frame): notification sound (4 tones + No sound, Play to preview, volume, saved on this device), browser permission status with "Allow" / how to unblock, "Send test notification", quiet hours (from / to, crosses midnight, critical alerts still come through) and email Right away / Hourly / Daily digest. The old owner set-up is the "Team alerts" tab, unchanged inside
+- [x] **Notification tones** (`alerts/notification-sound.ts`): made with the Web Audio API, so there are no audio files or licences; under a second each; one sound per 1.5 s even when many notifications arrive at once
+- [x] **Pop-ups** (`components/NotificationPopups.tsx`): new notifications appear top-right under the top bar (full-width banner on phones): icon, title, 2-line body, "Lead · just now", Open, ×, a 6 s countdown line that pauses on hover; critical ones stay until closed; at most 3, then "+N more · Dismiss all"
+- [x] What happens on arrival follows the user's own switches (`alerts/notification-alerts.ts`): pop-up and sound when the tab is open, a browser notification instead when the tab is in the background (click opens the record), nothing during quiet hours except critical. Before, every notification fired a browser notification regardless of settings
+- [x] **Notifications page** `/dashboard/notifications` (design spec 11B · 5): categories with unread counts (All, Unread, Leads, Chats, Email, Campaigns, System) as a rail from 1024px and chips below, search, Today / Earlier, Load more (20 a page), mark read / mute per row, Mark all read, Settings; filters in the URL. Linked from "View all notifications" in the bell panel and from Notifications in the sidebar footer (that link opened the settings page before). Lazy-loaded (9 kB)
+- [x] **Fix: personal notifications were shown to everyone.** A notification meant for one person ("Lead assigned to you") appeared in every teammate's bell, and "Mark all read" marked it read for them too. The list, unread count, mark read and mark all now cover only shared notifications plus the user's own; live ones for someone else are ignored in the browser
+- [x] **Fix: Lead Forms page crashed on load** (also on `main`): since July it read the list as `data.doc`, but the API sends `docs`, so the page hit `undefined.length`. Also: the delete dialog said "Delete Account / delete this account?" (now names the form and says leads are kept); deleting a form subtracted 1 from the total leads count; the list didn't reload when switching workspace; Edit / Delete / status showed without permission; buttons had no labels. Form builder: the "Edit" button floated above dialogs (`z-50`), the delete icon on custom fields was 48px, the preview hid optional custom fields, 2-column selects were cramped on phones
+- [x] **Notifications page categories moved into a docked side panel** like Settings (All / Unread under "Inbox", Leads / Chats / Email / Campaigns / System under "Categories", unread counts, foldable groups, folds to an icon rail with a dot for unread, remembered on the device; tabs on phones). In dark mode the old list showed each category as a separate dark box with a 2px gap (the legacy dark CSS overrode `lg:bg-transparent`)
+- [x] **Shared side panel** `components/shell/kyra-subnav.tsx` (`KyraSubnavPanel`, `KyraSubnavTabs`), now used by Settings and Notifications; colours from `--ky-primary-*` so the active item reads in dark mode too. Settings keeps its saved collapse state (same keys)
+- [x] **Dark palette aligned**: `--ky-*` dark tokens now use the same blue-slate scale as the legacy dark CSS (`#0D1117` page, `#151A21` surface, `#2A313C` border), so the bell panel, side panels, pop-ups and settings match the rest of the app
+- [x] **More breathing room:** main sidebar rows 36px with a 12px icon–label gap and 4px between rows (were 34px / 10px / 2px), more space above section labels; side panel rows the same; Notifications page rows 16px vertical padding, 16px between Today / Earlier cards
+- [x] Confirm dialog (used app-wide): full width on phones with stacked buttons, icon colour per type, `role="alertdialog"` (screen readers + dark mode), and one alert's button labels no longer leak into the next
+- [x] Tests: alert rules, quiet hours, tones, pop-ups, Notifications page, settings grid / save / discard / tone, Lead Forms list / delete / permissions (190 in total)
+- Not in this pass: bulk select on the Notifications page; read state is still shared per notification (if one teammate reads a shared notification, it is read for everyone): per-user read state needs a backend change
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)
 2. Sidebar + Settings (done on `fix/sidebar-settings`; notification settings restyle still open)
 3. Leads Centre list (done on `fix/leads`)
 4. Notification bell panel (done on `fix/notifications`)
-5. Next, in order: Settings → Notifications restyle (Figma 12:7294) · Lead detail · Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email) · Dashboard home. Each on its own `fix/<area>` branch, cut from the previous one
+5. Notification settings, sound, pop-ups and Notifications page (on `fix/notification-settings`)
+6. Next, in order: Lead detail · Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email) · Dashboard home. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

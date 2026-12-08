@@ -79,7 +79,7 @@ export const useSignOut = () => {
 // ---------- pieces ----------
 
 const ROW =
-  "group/row flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] leading-5 text-[#e2e8f0] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]";
+  "group/row flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] leading-5 text-[#e2e8f0] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]";
 const ROW_ACTIVE = "bg-[color-mix(in_srgb,var(--ky-brand-700)_24%,#0f172a)] font-semibold text-[var(--ky-brand-200)] hover:bg-[color-mix(in_srgb,var(--ky-brand-700)_30%,#0f172a)]";
 /** One square, centred cell for every icon in the rail, so they all line up. */
 const RAIL_CELL = "mx-auto h-10 w-10 justify-center gap-0 p-0";
@@ -250,7 +250,7 @@ function RailFlyout({ item, activeChild, active, onNavigate }: { item: TNavItem;
               onNavigate?.();
             }}
             aria-current={activeChild?.id === child.id ? "page" : undefined}
-            className={cn(ROW, "gap-2 py-1.5", activeChild?.id === child.id && ROW_ACTIVE)}
+            className={cn(ROW, "gap-2.5 py-[7px]", activeChild?.id === child.id && ROW_ACTIVE)}
           >
             {child.icon && <child.icon className={cn("size-4 shrink-0 text-[#94a3b8]", activeChild?.id === child.id && ICON_ACTIVE)} />}
             {child.label}
@@ -323,7 +323,7 @@ function NavRow({
       {expanded && (
         // Guide line under the parent icon's centre (10px padding + 9px half icon);
         // the active sub-page lights its piece of the line in the brand colour.
-        <div id={panelId} className="relative ml-[19px] mt-0.5 space-y-0.5 border-l border-[#3f4b5f] py-0.5 pl-2.5">
+        <div id={panelId} className="relative ml-[19px] mt-1 space-y-1 border-l border-[#3f4b5f] py-0.5 pl-2.5">
           {item.children.map((child) => {
             const childActive = isActive && activeChild?.id === child.id;
             const ChildIcon = child.icon;
@@ -333,7 +333,7 @@ function NavRow({
                 to={child.to}
                 onClick={onNavigate}
                 aria-current={childActive ? "page" : undefined}
-                className={cn(ROW, "relative gap-2 py-1.5 pl-2 text-[12.5px] text-[#cbd5e1] hover:text-white", childActive && ROW_ACTIVE)}
+                className={cn(ROW, "relative gap-2.5 py-[7px] pl-2 text-[12.5px] text-[#cbd5e1] hover:text-white", childActive && ROW_ACTIVE)}
               >
                 <span
                   aria-hidden
@@ -525,13 +525,13 @@ export function KyraSidebar({ collapsed = false, onToggle, onNavigate, className
 
       <div className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-color:#334155_transparent] [scrollbar-width:thin]", collapsed && "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}>
         {sections.map((section) => (
-          <div key={section.id} className="pt-3">
+          <div key={section.id} className="pt-4">
             {collapsed ? (
               <div className="mx-auto mb-1.5 h-px w-8 bg-[#334155]" aria-hidden />
             ) : (
-              <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">{section.label}</p>
+              <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#94a3b8]">{section.label}</p>
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {section.items.map((item) => (
                 <NavRow key={item.id} item={item} collapsed={collapsed} activeItem={active?.item} activeChild={active?.child} onNavigate={onNavigate} />
               ))}
@@ -540,7 +540,7 @@ export function KyraSidebar({ collapsed = false, onToggle, onNavigate, className
         ))}
       </div>
 
-      <div className="space-y-0.5 border-t border-[#334155] px-3 pt-2">
+      <div className="space-y-1 border-t border-[#334155] px-3 pt-2">
         {FOOTER_NAV.map((item) => (
           <NavRow key={item.id} item={item} collapsed={collapsed} activeItem={active?.item} onNavigate={onNavigate} />
         ))}

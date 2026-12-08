@@ -1,584 +1,559 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
+  AppWindow,
   Bell,
+  BellRing,
+  Lock,
   Mail,
+  Megaphone,
   MessageCircle,
-  Plus,
-  Trash2,
-  ArrowRight,
+  Moon,
+  MonitorSmartphone,
+  Play,
+  RotateCw,
+  Save,
+  Send,
+  ShieldAlert,
+  SlidersHorizontal,
+  UserPlus,
+  Users,
+  Volume2,
+  type LucideIcon,
 } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores";
+import { ToastMessageService } from "@/services";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+import { TeamAlertsSection } from "./components/TeamAlertsSection";
+import { notificationSettingsService } from "./services/notification-settings.service";
+import { useNotificationPrefs } from "./alerts/notification-alerts";
+import { TONES, getTone, getVolume, playTone, setTone, setVolume, type ToneId } from "./alerts/notification-sound";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import DataLoader from "@/components/Loader/data-loader";
-import { useAuthStore } from "@/stores";
-import { useAccountAccessStore } from "@/stores/account-access.store";
-import { ROLES } from "@/rbac";
-import { ToastMessageService } from "@/services";
-import { TeamService } from "@/services/team.service";
-import { whatsappTemplateService } from "@/pages/Channels/whatsapp/services/whatsapp-template.service";
-import type { ITeam } from "@/types/teams.type";
-import {
-  notificationSettingsService,
-  type StaffAlertConfig,
-} from "./services/notification-settings.service";
+  CHANNEL_COLUMNS,
+  type CatalogEvent,
+  type EmailDigestMode,
+  type EventChannelPreference,
+  type NotificationCatalog,
+  type NotificationChannel,
+  type NotificationSource,
+  type UserNotificationSettings,
+} from "./types/notification-settings.type";
+
+// Settings → Notifications (Figma "N10" · Notification settings 51:7893 desktop, 51:8008
+// phone): event × channel switches, lead alerts by source, Save preferences. Added from
+// the design spec: tone + volume with preview, browser permission, test notification,
+// quiet hours and the email digest. "Team alerts" (owner set-up) is the second tab.
 
 const toast = new ToastMessageService();
-const teamService = new TeamService();
 
-const SOURCE_OPTIONS = [
-  { value: "meta_ads", label: "Meta / Facebook ads" },
-  { value: "google_ads", label: "Google ads" },
-  { value: "website_form", label: "Website form" },
-  { value: "chatbot", label: "Chatbot" },
+const CHANNEL_ICONS: Record<NotificationChannel, LucideIcon> = {
+  in_app: Bell,
+  popup: AppWindow,
+  sound: Volume2,
+  browser: MonitorSmartphone,
+  email: Mail,
+};
+
+const MODULE_LOOK: Record<string, { label: string; icon: LucideIcon }> = {
+  leads: { label: "Leads", icon: UserPlus },
+  conversations: { label: "Chats", icon: MessageCircle },
+  email: { label: "Email", icon: Mail },
+  campaigns: { label: "Campaigns", icon: Megaphone },
+  team: { label: "Team", icon: Users },
+  system: { label: "System", icon: ShieldAlert },
+};
+
+/** Figma lists Web form and Website separately; the backend files both as website_form. */
+const SOURCES: { value: NotificationSource; label: string }[] = [
   { value: "whatsapp", label: "WhatsApp" },
+  { value: "website_form", label: "Website / web form" },
+  { value: "chatbot", label: "Chatbot" },
+  { value: "meta_ads", label: "Facebook (Meta ads)" },
+  { value: "google_ads", label: "Google Ads" },
   { value: "instagram", label: "Instagram" },
-  { value: "manual", label: "Manual" },
   { value: "import", label: "Import" },
-  { value: "api", label: "API" },
+  { value: "api", label: "Webhook / API" },
+  { value: "manual", label: "Manual" },
 ];
+const LEAD_EVENT = "lead.created";
 
-const emptyConfig = (accountId: string): StaffAlertConfig => ({
-  organizationId: "",
-  accountId,
-  enabled: true,
-  channels: { in_app: true, email: true, whatsapp: false },
-  recipientUserIds: [],
-  events: { lead_created: true },
-  whatsapp: { defaultTemplateId: null, bySource: [] },
-});
+const key = (eventKey: string, channel: NotificationChannel) => `${eventKey}:${channel}`;
 
-const NotificationSettingPage = () => {
-  const { accountId, user } = useAuthStore();
-  const accountRole = useAccountAccessStore((state) => state.role);
-  const roleName = String(accountRole || user?.role?.name || "").toUpperCase();
-  const canEdit = roleName === ROLES.OWNER;
-  const [loading, setLoading] = useState(true);
+type Draft = {
+  enabled: Record<string, boolean>;
+  /** Empty = every source. */
+  sources: NotificationSource[];
+  settings: UserNotificationSettings | null;
+};
+
+function toDraft(preferences: EventChannelPreference[], settings: UserNotificationSettings | null): Draft {
+  const enabled: Record<string, boolean> = {};
+  let sources: NotificationSource[] = [];
+  for (const pref of preferences) {
+    enabled[key(pref.eventKey, pref.channel)] = pref.enabled;
+    if (pref.eventKey === LEAD_EVENT && pref.filters?.sources?.length) sources = pref.filters.sources;
+  }
+  return { enabled, sources, settings };
+}
+
+const permissionNow = () =>
+  typeof window !== "undefined" && "Notification" in window ? window.Notification.permission : ("unsupported" as const);
+
+function Card({ icon: Icon, title, hint, children, className }: { icon: LucideIcon; title: string; hint?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn("rounded-lg border border-gray-200 bg-white p-4 sm:p-5", className)}>
+      <div className="flex items-start gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]">
+          <Icon className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold leading-6 text-gray-900">{title}</h2>
+          {hint && <p className="text-xs text-gray-500">{hint}</p>}
+        </div>
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function MyNotifications() {
+  const accountId = useAuthStore((state) => state.accountId);
+  const applyPrefs = useNotificationPrefs((state) => state.apply);
+
+  const [catalog, setCatalog] = useState<NotificationCatalog | null>(null);
+  const [saved, setSaved] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [saving, setSaving] = useState(false);
-  const [config, setConfig] = useState<StaffAlertConfig | null>(null);
-  const [members, setMembers] = useState<ITeam[]>([]);
-  const [templates, setTemplates] = useState<
-    Array<{ id: string; name: string; language?: string }>
-  >([]);
+  const [tone, setToneState] = useState<ToneId>(getTone);
+  const [volume, setVolumeState] = useState(getVolume);
+  const [permission, setPermission] = useState(permissionNow);
+  const [testing, setTesting] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!accountId) return;
-    setLoading(true);
+  const load = async () => {
+    setStatus("loading");
     try {
-      const [alertRes, teamRes, templateRes] = await Promise.all([
-        notificationSettingsService.getStaffAlerts(String(accountId)),
-        teamService.getTeamMembers(),
-        whatsappTemplateService
-          .getTemplates(String(accountId), {
-            status: "APPROVED",
-            page: 1,
-            limit: 100,
-          })
-          .catch(() => null),
+      const [nextCatalog, preferences, settings] = await Promise.all([
+        notificationSettingsService.getCatalog(),
+        notificationSettingsService.getPreferences(),
+        notificationSettingsService.getSettings(),
       ]);
-
-      const alertData = alertRes?.data as
-        | { config?: StaffAlertConfig }
-        | undefined;
-      setConfig(alertData?.config || emptyConfig(String(accountId)));
-
-      const teamPayload = teamRes?.data as
-        | { docs?: ITeam[] }
-        | ITeam[]
-        | undefined;
-      const teamDocs = Array.isArray(teamPayload)
-        ? teamPayload
-        : Array.isArray(teamPayload?.docs)
-          ? teamPayload.docs
-          : [];
-      setMembers(teamDocs);
-
-      const templateDocs =
-        (templateRes as any)?.data?.docs ||
-        (templateRes as any)?.data?.templates ||
-        (templateRes as any)?.data ||
-        [];
-      setTemplates(
-        (Array.isArray(templateDocs) ? templateDocs : []).map((t: any) => ({
-          id: String(t.id || t._id),
-          name: String(t.name || "template"),
-          language: t.language,
-        })),
-      );
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to load alert settings");
-      setConfig(emptyConfig(String(accountId)));
-    } finally {
-      setLoading(false);
+      const next = toDraft(preferences, settings);
+      setCatalog(nextCatalog);
+      setSaved(next);
+      setDraft(next);
+      setStatus("ready");
+    } catch {
+      setStatus("error");
     }
-  }, [accountId]);
+  };
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, []);
 
-  const save = async (next: StaffAlertConfig) => {
-    if (!accountId || !canEdit) return;
+  const events = useMemo(() => (catalog?.modules ?? []).filter((module) => module.events.length > 0), [catalog]);
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
+
+  if (status === "loading") {
+    return (
+      <div className="space-y-4" aria-label="Loading notification settings">
+        {[0, 1].map((index) => (
+          <div key={index} className="h-48 animate-pulse rounded-lg border border-gray-200 bg-white" />
+        ))}
+      </div>
+    );
+  }
+  if (status === "error" || !draft || !saved) {
+    return (
+      <div className="flex flex-col items-center rounded-lg border border-gray-200 bg-white px-6 py-14 text-center">
+        <p className="text-sm font-medium text-gray-900">Couldn't load your notification settings</p>
+        <button type="button" onClick={() => void load()} className="mt-4 inline-flex h-8 items-center gap-2 rounded-lg border border-gray-200 px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-50">
+          <RotateCw className="size-4" /> Try again
+        </button>
+      </div>
+    );
+  }
+
+  const isOn = (event: CatalogEvent, channel: NotificationChannel) =>
+    (event.critical && (channel === "in_app" || channel === "email")) || Boolean(draft.enabled[key(event.key, channel)]);
+
+  const toggle = (event: CatalogEvent, channel: NotificationChannel, value: boolean) =>
+    setDraft((current) => current && { ...current, enabled: { ...current.enabled, [key(event.key, channel)]: value } });
+
+  const toggleSource = (source: NotificationSource, value: boolean) =>
+    setDraft((current) => {
+      if (!current) return current;
+      const all = SOURCES.map((item) => item.value);
+      const selected = current.sources.length ? current.sources : all;
+      const next = value ? [...new Set([...selected, source])] : selected.filter((item) => item !== source);
+      // Every source ticked = no filter.
+      return { ...current, sources: next.length === all.length ? [] : next };
+    });
+
+  const setSettings = (patch: Partial<UserNotificationSettings>) =>
+    setDraft((current) => current && current.settings ? { ...current, settings: { ...current.settings, ...patch } } : current);
+
+  const save = async () => {
+    if (!catalog) return;
     setSaving(true);
-    setConfig(next);
     try {
-      const res = await notificationSettingsService.updateStaffAlerts({
-        ...next,
-        accountId: String(accountId),
-      });
-      const saved = (res?.data as { config?: StaffAlertConfig } | undefined)
-        ?.config;
-      if (saved) setConfig(saved);
-      toast.success("Saved");
+      const rows = events.flatMap((module) =>
+        module.events.flatMap((event) =>
+          CHANNEL_COLUMNS.map(({ channel }) => ({
+            eventKey: event.key,
+            channel,
+            enabled: isOn(event, channel),
+            filters: event.key === LEAD_EVENT && draft.sources.length ? { sources: draft.sources } : {},
+          })),
+        ),
+      );
+      const [preferences, settings] = await Promise.all([
+        notificationSettingsService.updatePreferences(rows),
+        draft.settings && JSON.stringify(draft.settings) !== JSON.stringify(saved.settings)
+          ? notificationSettingsService.updateSettings({
+              emailMode: draft.settings.emailMode,
+              quietHours: draft.settings.quietHours,
+            })
+          : Promise.resolve(saved.settings),
+      ]);
+      const next = toDraft(preferences, settings);
+      setSaved(next);
+      setDraft(next);
+      applyPrefs(preferences, settings);
+      toast.success("Notification preferences saved.");
     } catch (error: any) {
-      toast.error(error?.message || "Failed to save");
-      void load();
+      toast.error(error?.message || "Couldn't save your preferences. Try again.");
     } finally {
       setSaving(false);
     }
   };
 
-  const toggleRecipient = (userId: string, checked: boolean) => {
-    if (!config || !canEdit) return;
-    const set = new Set(config.recipientUserIds);
-    if (checked) set.add(userId);
-    else set.delete(userId);
-    void save({ ...config, recipientUserIds: [...set] });
+  const askPermission = async () => {
+    if (!("Notification" in window)) return;
+    const result = await window.Notification.requestPermission();
+    setPermission(result);
   };
 
-  const membersWithoutPhone = members.filter(
-    (m) =>
-      config?.recipientUserIds.includes(m.userId || m.id) &&
-      !String(m.userProfile?.phone || "").trim(),
-  );
+  const sendTest = async () => {
+    if (!accountId) return;
+    setTesting(true);
+    try {
+      await notificationSettingsService.sendTest(String(accountId));
+      toast.success("Test sent. It should appear in a moment.");
+    } catch (error: any) {
+      toast.error(error?.message || "Couldn't send a test notification");
+    } finally {
+      setTesting(false);
+    }
+  };
 
-  if (loading || !config) {
-    return (
-      <div className="bg-linear-to-b from-green-50 to-orange-50 min-h-screen py-16">
-        <DataLoader />
-      </div>
-    );
-  }
-
-  const controlsDisabled = !canEdit || !config.enabled;
+  const sourceChecked = (source: NotificationSource) => draft.sources.length === 0 || draft.sources.includes(source);
+  const quiet = draft.settings?.quietHours;
 
   return (
-    <div className="bg-linear-to-b from-green-50 to-orange-50 min-h-screen py-8 px-4">
-      <div className="max-w-3xl mx-auto space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-800">
-              Team alerts
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              When a lead comes in, alert your team on Bell, Email, and/or
-              WhatsApp (using your Business number + template).
-            </p>
-          </div>
-          {saving && canEdit && (
-            <span className="text-xs rounded-full bg-white border px-3 py-1">
-              Saving…
-            </span>
-          )}
-        </div>
-
-        {!canEdit && (
-          <div className="rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Only the account owner can change team alert settings. You can view
-            the current configuration.
-          </div>
-        )}
-
-        {/* Master */}
-        <section className="rounded-xl border bg-white p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="font-semibold text-gray-800">Alert team on new leads</p>
-            <p className="text-sm text-gray-500">
-              Turn this off to stop all staff alerts for new leads.
-            </p>
-          </div>
-          <Switch
-            checked={config.enabled && config.events.lead_created}
-            disabled={!canEdit}
-            onCheckedChange={(checked) =>
-              void save({
-                ...config,
-                enabled: checked,
-                events: { ...config.events, lead_created: checked },
-              })
-            }
-          />
-        </section>
-
-        {/* Channels */}
-        <section className="rounded-xl border bg-white p-4 space-y-3">
-          <div>
-            <h2 className="font-semibold text-gray-800">
-              1. How should we notify them?
-            </h2>
-            <p className="text-sm text-gray-500">
-              Pick one or more. WhatsApp uses your connected WhatsApp Business
-              account.
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-3 gap-3">
-            <ChannelToggle
-              icon={<Bell className="w-4 h-4 text-primary" />}
-              title="Bell in Kyra"
-              subtitle="Right sidebar"
-              checked={config.channels.in_app}
-              disabled={controlsDisabled}
-              onChange={(checked) =>
-                void save({
-                  ...config,
-                  channels: { ...config.channels, in_app: checked },
-                })
-              }
-            />
-            <ChannelToggle
-              icon={<Mail className="w-4 h-4 text-orange-600" />}
-              title="Email"
-              subtitle="User login email"
-              checked={config.channels.email}
-              disabled={controlsDisabled}
-              onChange={(checked) =>
-                void save({
-                  ...config,
-                  channels: { ...config.channels, email: checked },
-                })
-              }
-            />
-            <ChannelToggle
-              icon={<MessageCircle className="w-4 h-4 text-emerald-600" />}
-              title="WhatsApp"
-              subtitle="To team phones"
-              checked={config.channels.whatsapp}
-              disabled={controlsDisabled}
-              onChange={(checked) =>
-                void save({
-                  ...config,
-                  channels: { ...config.channels, whatsapp: checked },
-                })
-              }
-            />
-          </div>
-        </section>
-
-        {/* Who */}
-        <section className="rounded-xl border bg-white p-4 space-y-3">
-          <div>
-            <h2 className="font-semibold text-gray-800">
-              2. Who should get the alert?
-            </h2>
-            <p className="text-sm text-gray-500">
-              Leave everyone unchecked to notify all account members. For
-              WhatsApp, each person needs a phone number on their profile.
-            </p>
-          </div>
-
-          <div className="rounded-lg border divide-y max-h-72 overflow-y-auto">
-            {members.length === 0 ? (
-              <p className="text-sm text-gray-500 p-3">No team members found.</p>
-            ) : (
-              members.map((member) => {
-                const userId = member.userId || member.id;
-                const checked = config.recipientUserIds.includes(userId);
-                const name =
-                  `${member.userProfile?.firstName || ""} ${member.userProfile?.lastName || ""}`.trim() ||
-                  member.email;
-                const phone = member.userProfile?.phone || "No phone";
+    <div className="space-y-4 pb-20">
+      <Card icon={SlidersHorizontal} title="Event preferences" hint="Pick how each update reaches you. Locked switches are critical alerts that always arrive.">
+        {/* Desktop / tablet: a table. Phones: one card per event. */}
+        <div className="-mx-4 overflow-x-auto sm:-mx-5">
+          <table className="hidden w-full min-w-[640px] border-collapse text-sm md:table">
+            <thead>
+              <tr className="border-b border-gray-200 text-xs text-gray-500">
+                <th scope="col" className="px-5 pb-2 text-left font-medium">Event</th>
+                {CHANNEL_COLUMNS.map(({ channel, label }) => {
+                  const Icon = CHANNEL_ICONS[channel];
+                  return (
+                    <th key={channel} scope="col" className="w-24 px-2 pb-2 text-center font-medium">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Icon className="size-3.5" aria-hidden /> {label}
+                      </span>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((module) => {
+                const look = MODULE_LOOK[module.module] ?? { label: module.label, icon: Bell };
+                const ModuleIcon = look.icon;
                 return (
-                  <label
-                    key={userId}
-                    className={`flex items-center gap-3 px-3 py-2.5 ${
-                      canEdit
-                        ? "cursor-pointer hover:bg-gray-50"
-                        : "cursor-default opacity-80"
-                    }`}
-                  >
-                    <Checkbox
-                      checked={checked}
-                      disabled={controlsDisabled}
-                      onCheckedChange={(value) =>
-                        toggleRecipient(userId, Boolean(value))
-                      }
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-gray-800 truncate">
-                        {name}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate">
-                        {member.email} · {phone}
-                      </p>
-                    </div>
-                  </label>
+                  <Fragment key={module.module}>
+                    <tr>
+                      <th colSpan={CHANNEL_COLUMNS.length + 1} scope="colgroup" className="bg-gray-50 px-5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ModuleIcon className="size-3.5" aria-hidden /> {look.label}
+                        </span>
+                      </th>
+                    </tr>
+                    {module.events.map((event) => (
+                      <tr key={event.key} className="border-b border-gray-100 last:border-b-0">
+                        <th scope="row" className="px-5 py-2.5 text-left font-normal">
+                          <span className="block text-[13px] font-medium text-gray-900">{event.label}</span>
+                          <span className="block text-xs text-gray-500">{event.description}</span>
+                        </th>
+                        {CHANNEL_COLUMNS.map(({ channel, label }) => (
+                          <td key={channel} className="px-2 py-2.5 text-center">
+                            <ChannelSwitch event={event} channel={channel} label={label} on={isOn(event, channel)} onChange={(value) => toggle(event, channel, value)} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </Fragment>
                 );
-              })
-            )}
-          </div>
-          {config.recipientUserIds.length === 0 && (
-            <p className="text-xs text-primary">
-              No one selected → all account members will be notified.
-            </p>
-          )}
-        </section>
-
-        {/* WhatsApp templates */}
-        <section className="rounded-xl border bg-white p-4 space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-gray-800">
-                3. WhatsApp template for team alerts
-              </h2>
-              <p className="text-sm text-gray-500">
-                Sent from your WhatsApp Business number to each selected
-                teammate’s phone.
-              </p>
-            </div>
-            <Button asChild size="sm" variant="outline" disabled={!canEdit}>
-              <Link
-                to="/dashboard/settings/whatsapp/template-messages"
-                className={!canEdit ? "pointer-events-none opacity-50" : undefined}
-              >
-                Templates
-                <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </Button>
-          </div>
-
-          {!config.channels.whatsapp && (
-            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-              Turn on the WhatsApp channel above to use templates.
-            </p>
-          )}
-
-          <div className="space-y-1 max-w-md">
-            <Label className="text-xs text-gray-500">
-              Default template (all sources)
-            </Label>
-            <Select
-              value={config.whatsapp.defaultTemplateId || "none"}
-              disabled={
-                controlsDisabled || !config.channels.whatsapp
-              }
-              onValueChange={(value) =>
-                void save({
-                  ...config,
-                  whatsapp: {
-                    ...config.whatsapp,
-                    defaultTemplateId: value === "none" ? null : value,
-                  },
-                })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select approved template" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No template</SelectItem>
-                {templates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                    {t.language ? ` (${t.language})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {templates.length === 0 && (
-              <p className="text-xs text-gray-500">
-                No approved templates yet. Create one under WhatsApp → Template
-                messages.
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-800">
-                  Different template by lead source
-                </p>
-                <p className="text-xs text-gray-500">
-                  e.g. Meta leads → Template A, Website → Template B
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={
-                  controlsDisabled || !config.channels.whatsapp
-                }
-                onClick={() =>
-                  void save({
-                    ...config,
-                    whatsapp: {
-                      ...config.whatsapp,
-                      bySource: [
-                        ...config.whatsapp.bySource,
-                        { source: "meta_ads", templateId: templates[0]?.id || "" },
-                      ],
-                    },
-                  })
-                }
-              >
-                <Plus className="w-3.5 h-3.5 mr-1" />
-                Add rule
-              </Button>
-            </div>
-
-            {config.whatsapp.bySource.map((row, index) => (
-              <div
-                key={`${row.source}-${index}`}
-                className="grid sm:grid-cols-[1fr_1fr_auto] gap-2 items-end"
-              >
-                <div>
-                  <Label className="text-xs text-gray-500">Source</Label>
-                  <Select
-                    value={row.source}
-                    disabled={
-                      controlsDisabled || !config.channels.whatsapp
-                    }
-                    onValueChange={(value) => {
-                      const bySource = [...config.whatsapp.bySource];
-                      bySource[index] = { ...row, source: value };
-                      void save({
-                        ...config,
-                        whatsapp: { ...config.whatsapp, bySource },
-                      });
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SOURCE_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-xs text-gray-500">Template</Label>
-                  <Select
-                    value={row.templateId || "none"}
-                    disabled={
-                      controlsDisabled || !config.channels.whatsapp
-                    }
-                    onValueChange={(value) => {
-                      const bySource = [...config.whatsapp.bySource];
-                      bySource[index] = {
-                        ...row,
-                        templateId: value === "none" ? "" : value,
-                      };
-                      void save({
-                        ...config,
-                        whatsapp: { ...config.whatsapp, bySource },
-                      });
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Template" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Select template</SelectItem>
-                      {templates.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  disabled={
-                    controlsDisabled || !config.channels.whatsapp
-                  }
-                  onClick={() => {
-                    const bySource = config.whatsapp.bySource.filter(
-                      (_, i) => i !== index,
-                    );
-                    void save({
-                      ...config,
-                      whatsapp: { ...config.whatsapp, bySource },
-                    });
-                  }}
-                >
-                  <Trash2 className="w-4 h-4 text-gray-500" />
-                </Button>
-              </div>
-            ))}
-          </div>
-
-          {config.channels.whatsapp && membersWithoutPhone.length > 0 && (
-            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-              These selected people have no phone on their profile, so WhatsApp
-              alert will skip them:{" "}
-              {membersWithoutPhone
-                .map((m) => m.userProfile?.firstName || m.email)
-                .join(", ")}
-            </p>
-          )}
-        </section>
-
-        <section className="rounded-xl border border-dashed bg-white/70 p-4 text-sm text-gray-600">
-          <p className="font-medium text-gray-800 mb-1">Quick example</p>
-          <p>
-            Lead from Meta → Bell + Email + WhatsApp Template A to Sales team.
-            Lead from Website → same people, but WhatsApp Template B.
-          </p>
-        </section>
-      </div>
-    </div>
-  );
-};
-
-function ChannelToggle({
-  icon,
-  title,
-  subtitle,
-  checked,
-  disabled,
-  onChange,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <div className="rounded-lg border p-3 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          {icon}
-          <div className="min-w-0">
-            <p className="text-sm font-medium truncate">{title}</p>
-            <p className="text-xs text-gray-500 truncate">{subtitle}</p>
-          </div>
+              })}
+            </tbody>
+          </table>
         </div>
-        <Switch
-          checked={checked}
-          disabled={disabled}
-          onCheckedChange={onChange}
-        />
+
+        <div className="space-y-4 md:hidden">
+          {events.map((module) => (
+            <div key={module.module}>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">{MODULE_LOOK[module.module]?.label ?? module.label}</p>
+              <ul className="space-y-2">
+                {module.events.map((event) => (
+                  <li key={event.key} className="rounded-lg border border-gray-200 p-3">
+                    <p className="text-[13px] font-medium text-gray-900">{event.label}</p>
+                    <p className="text-xs text-gray-500">{event.description}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+                      {CHANNEL_COLUMNS.map(({ channel, label }) => {
+                        const Icon = CHANNEL_ICONS[channel];
+                        return (
+                          <label key={channel} className="flex items-center justify-between gap-2 text-xs text-gray-600">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Icon className="size-3.5" aria-hidden /> {label}
+                            </span>
+                            <ChannelSwitch event={event} channel={channel} label={label} on={isOn(event, channel)} onChange={(value) => toggle(event, channel, value)} />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card icon={UserPlus} title="Lead alerts by source" hint="New-lead alerts only for leads from these sources. All ticked = every source.">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {SOURCES.map((source) => (
+            <label key={source.value} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-gray-200 px-3 py-2.5 text-[13px] text-gray-800 hover:bg-gray-50">
+              <Checkbox checked={sourceChecked(source.value)} onCheckedChange={(value) => toggleSource(source.value, Boolean(value))} />
+              {source.label}
+            </label>
+          ))}
+        </div>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card icon={Volume2} title="Notification sound" hint="Saved on this device right away.">
+          <ul className="space-y-1.5" role="radiogroup" aria-label="Notification sound">
+            {TONES.map((item) => (
+              <li key={item.id} className="flex items-center gap-2">
+                <label className={cn("flex flex-1 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2", tone === item.id ? "border-[var(--ky-brand-400)] bg-[var(--ky-primary-subtle)]" : "border-gray-200 hover:bg-gray-50")}>
+                  <input
+                    type="radio"
+                    name="notification-tone"
+                    value={item.id}
+                    checked={tone === item.id}
+                    onChange={() => {
+                      setTone(item.id);
+                      setToneState(item.id);
+                      playTone(item.id, { volume, force: true });
+                    }}
+                    className="size-4 accent-[var(--ky-brand-500)]"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-medium text-gray-900">{item.label}</span>
+                    <span className="block text-xs text-gray-500">{item.hint}</span>
+                  </span>
+                </label>
+                {item.id !== "none" && (
+                  <button
+                    type="button"
+                    onClick={() => playTone(item.id, { volume, force: true })}
+                    aria-label={`Play ${item.label}`}
+                    className="grid size-9 shrink-0 place-items-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  >
+                    <Play className="size-4" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <label className="mt-4 flex items-center gap-3 text-[13px] text-gray-700">
+            <Volume2 className="size-4 text-gray-500" aria-hidden />
+            <span className="w-14">Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={volume}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setVolume(next);
+                setVolumeState(next);
+              }}
+              onPointerUp={() => playTone(tone, { volume, force: true })}
+              className="flex-1 accent-[var(--ky-brand-500)]"
+              aria-label="Notification volume"
+            />
+            <span className="w-10 text-right tabular-nums text-gray-500">{Math.round(volume * 100)}%</span>
+          </label>
+        </Card>
+
+        <div className="space-y-4">
+          <Card icon={MonitorSmartphone} title="Browser notifications" hint="Shown by your computer when Kyra is in a background tab.">
+            {permission === "granted" ? (
+              <p className="text-[13px] text-green-600">✓ Allowed in this browser.</p>
+            ) : permission === "denied" ? (
+              <p className="text-[13px] text-gray-600">
+                <span className="font-medium text-red-600">Blocked.</span> Click the lock icon next to the address, set Notifications to Allow, then reload.
+              </p>
+            ) : permission === "unsupported" ? (
+              <p className="text-[13px] text-gray-600">This browser doesn't support notifications.</p>
+            ) : (
+              <button type="button" onClick={() => void askPermission()} className="inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--ky-brand-solid)] px-3 text-sm font-medium text-[var(--ky-brand-on-solid)] hover:bg-[var(--ky-brand-solid-hover-light)]">
+                <BellRing className="size-4" /> Allow browser notifications
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void sendTest()}
+              disabled={testing || !accountId}
+              className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+            >
+              <Send className="size-4" /> Send test notification
+            </button>
+          </Card>
+
+          {draft.settings && quiet && (
+            <Card icon={Moon} title="Quiet hours & email digest" hint="No pop-ups, sounds or browser alerts during quiet hours. Critical alerts still come through.">
+              <label className="flex items-center justify-between gap-3 text-[13px] text-gray-800">
+                Quiet hours
+                <Switch
+                  checked={quiet.enabled}
+                  onCheckedChange={(value) => setSettings({ quietHours: { ...quiet, enabled: value } })}
+                  aria-label="Quiet hours"
+                  className="data-[state=checked]:bg-[var(--ky-brand-solid)]"
+                />
+              </label>
+              <div className={cn("mt-3 flex flex-wrap items-center gap-2 text-[13px] text-gray-700", !quiet.enabled && "opacity-50")}>
+                <span>From</span>
+                <input type="time" value={quiet.start} disabled={!quiet.enabled} onChange={(event) => setSettings({ quietHours: { ...quiet, start: event.target.value } })} aria-label="Quiet hours start" className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-gray-900" />
+                <span>to</span>
+                <input type="time" value={quiet.end} disabled={!quiet.enabled} onChange={(event) => setSettings({ quietHours: { ...quiet, end: event.target.value } })} aria-label="Quiet hours end" className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-gray-900" />
+                <span className="text-xs text-gray-500">({quiet.timezone})</span>
+              </div>
+
+              <fieldset className="mt-4">
+                <legend className="text-[13px] text-gray-800">Email</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(["instant", "hourly", "daily"] as EmailDigestMode[]).map((mode) => (
+                    <label key={mode} className={cn("cursor-pointer rounded-full border px-3 py-1 text-xs", draft.settings?.emailMode === mode ? "border-[var(--ky-brand-400)] bg-[var(--ky-primary-subtle)] font-medium text-[var(--ky-primary-text)]" : "border-gray-200 text-gray-600 hover:bg-gray-50")}>
+                      <input type="radio" name="email-mode" value={mode} checked={draft.settings?.emailMode === mode} onChange={() => setSettings({ emailMode: mode })} className="sr-only" />
+                      {mode === "instant" ? "Right away" : mode === "hourly" ? "Hourly digest" : "Daily digest"}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {/* Save bar (Figma "Save preferences"); sticks to the bottom while there are changes. */}
+      <div className={cn("sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 rounded-lg border border-gray-200 bg-white/95 px-4 py-3 backdrop-blur", !dirty && "border-transparent bg-transparent")}>
+        {dirty && <span className="mr-auto text-xs text-gray-500">You have unsaved changes.</span>}
+        {dirty && (
+          <button type="button" onClick={() => setDraft(saved)} className="h-9 rounded-lg px-3 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            Discard
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={!dirty || saving}
+          className="inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--ky-brand-solid)] px-4 text-sm font-semibold text-[var(--ky-brand-on-solid)] hover:bg-[var(--ky-brand-solid-hover-light)] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Save className="size-4" /> {saving ? "Saving…" : "Save preferences"}
+        </button>
       </div>
     </div>
   );
 }
+
+function ChannelSwitch({ event, channel, label, on, onChange }: { event: CatalogEvent; channel: NotificationChannel; label: string; on: boolean; onChange: (value: boolean) => void }) {
+  const locked = event.critical && (channel === "in_app" || channel === "email");
+  const control = (
+    <Switch
+      checked={on}
+      disabled={locked}
+      onCheckedChange={onChange}
+      aria-label={`${event.label}: ${label}`}
+      className="data-[state=checked]:bg-[var(--ky-brand-solid)] data-[state=unchecked]:bg-[var(--ky-border-strong)]"
+    />
+  );
+  if (!locked) return control;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex items-center gap-1">
+          {control}
+          <Lock className="size-3 text-gray-400" aria-hidden />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>Critical alert: always on</TooltipContent>
+    </Tooltip>
+  );
+}
+
+const TABS = [
+  { id: "mine", label: "My notifications", icon: Bell },
+  { id: "team", label: "Team alerts", icon: Users },
+] as const;
+
+const NotificationSettingPage = () => {
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("mine");
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ky-primary-text)]">Settings</p>
+        <h2 className="mt-1 text-lg font-semibold text-gray-900">Notification settings</h2>
+        <p className="mt-1 text-xs text-gray-500">Choose where you receive updates and which lead sources trigger alerts.</p>
+      </div>
+
+      <div role="tablist" aria-label="Notification settings" className="flex gap-4 border-b border-gray-200">
+        {TABS.map((item) => {
+          const Icon = item.icon;
+          const selected = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "relative flex h-10 items-center gap-2 text-sm font-medium outline-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full focus-visible:text-gray-900",
+                selected ? "text-gray-900 after:bg-[var(--ky-brand-500)]" : "text-gray-500 after:bg-transparent hover:text-gray-900",
+              )}
+            >
+              <Icon className="size-4" /> {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "mine" ? <MyNotifications /> : <TeamAlertsSection />}
+    </div>
+  );
+};
 
 export default NotificationSettingPage;

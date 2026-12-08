@@ -1,4 +1,5 @@
 import { ExpirationPrompt } from "@/components/subscription/ExpirationPrompt";
+import { NotificationPopups } from "@/pages/Notification/components/NotificationPopups";
 import { TrialBanner } from "@/components/subscription/TrialBanner";
 import { KyraSidebar, useSidebarCollapsed } from "@/components/shell/kyra-sidebar";
 import { KyraTopbar } from "@/components/shell/kyra-topbar";
@@ -93,6 +94,7 @@ export function AppLayout() {
         </main>
       </div>
       <ContactPopup />
+      <NotificationPopups />
     </SocketProvider>
   );
 }

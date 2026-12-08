@@ -172,7 +172,7 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
 
 /** Footer links (Figma: Notifications, Settings; Help has no page yet). */
 export const FOOTER_NAV: TNavItem[] = [
-  { id: "notifications", label: "Notifications", to: `${SETTINGS}/notifications`, icon: Bell },
+  { id: "notifications", label: "Notifications", to: "/dashboard/notifications", icon: Bell },
   { id: "settings", label: "Settings", to: SETTINGS, icon: Settings },
 ];
 

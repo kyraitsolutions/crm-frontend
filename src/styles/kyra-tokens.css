@@ -281,17 +281,18 @@
 
 /* ---------- Semantic tokens: Dark ---------- */
 .dark {
-  --ky-bg-canvas: #171717;
-  --ky-bg-surface: #212121;
-  --ky-bg-surface-raised: #262626;
-  --ky-bg-surface-sunken: #1A1A1A;
-  --ky-bg-sidebar: #101010;
-  --ky-bg-sidebar-hover: #1F1F1F;
-  --ky-border: #333333;
-  --ky-border-strong: #404040;
-  --ky-text: #E5E5E5;
-  --ky-text-secondary: #A3A3A3;
-  --ky-text-disabled: #666666;
+  /* Same blue-slate scale as kyra-dark-legacy.css, so new and legacy screens match. */
+  --ky-bg-canvas: #0D1117;
+  --ky-bg-surface: #151A21;
+  --ky-bg-surface-raised: #1B212A;
+  --ky-bg-surface-sunken: #10151B;
+  --ky-bg-sidebar: #0F172A;
+  --ky-bg-sidebar-hover: #1E293B;
+  --ky-border: #2A313C;
+  --ky-border-strong: #3A4350;
+  --ky-text: #EEF1F5;
+  --ky-text-secondary: #A7B0BD;
+  --ky-text-disabled: #6B7686;
 
   --ky-primary-hover: var(--ky-brand-solid-hover-dark);
   --ky-primary-pressed: var(--ky-brand-solid-pressed-dark);

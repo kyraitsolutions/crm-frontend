@@ -1,5 +1,10 @@
 import { API_ENDPOINT_PATH } from "@/constants/api's-path";
 import { ApiService } from "@/services";
+import type {
+  EventChannelPreference,
+  NotificationCatalog,
+  UserNotificationSettings,
+} from "../types/notification-settings.type";
 
 export type StaffAlertChannels = {
   in_app: boolean;
@@ -58,6 +63,35 @@ export class NotificationSettingsService extends ApiService {
       payload,
     );
     return this.mapStaffAlertResponse(res);
+  }
+
+  /** Events by module, channels and sources (GET /notification/catalog). */
+  async getCatalog(): Promise<NotificationCatalog> {
+    const res = await this.get(API_ENDPOINT_PATH.NOTIFICATIONS.CATALOG);
+    return res.data as unknown as NotificationCatalog;
+  }
+
+  /** Every event × channel for the signed-in user, defaults filled in. */
+  async getPreferences(): Promise<EventChannelPreference[]> {
+    const res = await this.get(API_ENDPOINT_PATH.NOTIFICATIONS.PREFERENCES);
+    return ((res.data as unknown as { preferences?: EventChannelPreference[] })?.preferences ?? []);
+  }
+
+  async updatePreferences(
+    preferences: Pick<EventChannelPreference, "eventKey" | "channel" | "enabled" | "filters">[],
+  ): Promise<EventChannelPreference[]> {
+    const res = await this.put(API_ENDPOINT_PATH.NOTIFICATIONS.PREFERENCES, { preferences });
+    return ((res.data as unknown as { preferences?: EventChannelPreference[] })?.preferences ?? []);
+  }
+
+  async getSettings(): Promise<UserNotificationSettings | null> {
+    const res = await this.get(API_ENDPOINT_PATH.NOTIFICATIONS.SETTINGS);
+    return (res.data as unknown as { settings?: UserNotificationSettings })?.settings ?? null;
+  }
+
+  async updateSettings(patch: Partial<UserNotificationSettings>): Promise<UserNotificationSettings | null> {
+    const res = await this.put(API_ENDPOINT_PATH.NOTIFICATIONS.SETTINGS, patch);
+    return (res.data as unknown as { settings?: UserNotificationSettings })?.settings ?? null;
   }
 
   async sendTest(accountId: string) {

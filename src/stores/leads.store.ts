@@ -87,13 +87,12 @@ export class LeadsStoreManager {
   setLeadForm(leadForm: ILeadForm) {
     this.store.setState(() => ({
       leadForms: leadForm,
-      totalLeads: 1,
     }));
   }
 
   setLeadFormTop(lead: ILeadForm) {
     this.store.setState((state) => ({
-      leadForm: [lead, ...state.leadForms],
+      leadForms: [lead, ...state.leadForms],
     }));
   }
 
@@ -126,19 +125,17 @@ export class LeadsStoreManager {
   deleteLeadFormOptimistic(leadFormId: string) {
     // Save previous state in case rollback is needed
     const prevLeadForms = this.store.getState().leadForms;
-    const prevTotal = this.store.getState().totalLeads;
 
     // Delete lead immediately
     this.store.setState((state) => ({
-      leadForms: state.leadForms.filter((lead) => lead.id !== leadFormId),
-      totalLeads: state.totalLeads! - 1,
+      // Forms only: this used to subtract 1 from the total leads count as well.
+      leadForms: (state.leadForms ?? []).filter((lead) => lead.id !== leadFormId),
     }));
 
     // Return rollback function
     return () => {
       this.store.setState(() => ({
         leadForms: prevLeadForms,
-        totalLeads: prevTotal,
       }));
     };
   }

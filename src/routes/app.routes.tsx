@@ -73,6 +73,10 @@ export const appRoutes = createBrowserRouter([
               ...facebookRoutes,
 
               {
+                path: "/dashboard/notifications",
+                lazy: () => import("@/pages/Notification/NotificationsPage").then((m) => ({ Component: m.NotificationsPage })),
+              },
+              {
                 path: "/teams",
                 element: <Teams />,
               },

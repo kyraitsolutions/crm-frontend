@@ -20,9 +20,11 @@ type Props = {
   onOpen: () => void;
   onMarkRead: () => void;
   onMute: () => void;
+  /** More padding for the full Notifications page (the bell panel stays compact). */
+  roomy?: boolean;
 };
 
-const NotificationCard = ({ data, onOpen, onMarkRead, onMute }: Props) => {
+const NotificationCard = ({ data, onOpen, onMarkRead, onMute, roomy = false }: Props) => {
   const look = moduleLook(data);
   const Icon = look.icon;
   const unread = !data.isRead;
@@ -32,7 +34,8 @@ const NotificationCard = ({ data, onOpen, onMarkRead, onMute }: Props) => {
   return (
     <li
       className={cn(
-        "group relative flex items-start gap-2.5 px-3 py-2.5 transition-colors hover:bg-[var(--ky-bg-surface-sunken)]",
+        "group relative flex items-start transition-colors hover:bg-[var(--ky-bg-surface-sunken)]",
+        roomy ? "gap-3.5 px-5 py-4" : "gap-2.5 px-3 py-2.5",
         unread && "bg-[var(--ky-brand-500)]/[0.06]",
       )}
     >

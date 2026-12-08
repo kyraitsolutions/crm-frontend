@@ -15,7 +15,7 @@ import type { ILeadFormListItem } from "@/types/leadform.type";
 // import   LeadFormListItem } from "@/types/leadform.type";
 import { Edit, Eye, Plus, Trash2 } from "lucide-react";
 import moment from "moment";
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 export function LeadFormPage() {
@@ -25,14 +25,20 @@ export function LeadFormPage() {
   // const navigate = useNavigate();
   const leadFormService = new LeadFormService();
   const leadStoreManager = new LeadsStoreManager();
-  const { leadForms } = useLeadsStore((state) => state);
+  // The store can hold undefined if a response had no list; never crash the page on it.
+  const leadForms = useLeadsStore((state) => state.leadForms) ?? [];
   const { permissions } = useAccountAccessStore((state) => state);
   const toastMessageService = new ToastMessageService();
   const [loading, setLoading] = useState(false);
   // const [forms, setLeadForms] = useState<[]>([]);
 
-  const columns = useMemo<Column<ILeadFormListItem>[]>(
-    () => [
+  const canCreate = hasPermission(permissions, PERMISSIONS.LEADS_FORMS.CREATE);
+  const canEdit = hasPermission(permissions, PERMISSIONS.LEADS_FORMS.UPDATE);
+  const canDelete = hasPermission(permissions, PERMISSIONS.LEADS_FORMS.DELETE);
+
+  // Built on every render (a handful of rows): a memo here kept handlers from the first
+  // render, so they used a stale account after a workspace switch.
+  const columns: Column<ILeadFormListItem>[] = [
       {
         key: "name",
         header: "Form Title",
@@ -51,6 +57,8 @@ export function LeadFormPage() {
           <Switch
             className="cursor-pointer"
             checked={row.status}
+            disabled={!canEdit}
+            aria-label={row.status ? "Form is live" : "Form is off"}
             onCheckedChange={(val) => handleUpdateStatus(val, row.id)}
           />
         ),
@@ -68,14 +76,11 @@ export function LeadFormPage() {
       {
         key: "action",
         header: "Action",
-        render: (row) => <Actions row={row} accountId={accountId!} />,
+        render: (row) => <Actions row={row} accountId={String(accountId)} />,
       },
-    ],
-    [accountId],
-  );
+  ];
 
-  const Actions = React.memo(
-    ({ row, accountId }: { row: ILeadFormListItem; accountId: string }) => (
+  const Actions = ({ row, accountId }: { row: ILeadFormListItem; accountId: string }) => (
       <div className="flex gap-1.5">
         <Link
           className="rounded-2xl border border-[#16A34A]/30 bg-[#16A34A]/5 p-1 text-sm font-medium text-[#166534]
@@ -83,29 +88,39 @@ export function LeadFormPage() {
                 hover:bg-[#16A34A]/10
                 hover:border-[#16A34A]/50"
           to={`${LEAD_FORM_PATHS.getView(accountId, row.id)}`}
+          aria-label={`View ${row.formTitle}`}
+          title="View"
         >
           <Eye size={16} />
         </Link>
+        {canEdit && (
         <Link
           className="rounded-2xl border border-[#16A34A]/30 bg-[#16A34A]/5 p-1 text-sm font-medium text-[#166534]
                 transition-all
                 hover:bg-[#16A34A]/10
                 hover:border-[#16A34A]/50"
           to={`${LEAD_FORM_PATHS.update(accountId, row.id)}`}
+          aria-label={`Edit ${row.formTitle}`}
+          title="Edit"
         >
           <Edit size={16} />
         </Link>
+        )}
+        {canDelete && (
         <button
+          type="button"
+          aria-label={`Delete ${row.formTitle}`}
+          title="Delete"
           className="rounded-2xl border border-[#16A34A]/30 bg-[#16A34A]/5 p-1 text-sm font-medium text-red-400
                 transition-all
                 hover:bg-[#16A34A]/10
                 hover:border-[#16A34A]/50 cursor-pointer"
-          onClick={() => handleDeleteForm(row.id)}
+          onClick={() => handleDeleteForm(row)}
         >
           <Trash2 size={16} />
         </button>
+        )}
       </div>
-    ),
   );
   const getLeadFormList = async () => {
     try {
@@ -114,7 +129,10 @@ export function LeadFormPage() {
         String(accountId),
       );
       if (response?.status === 200) {
-        leadStoreManager.setLeadForm(response?.data.doc);
+        // The API returns the list as `docs` (reading `doc` left the list undefined and
+        // crashed the page).
+        const docs = (response?.data as { docs?: ILeadFormListItem[] } | undefined)?.docs;
+        leadStoreManager.setLeadForm((Array.isArray(docs) ? docs : []) as never);
       }
     } catch (error) {
       toastMessageService.apiError(error as any);
@@ -123,13 +141,15 @@ export function LeadFormPage() {
     }
   };
 
-  const handleDeleteForm = (formId: string) => {
+  const handleDeleteForm = (form: ILeadFormListItem) => {
     alertManager.show({
       type: "warning",
-      title: "Delete Account",
-      message: "Are you sure you want to delete this account?",
+      title: "Delete this lead form?",
+      message: `“${form.formTitle || "Untitled form"}” will stop accepting submissions and be removed. Leads it already collected stay in Leads Centre.`,
+      confirmText: "Delete form",
+      cancelText: "Cancel",
       onConfirm: () => {
-        handleDeleteFormById(formId);
+        void handleDeleteFormById(form.id);
       },
     });
   };
@@ -176,8 +196,9 @@ export function LeadFormPage() {
   };
 
   useEffect(() => {
-    getLeadFormList();
-  }, []);
+    if (accountId) void getLeadFormList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId]);
 
   if (loading) {
     return (
@@ -196,9 +217,9 @@ export function LeadFormPage() {
   return (
     <div className="space-y-6 px-3 py-2 lg:py-6 lg:px-8">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-medium text-[#37322F]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-[#37322F]">
             Lead Form Directory
           </h1>
           <p className="mt-1 text-sm text-[#847971]">
@@ -207,7 +228,7 @@ export function LeadFormPage() {
           </p>
         </div>
 
-        {leadForms.length > 0 && (
+        {leadForms.length > 0 && canCreate && (
           <Link
             to={LEAD_FORM_PATHS.getCreate(String(accountId))}
             className="
@@ -248,13 +269,13 @@ export function LeadFormPage() {
       ) : (
         /* Empty State */
         <div>
-          <div className="flex w-full justify-center items-center h-[75vh]">
+          <div className="flex w-full justify-center items-center min-h-[60vh] py-8">
             <div
               className="
           flex flex-col justify-center items-center
           max-w-xl w-full
           gap-6
-          p-10
+          p-6 sm:p-10
           text-center
           rounded-2xl
           border border-dashed border-[rgba(50,45,43,0.20)]
@@ -278,7 +299,7 @@ export function LeadFormPage() {
               </div>
 
               {/* CTA */}
-              {hasPermission(permissions, PERMISSIONS.LEADS_FORMS.CREATE) && (
+              {canCreate && (
                 <Link
                   to={LEAD_FORM_PATHS.getCreate(String(accountId))}
                   className="inline-flex items-center gap-2
