@@ -21,6 +21,7 @@ const WeekCard = ({ data, onChange }: Props) => {
         <>
           <TimePickerInput
             value={data.from}
+            label={`${data.day} opens at`}
             onChange={(from) => onChange({ from })}
           />
 
@@ -28,6 +29,7 @@ const WeekCard = ({ data, onChange }: Props) => {
 
           <TimePickerInput
             value={data.to}
+            label={`${data.day} closes at`}
             onChange={(to) => onChange({ to })}
           />
         </>

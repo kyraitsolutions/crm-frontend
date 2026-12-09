@@ -1,19 +1,15 @@
+import { KyraTimeField } from "@/components/kyra";
+
 interface Props {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  label?: string;
 }
 
-const TimePickerInput = ({ value, onChange, disabled }: Props) => {
-  return (
-    <input
-      type="time"
-      value={value || "09:00"}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-      className="flex h-10 w-full items-center rounded-xl bg-gray-100 px-4 text-sm outline-none disabled:opacity-50"
-    />
-  );
-};
+/** Working-hours time ("HH:mm"), on the Kyra time picker (never the native time input). */
+const TimePickerInput = ({ value, onChange, disabled, label = "Time" }: Props) => (
+  <KyraTimeField value={value} onChange={onChange} disabled={disabled} label={label} />
+);
 
 export default TimePickerInput;

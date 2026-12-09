@@ -17,6 +17,7 @@ import type {
 import { Plus } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { KyraDateTimeField, parseLocalDateTime, toLocalDate } from "@/components/kyra";
 import { Textarea } from "@/components/ui/textarea";
 import { useConfigurationStore } from "../../store/configuration.store";
 
@@ -396,14 +397,16 @@ const ChooseActionsStep: React.FC<ChooseActionsStepProps> = ({
                         <div className="mt-3 space-y-2">
                           <Label>Custom Due Date</Label>
 
-                          <Input
-                            type="date"
-                            value={action.config.dueDate || ""}
-                            onChange={(e) =>
+                          <KyraDateTimeField
+                            label="Custom due date"
+                            showTime={false}
+                            value={parseLocalDateTime(action.config.dueDate)}
+                            min={new Date()}
+                            onChange={(date) =>
                               updateActionConfig(
                                 index,
                                 "dueDate",
-                                e.target.value,
+                                toLocalDate(date),
                               )
                             }
                           />

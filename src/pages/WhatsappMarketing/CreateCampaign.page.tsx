@@ -3,6 +3,7 @@ import { FEATURE } from "@/constants/subscription.constant";
 import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { KyraDateTimeField, parseLocalDateTime, toLocalDateTime } from "@/components/kyra";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -430,14 +431,14 @@ const CreateWhatsAppCampaignPage = () => {
                         Scheduled date & time
                       </Label>
 
-                      <Input
-                        className="input-field"
-                        type="datetime-local"
-                        value={form.scheduledAt}
-                        onChange={(e) =>
+                      <KyraDateTimeField
+                        label="Scheduled date and time"
+                        value={parseLocalDateTime(form.scheduledAt)}
+                        min={new Date()}
+                        onChange={(date) =>
                           setForm({
                             ...form,
-                            scheduledAt: e.target.value,
+                            scheduledAt: toLocalDateTime(date),
                           })
                         }
                       />

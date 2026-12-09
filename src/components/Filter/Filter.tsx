@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { KyraDateRangePicker } from "@/components/kyra";
 import { getDateRange } from "@/utils/date-utils";
 
 export interface LocalFilters {
@@ -161,19 +162,18 @@ const Filter = ({
               ))}
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <input
-                type="date"
-                value={computedStartDate}
-                onChange={(e) => updateFilter("startDate", e.target.value)}
-                className="rounded-2xl border px-3 py-2 text-sm"
-              />
-
-              <input
-                type="date"
-                value={computedEndDate}
-                onChange={(e) => updateFilter("endDate", e.target.value)}
-                className="rounded-2xl border px-3 py-2 text-sm"
+            <div className="mt-3">
+              <KyraDateRangePicker
+                label="Date range"
+                emptyLabel="Custom dates"
+                value={{ from: computedStartDate, to: computedEndDate }}
+                onChange={(range) => {
+                  setLocalFilters((prev) => ({ ...prev, startDate: range.from || null, endDate: range.to || null }));
+                  setSelectedDays(undefined);
+                }}
+                allowClear
+                align="start"
+                triggerClassName="w-full"
               />
             </div>
           </div>

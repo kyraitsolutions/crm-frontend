@@ -1,5 +1,5 @@
 import { Building2, Check, Plug, Target, UserRound, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { KyraLogo, KyraThemeToggle } from "@/components/kyra";
 import { useThemedScreen } from "@/hooks/use-theme";
@@ -28,8 +28,14 @@ type TProps = {
 
 export const OnboardingLayout = ({ current, children, actions, logout, account, preview }: TProps) => {
   useThemedScreen(); // same light / dark / system as the sign-in screens
+  // The page never scrolls as a whole: header, step list and footer stay put and only the
+  // form column scrolls. A new step starts at the top of that column.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo?.({ top: 0 });
+  }, [current]);
   return (
-    <div className="flex min-h-dvh flex-col bg-ky-bg-canvas font-ky-body text-ky-text transition-colors duration-300">
+    <div className="flex h-dvh flex-col overflow-hidden bg-ky-bg-canvas font-ky-body text-ky-text transition-colors duration-300">
       <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-ky-border bg-ky-bg-surface px-6 md:px-8">
         <KyraLogo tone="light" />
         <div className="flex items-center gap-2 md:gap-3">
@@ -38,22 +44,25 @@ export const OnboardingLayout = ({ current, children, actions, logout, account, 
         </div>
       </header>
 
-      <div className="flex flex-1">
+      <div className="flex min-h-0 flex-1">
         <OnboardingStepper current={current} logout={logout} account={account} />
 
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <OnboardingBackdrop />
-          <MobileProgress current={current} />
-          <div className="relative flex flex-1 gap-8 px-6 pb-10 pt-6 md:px-10 lg:pt-10 xl:gap-10">
-            {/* The form sits next to the step list; container queries size its field grid. */}
-            <main className="@container min-w-0 flex-1 xl:max-w-[720px]">{children}</main>
-            {preview && (
-              <aside aria-label="Preview" className="hidden w-[360px] shrink-0 xl:block 2xl:w-[400px]">
-                <div className="sticky top-6">{preview}</div>
-              </aside>
-            )}
+          <div ref={scroller} data-onboarding-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <MobileProgress current={current} />
+            <div className="relative flex gap-8 px-6 pb-10 pt-6 md:px-10 lg:pt-10 xl:gap-10">
+              {/* The form sits next to the step list; container queries size its field grid. */}
+              <main className="@container min-w-0 flex-1 xl:max-w-[720px]">{children}</main>
+              {preview && (
+                <aside aria-label="Preview" className="hidden w-[360px] shrink-0 xl:block 2xl:w-[400px]">
+                  {/* Sticky only when the window is tall enough to hold all of it; otherwise it scrolls with the form. */}
+                  <div className="[@media(min-height:860px)]:sticky [@media(min-height:860px)]:top-6">{preview}</div>
+                </aside>
+              )}
+            </div>
           </div>
-          <footer className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-ky-border bg-ky-bg-surface/95 px-6 py-4 backdrop-blur md:px-10">
+          <footer className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-t border-ky-border bg-ky-bg-surface/95 px-6 py-4 backdrop-blur md:px-10">
             {actions}
           </footer>
         </div>
@@ -65,7 +74,7 @@ export const OnboardingLayout = ({ current, children, actions, logout, account, 
 const OnboardingStepper = ({ current, logout, account }: { current: number; logout?: ReactNode; account?: TProps["account"] }) => (
   <nav
     aria-label="Workspace setup"
-    className="sticky top-0 hidden h-[calc(100dvh-4rem)] w-72 shrink-0 flex-col border-r border-ky-border bg-ky-bg-surface px-6 py-8 lg:flex"
+    className="hidden w-72 shrink-0 flex-col overflow-y-auto border-r border-ky-border bg-ky-bg-surface px-6 py-8 lg:flex"
   >
     <p className="text-[11px] font-medium uppercase leading-4 tracking-[0.06em] text-ky-primary-hover">Workspace setup</p>
     <p className="mt-2 font-ky-heading text-xl font-semibold leading-7">Get started</p>

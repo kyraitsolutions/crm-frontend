@@ -18,7 +18,7 @@ npm run dev          # http://localhost:5173
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Vite dev server |
+| `npm run dev` | Vite dev server; restarts by itself (and reloads the tab) when `.env`, `.env.local`, `.env.development` or `.env.development.local` changes |
 | `npm run build` | `tsc -b` then the production build |
 | `npm run typecheck` | Type errors only |
 | `npm run lint` | ESLint |
@@ -324,8 +324,16 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Profile redesign: who → reply-window countdown with a progress bar → linked lead (stage, converted badge) → follow-ups → details and tags; notes, files and other chats folded away; Block at the bottom
 - [x] **Date and time pickers:** `KyraDateTimePicker` (`components/kyra/date-time/`) is our own month calendar plus hour/minute steppers, AM/PM and quick slots, with keyboard support. **Never use the native `<input type="date|datetime-local|time">`**: use `KyraDateTimePicker`, or `KyraDateRangePicker` for ranges. Tested in Chromium, Firefox and WebKit (`PW_ALL_BROWSERS=1 npm run test:e2e`, after `npx playwright install firefox webkit`)
 - [x] Chat header fits narrow columns (labels show only when there's room; Call hides under 448px)
-- [ ] Native date inputs still to replace: `components/dashboard-header.tsx`, `components/Filter/Filter.tsx`, `Channels/whatsapp/.../TimePickerInput.tsx`, `Contact/.../WhatsAppBroadcastDialog.tsx`, `EmailMarketing/CreateCampaign.page.tsx`, `WhatsappMarketing/CreateCampaign.page.tsx`, `Notification/NotificationSettingPage.tsx`, `Settings/configuration/.../ChooseactionsStep.tsx`
+- [x] Native date inputs replaced on `fix/layout-env-pending` (below)
 - Tests: `components/kyra/__tests__/kyra-date-time-picker.test.tsx` (7), `components/follow-ups/__tests__/follow-ups.test.ts` (6), `e2e/inbox.spec.ts` (13)
+
+### On `fix/layout-env-pending`: onboarding + settings layout, date fields, env restart
+
+- [x] **Onboarding fits the window**: before, the whole page scrolled on screens under ~850px tall, the header scrolled away and a grey strip opened under the step list. Now the top bar, step list (with Log out) and footer stay put and only the form scrolls (`data-onboarding-scroll`); a new step starts at its top. The live preview is sticky only on windows tall enough to hold it
+- [x] **Settings menu reaches its last link**: the docked menu was `100dvh` tall under a 64px top bar, so the last links (Billing) were cut off. Now `100dvh − 4rem` (also fixes the Notifications page menu)
+- [x] **No native date / time inputs left.** New shared fields (`components/kyra/date-time/kyra-date-time-field.tsx`): `KyraDateTimeField` (date + time, or `showTime={false}` for a date), `KyraTimeField` ("HH:mm"), plus `parseLocalDateTime` / `toLocalDateTime` / `toLocalDate` for forms that keep strings. Used in: WhatsApp broadcast schedule, Email and WhatsApp campaign schedule, automation custom due date, WhatsApp working hours, notification quiet hours. The Contacts / calls filter uses `KyraDateRangePicker`. Unused `components/dashboard-header.tsx` removed
+- [x] Env: Vite already restarts on `.env*` changes (checked); the API's watcher is fixed in the backend README
+- Tests: `kyra-date-time-field.test.tsx` (5), `e2e/layout-fit.spec.ts` (6: onboarding at 1280×720 / 1440 / 834 / 390, settings menu at 1280×720 / 1440; fail on the old layout). 250 unit tests
 
 ### Work plan (one area per day; UI and its API fixed together)
 

@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { KyraPhoneField } from "@/components/kyra";
+import { KyraDateTimeField, KyraPhoneField, parseLocalDateTime, toLocalDateTime } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { FEATURE } from "@/constants/subscription.constant";
 import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
@@ -259,10 +259,11 @@ export function WhatsAppBroadcastDialog({
               <Switch checked={scheduleEnabled} onCheckedChange={setScheduleEnabled} />
             </div>
             {scheduleEnabled && (
-              <Input
-                type="datetime-local"
-                value={form.scheduledAt}
-                onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
+              <KyraDateTimeField
+                label="Send at"
+                value={parseLocalDateTime(form.scheduledAt)}
+                min={new Date()}
+                onChange={(date) => setForm({ ...form, scheduledAt: toLocalDateTime(date) })}
               />
             )}
 

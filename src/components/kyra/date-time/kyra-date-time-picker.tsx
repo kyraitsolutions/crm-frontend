@@ -21,6 +21,8 @@ export type KyraDateTimePickerProps = {
   min?: Date;
   /** Minutes per ▲/▼ step and between quick slots' rounding. */
   minuteStep?: number;
+  /** false: a date-only calendar (the time is kept as it is, 00:00 for a new value). */
+  showTime?: boolean;
   className?: string;
 };
 
@@ -50,7 +52,7 @@ export function timeForDay(day: Date, current: Date | null, min: Date | undefine
   return { h: 10, m: 0 };
 }
 
-export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, className }: KyraDateTimePickerProps) {
+export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, showTime = true, className }: KyraDateTimePickerProps) {
   const today = useMemo(() => dayStart(new Date()), []);
   const minDay = min ? dayStart(min) : null;
   const [month, setMonth] = useState(() => monthStart(value ?? min ?? today));
@@ -80,7 +82,7 @@ export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, clas
 
   const pickDay = (day: Date) => {
     if (minDay && day < minDay) return;
-    const t = timeForDay(day, value, min, minuteStep);
+    const t = showTime ? timeForDay(day, value, min, minuteStep) : { h: value?.getHours() ?? 0, m: value?.getMinutes() ?? 0 };
     onChange(withTime(day, t.h, t.m));
   };
 
@@ -108,8 +110,6 @@ export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, clas
   // Time
   const hours24 = value?.getHours() ?? 10;
   const minutes = value?.getMinutes() ?? 0;
-  const pm = hours24 >= 12;
-  const hour12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
   const baseDay = value ? dayStart(value) : (minDay ?? today);
   const setTime = (h: number, m: number) => onChange(withTime(baseDay, ((h % 24) + 24) % 24, ((m % 60) + 60) % 60));
   const tooEarly = !!(value && min && value.getTime() < min.getTime() - 30_000);
@@ -192,81 +192,93 @@ export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, clas
       </div>
 
       {/* Time */}
-      <div className="mt-3 border-t border-[var(--ky-border)] pt-3">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-[var(--ky-text-secondary)]">Time</span>
-          <div className="flex items-center gap-1.5">
-            <Stepper
-              label="Hour"
-              value={hour12}
-              display={String(hour12)}
-              min={1}
-              max={12}
-              onStep={(d) => setTime(hours24 + d, minutes)}
-              onType={(n) => n >= 1 && n <= 12 && setTime((n % 12) + (pm ? 12 : 0), minutes)}
-            />
-            <span className="pb-0.5 text-lg font-semibold text-[var(--ky-text-secondary)]" aria-hidden>
-              :
-            </span>
-            <Stepper
-              label="Minute"
-              value={minutes}
-              display={String(minutes).padStart(2, "0")}
-              min={0}
-              max={59}
-              onStep={(d) => {
-                // ▲ snaps up to the next step, ▼ down to the previous one.
-                const next = d > 0 ? Math.floor(minutes / minuteStep) * minuteStep + minuteStep : Math.ceil(minutes / minuteStep) * minuteStep - minuteStep;
-                setTime(hours24 + Math.floor(next / 60), next);
-              }}
-              onType={(n) => n >= 0 && n <= 59 && setTime(hours24, n)}
-            />
-            <div role="radiogroup" aria-label="AM or PM" className="ml-1 flex rounded-lg bg-[var(--ky-bg-surface-sunken)] p-0.5">
-              {(["AM", "PM"] as const).map((p) => {
-                const on = (p === "PM") === pm;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => !on && setTime(hours24 + (p === "PM" ? 12 : -12), minutes)}
-                    className={cn(
-                      "h-7 rounded-md px-2 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
-                      on ? "bg-[var(--ky-bg-surface)] text-[var(--ky-text)] shadow-sm" : "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
-                    )}
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-            </div>
+      {showTime && (
+        <div className="mt-3 border-t border-[var(--ky-border)] pt-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-[var(--ky-text-secondary)]">Time</span>
+            <TimeSteppers hours={hours24} minutes={minutes} minuteStep={minuteStep} onChange={setTime} />
           </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {SLOTS.map((h) => {
+              const on = !!value && hours24 === h && minutes === 0;
+              return (
+                <button
+                  key={h}
+                  type="button"
+                  onClick={() => setTime(h, 0)}
+                  aria-pressed={on}
+                  className={cn(
+                    "h-7 rounded-lg border px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+                    on ? "border-[var(--ky-brand-solid)] bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "border-[var(--ky-border)] text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
+                  )}
+                >
+                  {format(withTime(today, h, 0), "h:mm a")}
+                </button>
+              );
+            })}
+          </div>
+          {tooEarly && (
+            <p role="alert" className="mt-2 text-xs font-medium text-[var(--ky-danger,#dc2626)]">
+              That time has passed. Pick a later time.
+            </p>
+          )}
         </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {SLOTS.map((h) => {
-            const on = !!value && hours24 === h && minutes === 0;
-            return (
-              <button
-                key={h}
-                type="button"
-                onClick={() => setTime(h, 0)}
-                aria-pressed={on}
-                className={cn(
-                  "h-7 rounded-lg border px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
-                  on ? "border-[var(--ky-brand-solid)] bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "border-[var(--ky-border)] text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
-                )}
-              >
-                {format(withTime(today, h, 0), "h:mm a")}
-              </button>
-            );
-          })}
-        </div>
-        {tooEarly && (
-          <p role="alert" className="mt-2 text-xs font-medium text-[var(--ky-danger,#dc2626)]">
-            That time has passed. Pick a later time.
-          </p>
-        )}
+      )}
+    </div>
+  );
+}
+
+/** Hour : minute steppers and AM/PM, on a 24h value. Shared by the date-time picker and KyraTimeField. */
+export function TimeSteppers({ hours, minutes, minuteStep = 15, onChange, disabled }: { hours: number; minutes: number; minuteStep?: number; onChange: (h: number, m: number) => void; disabled?: boolean }) {
+  const pm = hours >= 12;
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  const set = (h: number, m: number) => onChange(((h % 24) + 24) % 24, ((m % 60) + 60) % 60);
+  return (
+    <div className={cn("flex items-center gap-1.5", disabled && "pointer-events-none opacity-50")}>
+      <Stepper
+        label="Hour"
+        value={hour12}
+        display={String(hour12)}
+        min={1}
+        max={12}
+        onStep={(d) => set(hours + d, minutes)}
+        onType={(n) => n >= 1 && n <= 12 && set((n % 12) + (pm ? 12 : 0), minutes)}
+      />
+      <span className="pb-0.5 text-lg font-semibold text-[var(--ky-text-secondary)]" aria-hidden>
+        :
+      </span>
+      <Stepper
+        label="Minute"
+        value={minutes}
+        display={String(minutes).padStart(2, "0")}
+        min={0}
+        max={59}
+        onStep={(d) => {
+          // ▲ snaps up to the next step, ▼ down to the previous one.
+          const next = d > 0 ? Math.floor(minutes / minuteStep) * minuteStep + minuteStep : Math.ceil(minutes / minuteStep) * minuteStep - minuteStep;
+          set(hours + Math.floor(next / 60), next);
+        }}
+        onType={(n) => n >= 0 && n <= 59 && set(hours, n)}
+      />
+      <div role="radiogroup" aria-label="AM or PM" className="ml-1 flex rounded-lg bg-[var(--ky-bg-surface-sunken)] p-0.5">
+        {(["AM", "PM"] as const).map((p) => {
+          const on = (p === "PM") === pm;
+          return (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => !on && set(hours + (p === "PM" ? 12 : -12), minutes)}
+              className={cn(
+                "h-7 rounded-md px-2 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+                on ? "bg-[var(--ky-bg-surface)] text-[var(--ky-text)] shadow-sm" : "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
+              )}
+            >
+              {p}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
