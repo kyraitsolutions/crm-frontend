@@ -467,3 +467,24 @@ body {
 .ky-daylight[data-day="evening"] { --day-a: #fb923c; --day-b: #f472b6; }
 .ky-daylight[data-day="night"] { --day-a: #818cf8; --day-b: #c4b5fd; }
 .dark .ky-daylight[data-day="night"] { --day-a: #6366f1; --day-b: #8b5cf6; }
+
+/* Inbox chat colours (Figma "N6"): a warm chat background, white incoming bubbles,
+   brand-tinted outgoing bubbles, yellow internal notes. Follow the brand and dark mode. */
+:root {
+  --ky-chat-bg: #efeae2;
+  --ky-chat-in: #ffffff;
+  --ky-chat-out: color-mix(in oklab, var(--ky-brand-solid) 14%, #ffffff);
+  --ky-chat-note: #fef3c7;
+  --ky-chat-note-text: #78350f;
+  --ky-chat-failed: #fee2e2;
+  --ky-chat-failed-text: #991b1b;
+}
+.dark {
+  --ky-chat-bg: #0f1318;
+  --ky-chat-in: #1b2129;
+  --ky-chat-out: color-mix(in oklab, var(--ky-brand-solid) 30%, #1b2129);
+  --ky-chat-note: #3a2f12;
+  --ky-chat-note-text: #fde68a;
+  --ky-chat-failed: #3b1618;
+  --ky-chat-failed-text: #fecaca;
+}

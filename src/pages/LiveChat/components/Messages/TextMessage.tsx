@@ -48,7 +48,7 @@ const TextMessage = ({ message }: TTextMessageProps) => {
       )}
 
       {/* MAIN MESSAGE */}
-      <pre className="text-sm w-full leading-relaxed whitespace-pre-wrap wrap-break-word">
+      <pre className="font-sans text-sm w-full leading-relaxed whitespace-pre-wrap wrap-break-word">
         {msg?.body?.text}
       </pre>
     </div>

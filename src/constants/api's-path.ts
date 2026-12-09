@@ -68,6 +68,14 @@ export const API_ENDPOINT_PATH = {
       `/conversation/${accountId}/${conversationId}`,
   },
 
+  INBOX: {
+    conversations: (accountId: string) => `/account/${accountId}/inbox/conversations`,
+    conversation: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}`,
+    messages: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}/messages`,
+    read: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}/read`,
+    notes: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}/notes`,
+  },
+
   CONVERSATION_MESSAGES: {
     getMessageByConversationIdPath: (conversationId: string) =>
       `/message/${conversationId}`,

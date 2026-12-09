@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { ChevronDown, FileText, Mic, Paperclip, SendHorizontal, Slash, Smile } from "lucide-react";
 import ComposerActions from "./components/ComposerActions";
 import ComposerContent from "./components/ComposerContent";
 import ComposerPreview from "./components/ComposerPreview";
-import ComposerToolbar from "./components/ComposerToolbar";
 import CannedMessagePopup from "./components/composerActions/CannedMessagePopup";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import type { TTemplate } from "@/pages/Channels/whatsapp/types/templates";
+import { extractTemplateVariables } from "@/pages/Channels/whatsapp/utils/template/template.utils";
+import { TemplatePickerSheet } from "../../inbox/TemplatePickerSheet";
 
 import { useAuthStore } from "@/stores";
 import { useConversationStore } from "../../store/conversation.store";
@@ -26,7 +32,12 @@ import {
 import { ToastMessageService } from "@/services";
 import type { AttachmentType } from "./hooks/useWhatsappComposer";
 
-const WhatsAppComposer = () => {
+/**
+ * WhatsApp reply box (Figma "N6"): message, then emoji · attach · voice · template ·
+ * canned replies, and Send (or Send & close). Once the 24-hour window has closed only an
+ * approved template can go out: "Choose template" opens the picker.
+ */
+const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<void> | void }) => {
   const accountId = useAuthStore((state) => state.accountId);
   const accountName = useAuthStore((state) => state.accountName);
   const user = useAuthStore((state) => state.user);
@@ -55,9 +66,16 @@ const WhatsAppComposer = () => {
   const dismissedRef = useRef(false);
   const lastQueryRef = useRef("");
 
+  // Re-check every 30 s so the box switches to templates when the window closes.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const is24HourWindowOpen =
     !!conversation?.customerWindowExpiresAt &&
-    new Date(conversation.customerWindowExpiresAt) > new Date();
+    new Date(conversation.customerWindowExpiresAt).getTime() > now;
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const slashToken = useMemo(
     () => getActiveSlashToken(composer.message, cursor),
@@ -240,14 +258,14 @@ const WhatsAppComposer = () => {
   const handleSend = async () => {
     const outgoing = buildOutgoingMessage(composer as any);
 
-    if (!outgoing) return;
+    if (!outgoing) return false;
 
     const payload = buildWhatsappPayload(
       String(conversation?.contact?.phoneNumber),
       outgoing,
     );
 
-    if (!payload) return;
+    if (!payload) return false;
 
     const formData = buildFormData(payload);
     await sendMessage({
@@ -256,24 +274,37 @@ const WhatsAppComposer = () => {
       outgoing,
       conversationId: String(selectedConversationId),
     });
+    return true;
   };
 
-  const handleSendTemplate = async () => {
-    if (!composer.selectedTemplate) return;
+  /** Send (and optionally close the chat). The text is read before the box is cleared. */
+  const submit = async (close = false) => {
+    const sending = handleSend();
+    composer.setMessage("");
+    composer.removeAttachment();
+    composer.setShowEmojiPicker(false);
+    const sent = await sending;
+    if (sent && close) await onSendAndClose?.();
+  };
+
+  /** Template, with its variable values, or straight away when it has none. */
+  const handleSendTemplate = async (
+    template: TTemplate | null = composer.selectedTemplate,
+    values: Record<string, string> = composer.templateVariableValues,
+  ) => {
+    if (!template) return;
 
     const payload = buildTemplatePayload({
       phoneNumber: String(conversation?.contact?.phoneNumber),
-      template: composer.selectedTemplate,
-      variables: composer.templateVariableValues,
+      template,
+      variables: values,
     });
 
     const formData = buildFormData(payload);
 
-    const outgoing = buildTemplateOutgoingMessage(
-      composer.selectedTemplate,
-      composer.templateVariableValues,
-    );
+    const outgoing = buildTemplateOutgoingMessage(template, values);
 
+    composer.setShowVariableMapping(false);
     await sendMessage({
       accountId: accountId as string,
       formData,
@@ -282,8 +313,79 @@ const WhatsAppComposer = () => {
     });
   };
 
+  const applyTemplate = (template: TTemplate) => {
+    setPickerOpen(false);
+    composer.handleTemplate(template);
+    // No variables: nothing to fill in, so it goes now (it used to silently do nothing).
+    if (!extractTemplateVariables(template).length) void handleSendTemplate(template, {});
+  };
+
+  const hasAttachment = Boolean(composer.selectedAttachmentType || composer.cannedMedia);
+  const canSend = !composer.sending && (Boolean(composer.message.trim()) || hasAttachment);
+  const busyAudio = composer.isRecording || (composer.recordedAudio && composer.recordedAudioUrl);
+
+  const actions = (
+    <ComposerActions
+      showEmojiPicker={composer.showEmojiPicker}
+      showAttachmentMenu={composer.showAttachmentMenu}
+      showTemplateMenu={false}
+      isRecording={composer.isRecording}
+      onTemplateSelected={applyTemplate}
+      onCloseEmoji={() => composer.setShowEmojiPicker(false)}
+      onCloseAttachment={() => composer.setShowAttachmentMenu(false)}
+      onCloseTemplate={() => composer.setShowTemplateMenu(false)}
+      onEmojiSelect={(emoji) => composer.setMessage((prev) => prev + emoji)}
+      onAttachmentSelected={composer.handleAttachment}
+      showVariableMapping={composer.showVariableMapping}
+      selectedTemplate={composer.selectedTemplate}
+      templateVariables={composer.templateVariables}
+      templateVariableValues={composer.templateVariableValues}
+      onVariableChange={composer.handleVariableChange}
+      onCloseVariableMapping={() => composer.setShowVariableMapping(false)}
+      onSendTemplate={() => void handleSendTemplate()}
+    />
+  );
+
+  const picker = (
+    <TemplatePickerSheet open={pickerOpen} onOpenChange={setPickerOpen} accountId={String(accountId || "")} onUse={applyTemplate} />
+  );
+
+  // Window closed: templates only (Figma "Chat · Expired window").
+  if (!is24HourWindowOpen) {
+    return (
+      <div className="relative space-y-3 p-3 sm:p-4">
+        {actions}
+        <p className="rounded-xl bg-[color-mix(in_oklab,#f59e0b_20%,var(--ky-bg-surface))] px-4 py-3 text-sm font-semibold text-[color-mix(in_oklab,#92400e_90%,var(--ky-text))]">
+          Only approved templates can be sent
+          <span className="mt-0.5 block text-xs font-normal opacity-90">The customer hasn't written in the last 24 hours. Send a template to restart the chat.</span>
+        </p>
+        <button type="button" onClick={() => setPickerOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--ky-brand-solid)] px-4 text-sm font-semibold text-[var(--ky-brand-on-solid)]">
+          <FileText className="size-4" /> Choose template
+        </button>
+        {picker}
+      </div>
+    );
+  }
+
+  const tool = (label: string, icon: React.ReactNode, onClick: () => void, active = false) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={label}
+          aria-pressed={active || undefined}
+          className={cn("grid size-8 place-items-center rounded-lg text-[var(--ky-text-secondary)] transition-colors hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]", active && "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text)]")}
+        >
+          {icon}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+
   return (
-    <div className="relative space-y-2 overflow-visible border-t p-4 ">
+    <div className="relative space-y-2 overflow-visible p-3 sm:p-4">
       <ComposerPreview
         file={composer.selectedFile}
         previewUrl={composer.previewUrl}
@@ -295,66 +397,100 @@ const WhatsAppComposer = () => {
         onRemove={composer.removeAttachment}
       />
 
-      <ComposerActions
-        showEmojiPicker={composer.showEmojiPicker}
-        showAttachmentMenu={composer.showAttachmentMenu}
-        showTemplateMenu={composer.showTemplateMenu}
-        isRecording={composer.isRecording}
-        onTemplateSelected={composer.handleTemplate}
-        onCloseEmoji={() => composer.setShowEmojiPicker(false)}
-        onCloseAttachment={() => composer.setShowAttachmentMenu(false)}
-        onCloseTemplate={() => composer.setShowTemplateMenu(false)}
-        onEmojiSelect={(emoji) => composer.setMessage((prev) => prev + emoji)}
-        onAttachmentSelected={composer.handleAttachment}
-        showVariableMapping={composer.showVariableMapping}
-        selectedTemplate={composer.selectedTemplate}
-        templateVariables={composer.templateVariables}
-        templateVariableValues={composer.templateVariableValues}
-        onVariableChange={composer.handleVariableChange}
-        onCloseVariableMapping={() => composer.setShowVariableMapping(false)}
-        onSendTemplate={handleSendTemplate}
-      />
+      {actions}
+      {picker}
 
-      <div className="flex lg:flex-row flex-col lg:items-center gap-2">
-        {!composer?.selectedAttachmentType && (
-          <ComposerToolbar
-            isCustomerWindowOpen={is24HourWindowOpen}
-            onEmojiClick={() => composer.setShowEmojiPicker((prev) => !prev)}
-            onAttachmentClick={() =>
-              composer.setShowAttachmentMenu((prev) => !prev)
-            }
-            onTemplateClick={() =>
-              composer.setShowTemplateMenu((prev) => !prev)
-            }
-            onRecordClick={() => composer.setIsRecording((prev) => !prev)}
-          />
-        )}
+      {busyAudio ? (
+        <ComposerContent composer={composer} onSend={() => void handleSend()} onComposerKeyDown={handleComposerKeyDown} onCursorChange={setCursor} />
+      ) : (
+        <>
+          <div ref={wrapRef} className="relative">
+            <CannedMessagePopup
+              open={slashOpen}
+              search={popupSearch}
+              items={filteredCanned}
+              totalCount={publishedMessages.length}
+              loading={loading}
+              error={error}
+              highlightedIndex={highlightedIndex}
+              onSearchChange={(value) => {
+                setPopupSearch(value);
+                setHighlightedIndex(0);
+              }}
+              onHighlight={setHighlightedIndex}
+              onSelect={applyCannedMessage}
+            />
+            <textarea
+              ref={composer.inputRef}
+              value={composer.message}
+              rows={2}
+              disabled={composer.sending || hasAttachment}
+              aria-label="Message"
+              placeholder={hasAttachment ? "Add a caption above" : "Write a reply…  (/ for saved replies)"}
+              onChange={(e) => {
+                composer.setMessage(e.target.value);
+                setCursor(e.target.selectionStart ?? e.target.value.length);
+              }}
+              onKeyUp={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
+              onClick={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
+              onKeyDown={(e) => {
+                if (handleComposerKeyDown(e)) return;
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (canSend) void submit(e.ctrlKey || e.metaKey);
+                }
+              }}
+              className="max-h-40 min-h-[68px] w-full resize-none rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ky-text)] outline-none [field-sizing:content] placeholder:text-[var(--ky-text-secondary)] focus:border-[var(--ky-brand-solid)] focus:ring-2 focus:ring-[color-mix(in_oklab,var(--ky-brand-solid)_18%,transparent)] disabled:opacity-60"
+            />
+          </div>
 
-        <div ref={wrapRef} className="relative flex-1 min-w-0">
-          <CannedMessagePopup
-            open={slashOpen && is24HourWindowOpen}
-            search={popupSearch}
-            items={filteredCanned}
-            totalCount={publishedMessages.length}
-            loading={loading}
-            error={error}
-            highlightedIndex={highlightedIndex}
-            onSearchChange={(value) => {
-              setPopupSearch(value);
-              setHighlightedIndex(0);
-            }}
-            onHighlight={setHighlightedIndex}
-            onSelect={applyCannedMessage}
-          />
-          <ComposerContent
-            composer={composer}
-            onSend={handleSend}
-            disabled={!is24HourWindowOpen}
-            onComposerKeyDown={handleComposerKeyDown}
-            onCursorChange={setCursor}
-          />
-        </div>
-      </div>
+          <div className="flex items-center gap-1">
+            {tool("Emoji", <Smile className="size-[18px]" />, () => composer.setShowEmojiPicker((prev) => !prev), composer.showEmojiPicker)}
+            {tool("Attach a file", <Paperclip className="size-[18px]" />, () => composer.setShowAttachmentMenu((prev) => !prev), composer.showAttachmentMenu)}
+            {tool("Record a voice message", <Mic className="size-[18px]" />, () => composer.setIsRecording(true))}
+            {tool("Saved replies", <Slash className="size-[18px]" />, () => {
+              composer.setMessage((prev) => (prev && !prev.endsWith(" ") ? `${prev} /` : `${prev}/`));
+              requestAnimationFrame(() => {
+                const el = composer.inputRef.current;
+                if (!el) return;
+                el.focus();
+                const end = el.value.length;
+                el.setSelectionRange(end, end);
+                setCursor(end);
+              });
+            })}
+            <button type="button" onClick={() => setPickerOpen(true)} className="ml-0.5 inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]">
+              <FileText className="size-4" /> <span className="hidden sm:inline">Template</span>
+            </button>
+
+            <div className="ml-auto flex">
+              <button
+                type="button"
+                disabled={!canSend}
+                onClick={() => void submit(false)}
+                className={cn("inline-flex h-9 items-center gap-1.5 bg-[var(--ky-brand-solid)] px-4 text-sm font-semibold text-[var(--ky-brand-on-solid)] transition-opacity disabled:opacity-50", onSendAndClose ? "rounded-l-xl" : "rounded-xl")}
+              >
+                <SendHorizontal className="size-4" /> Send
+              </button>
+              {onSendAndClose && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" disabled={!canSend} aria-label="More send options" className="grid h-9 w-8 place-items-center rounded-r-xl border-l border-[color-mix(in_oklab,var(--ky-brand-on-solid)_30%,transparent)] bg-[var(--ky-brand-solid)] text-[var(--ky-brand-on-solid)] disabled:opacity-50">
+                      <ChevronDown className="size-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" side="top">
+                    <DropdownMenuItem onClick={() => void submit(true)}>
+                      Send & close
+                      <span className="ml-auto pl-4 text-xs text-[var(--ky-text-secondary)]">Ctrl ↵</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

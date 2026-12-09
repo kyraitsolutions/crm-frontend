@@ -30,7 +30,8 @@ export const buildOptimisticMessage = ({
     platform: "whatsapp" as const,
     direction: "outbound" as const,
 
-    status: "sent",
+    // "pending" (clock) until WhatsApp accepts it; then "sent".
+    status: "pending",
     createdAt: new Date(),
     updateAt: new Date(),
   };

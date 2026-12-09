@@ -154,8 +154,9 @@ const VoiceRecorder = ({
 
   const startRecording = async () => {
     try {
+      // Clean voice: the browser's noise suppression, echo cancellation and level control (mono).
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
+        audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true, channelCount: 1 },
       });
 
       const recorder = new MediaRecorder(stream);

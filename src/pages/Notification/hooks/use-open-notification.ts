@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 
 import { LEADS_PATHS } from "@/constants/routes/leads.path";
 import { ACCOUNT_PATHS } from "@/constants/routes";
-import { useConversationStore } from "@/pages/LiveChat/store/conversation.store";
 
 import { useNotificationStore } from "../store/notification.store";
 import { notificationId } from "../notification.utils";
@@ -47,8 +46,8 @@ export function useOpenNotification() {
           eventKey === "chatbot.handoff") &&
         accountId
       ) {
-        if (conversationId) useConversationStore.getState().setSelectConversationId(String(conversationId));
-        navigate(`${ACCOUNT_PATHS.byId(accountId)}/live-chat`);
+        const query = conversationId ? `?conversation=${encodeURIComponent(String(conversationId))}` : "";
+        navigate(`${ACCOUNT_PATHS.byId(accountId)}/live-chat${query}`);
         return true;
       }
       return false;

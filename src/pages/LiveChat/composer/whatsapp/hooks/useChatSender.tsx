@@ -13,7 +13,10 @@ type SendMessageProps = {
 };
 
 export const useChatSender = () => {
-  const { appendMessage, replaceMessageId } = useMessageStore();
+  const appendMessage = useMessageStore((state) => state.appendMessage);
+  const replaceMessageId = useMessageStore((state) => state.replaceMessageId);
+  const markFailed = useMessageStore((state) => state.markFailed);
+  const updateMessage = useMessageStore((state) => state.updateMessage);
   const markLiveChatIntervention = useConversationStore(
     (state) => state.markLiveChatIntervention,
   );
@@ -36,30 +39,38 @@ export const useChatSender = () => {
 
     appendMessage(String(conversationId), optimisticMessage as any);
 
-    try {
-      const response = await whatsappService.sendMessage(accountId, formData);
-      const realMessageId = response?.data?.doc?.messages?.[0]?.id;
-      if (realMessageId) {
-        replaceMessageId(clientMessageId, String(realMessageId));
-      }
-      if (conversationId && user?.id) {
-        const assigneeName =
-          [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
-          user.userProfile?.firstName ||
-          user.email ||
-          "You";
-        markLiveChatIntervention(conversationId, {
-          assigneeId: String(user.id),
-          assigneeName,
-          assigneeEmail: user.email || "",
+    const attempt = async (): Promise<void> => {
+      try {
+        const response = await whatsappService.sendMessage(accountId, formData);
+        const realMessageId = response?.data?.doc?.messages?.[0]?.id;
+        if (realMessageId) {
+          replaceMessageId(clientMessageId, String(realMessageId));
+        }
+        if (conversationId && user?.id) {
+          const assigneeName =
+            [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
+            user.userProfile?.firstName ||
+            user.email ||
+            "You";
+          markLiveChatIntervention(conversationId, {
+            assigneeId: String(user.id),
+            assigneeName,
+            assigneeEmail: user.email || "",
+          });
+        } else if (conversationId) {
+          markLiveChatIntervention(conversationId);
+        }
+      } catch (err) {
+        // Shown on the bubble as "Message not sent · Retry".
+        const message = (err as { message?: string })?.message || "Message not sent";
+        markFailed(clientMessageId, message, async () => {
+          updateMessage(String(conversationId), { ...(optimisticMessage as object), messageId: clientMessageId, status: "pending", error: undefined } as never);
+          await attempt();
         });
-      } else if (conversationId) {
-        markLiveChatIntervention(conversationId);
       }
-    } catch (err) {
-      console.log(err);
-      throw err;
-    }
+    };
+
+    await attempt();
   };
 
   return { sendMessage };

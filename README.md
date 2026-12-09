@@ -302,6 +302,20 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `kyra-search.test.tsx`, updated `shell.test.tsx` (incl. time zones), `e2e/shell-search.spec.ts` (sidebar sections, search box + phone, greeting at 5 times in London / Kolkata / New York, avatar contrast). 217 unit tests
 - Not in this pass: the old overview components (`DashboardOverviewPage`, `DashboardHeader`, `components/charts|summary|snapshots|...`, `store/dashboard.store.ts`) are unused now and go in the cleanup PR; "Customize" (Figma) is left out until there's somewhere to save a layout
 
+### On `fix/inbox`: Inbox / Live chat (Figma "N6": desktop, tablet, phone, chat, expired window, profile, template picker)
+
+- [x] New inbox built from three panes (`pages/LiveChat/inbox/`): list, chat, profile. The layout follows the inbox's own width (sidebar open or closed): one column on phones (list → chat → profile page), list + chat with a profile drawer on tablets, all three on wide screens
+- [x] Address holds the state: `?conversation=`, `?channel=`, `?view=`, `?message=`, `?pane=profile`. Dashboard and notification links open the chat; a chat outside the first page is fetched; unknown id shows "Chat not found"
+- [x] List: search (message text too, with the match highlighted), channel tabs with counts, Unassigned / Mine / All / Unread, infinite scroll, select and delete, reply-window badge, assignee, unread count
+- [x] Chat: status and assignee menus, call, hand back to bot, block, delete; take-over requests; messages paged 40 at a time (older load on scroll); day separators; internal notes (team only) and activity events in the timeline
+- [x] WhatsApp 24-hour window: live countdown; once expired only approved templates can be sent (template picker: side sheet on desktop, bottom sheet on phones). Templates without variables now send (before: nothing happened)
+- [x] Sending: a message shows "sending" until the server confirms; a failed send shows "Message not sent · Retry". Send & close (Ctrl+Enter)
+- [x] Profile: create or open the matching lead (pre-filled form), add a follow-up task, block, tags, follow-ups, notes, shared media, previous chats
+- [x] Voice notes are recorded with the browser's noise suppression, echo cancellation and level control
+- [x] Light and dark; old ChatWindow / ChatList / ChatProfile files removed
+- [x] Tests: `src/pages/LiveChat/__tests__/inbox.test.ts` (15), `e2e/inbox.spec.ts` (7, screenshots in `test-results/inbox-*.png`)
+- [ ] Replying from the inbox works for WhatsApp only (Web chat and Instagram show notes only)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

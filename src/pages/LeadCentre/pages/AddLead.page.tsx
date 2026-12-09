@@ -33,19 +33,21 @@ const AddLead = () => {
   const { getConfigurations, configurationItems, activeTab } =
     useConfigurationStore((state) => state);
   const [tagInput, setTagInput] = useState("");
+  // Opened from a chat ("Create lead" in the inbox): name, email and numbers come pre-filled.
+  const prefill = ((location.state as { prefill?: Partial<Record<"name" | "email" | "phone" | "mobile" | "source" | "message", string>> } | null)?.prefill) ?? {};
   const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "", // E.164 from KyraPhoneField ("+919876543210")
-    mobile: "", // WhatsApp number, E.164 or ""
+    name: prefill.name ?? "",
+    email: prefill.email ?? "",
+    phone: prefill.phone ?? "", // E.164 from KyraPhoneField ("+919876543210")
+    mobile: prefill.mobile ?? "", // WhatsApp number, E.164 or ""
     title: "",
     company: "",
-    message: "",
+    message: prefill.message ?? "",
     description: "",
     website: "",
     stage: "new",
     status: "active",
-    source: "manual",
+    source: prefill.source ?? "manual",
     sourceUrl: "",
     address: "",
     city: "",
