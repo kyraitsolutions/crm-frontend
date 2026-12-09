@@ -343,6 +343,16 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] e2e helper `clippedContent` no longer flags cells of a table that scrolls sideways
 - Tests: `leads-list.test.tsx` (+1, URL round-trip), `e2e/lead-followups.spec.ts` (desktop / tablet / phone, light + dark; screenshots `test-results/leads-followups-*.png`)
 
+### On `fix/lead-forms`: Lead forms (Figma N9 "Lead form builder")
+
+- [x] **Forms actually collect leads now.** Before, a form could be built but there was no public page or submit endpoint, so the "embed code" had nothing behind it. New public page **`/f/:formId`** (no sign-in; `?embed=1` for an iframe: no background or footer; `?theme=dark`). It posts to the API, shows every field error at once, then the thank-you message and an optional button (WhatsApp / call / email / website). Bots: hidden "website" field. In an iframe it posts its height to the parent (`kyra-form-height`)
+- [x] **List** (`pages/LeadForms/LeadFormsPage.tsx`): cards with Live switch, responses (opens Leads Centre filtered to the form: `?form=`), last response, Edit, Share (copy link, copy embed code, open), Delete (asks first); search; All / Live / Off; empty and error states
+- [x] **Builder** (`LeadFormBuilderPage.tsx`): field palette (contact fields on/off; add short text, long text, dropdown, checkbox, consent) · the form as visitors see it (click a field to edit label, placeholder, choices, required; move up / down; remove) · settings and embed (title, description, button text, header image, thank-you message, after-submit button, **New leads go to** a team member, Live switch, link + embed code). Email or phone must stay on. Warns before leaving with unsaved changes. View-only without edit permission
+- [x] One field renderer (`lead-form-fields.tsx`) for the preview and the public page, on the Kyra kit (phone with country, dropdown, consent checkbox)
+- [x] Leads Centre understands `?form=<id>` (chip "From one lead form")
+- [x] Old `leadform.page.tsx`, `leadform-new.page.tsx`, `routes/call.routes.tsx` (unused) and their test removed
+- Tests: `pages/LeadForms/__tests__/lead-forms.test.tsx` (8: list, live switch, delete, builder create, email/phone guard, public errors → success, closed form), `e2e/lead-forms.spec.ts` (7: list, builder, public form at desktop / tablet / phone, light + dark, embed; screenshots `test-results/lead-forms-*.png`)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)
@@ -359,7 +369,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
 - `ApiService` clears **all** cookies on any 401
 - Many `console.log` calls in services (`ProtectedOnly` is clean now)
-- `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake)
+- `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake). Same for a few `onboarding.page.test.tsx` and `register.page.test.tsx` cases on a busy machine
 
 ## Package audit (Dec 2026)
 

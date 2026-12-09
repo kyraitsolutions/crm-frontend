@@ -404,6 +404,7 @@ export const describeFilters = (query: TLeadListQuery, stageLabel: (key: string)
   if (query.owner.length) chips.push({ key: "owner", label: `Owner: ${query.owner.map(ownerLabel).join(" + ")}`, patch: { owner: [] } });
   if (query.from || query.to) chips.push({ key: "date", label: `Created: ${formatRange(query.from, query.to)}`, patch: { from: "", to: "" } });
   if (query.followUp) chips.push({ key: "followUp", label: `Follow-up: ${followUpLabel(query.followUp)}`, patch: { followUp: "" } });
+  if (query.form) chips.push({ key: "form", label: "From one lead form", patch: { form: "" } });
   if (query.search) chips.push({ key: "search", label: `Search: “${query.search}”`, patch: { search: "" } });
   return chips;
 };
@@ -435,7 +436,7 @@ export function FilterChips({
       ))}
       <button
         type="button"
-        onClick={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", followUp: "", search: "" })}
+        onClick={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", followUp: "", form: "", search: "" })}
         className="rounded px-1 text-xs font-semibold text-[var(--ky-brand-700)] hover:underline"
       >
         Clear all

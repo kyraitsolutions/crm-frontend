@@ -1,6 +1,9 @@
 import { AppLayout, RootLayout } from "@/layouts";
 import { AuthCallbackPage } from "@/pages";
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
+
+const PublicLeadFormPage = lazy(() => import("@/pages/LeadForms/PublicLeadFormPage"));
 // import { builderRoutes } from "./builder.routes";
 import { dashboardRoutes } from "./dashboard.routes";
 import { formRoutes } from "./form.routes";
@@ -96,6 +99,15 @@ export const appRoutes = createBrowserRouter([
       {
         path: "/auth/callback",
         element: <AuthCallbackPage />,
+      },
+      {
+        // Public lead form (website embed / shared link): no sign-in.
+        path: "/f/:formId",
+        element: (
+          <Suspense fallback={null}>
+            <PublicLeadFormPage />
+          </Suspense>
+        ),
       },
     ],
   },

@@ -333,7 +333,7 @@ export default function LeadsCentrePage() {
         ) : showEmpty ? (
           <EmptyState
             filtered={filtered}
-            onClear={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", followUp: "", search: "" })}
+            onClear={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", followUp: "", form: "", search: "" })}
             canCreate={canCreate}
             createHref={createHref}
             importHref={importHref}
