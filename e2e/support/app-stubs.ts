@@ -96,7 +96,9 @@ export async function clippedContent(page: Page) {
       if (!(el instanceof HTMLElement)) continue;
       const box = el.getBoundingClientRect();
       if (!box.width || !box.height) continue;
-      let limit = width;
+      // The nearest box that hides overflow cuts it off; past a scroller (a wide table that
+      // scrolls sideways) the window width no longer matters.
+      let limit = Infinity;
       let parent = el.parentElement;
       let scrolls = false;
       while (parent) {
@@ -105,13 +107,11 @@ export async function clippedContent(page: Page) {
           scrolls = true;
           break;
         }
-        if (/(hidden|clip)/.test(style.overflowX)) {
-          limit = Math.min(limit, parent.getBoundingClientRect().right);
-          break;
-        }
+        if (/(hidden|clip)/.test(style.overflowX)) limit = Math.min(limit, parent.getBoundingClientRect().right);
         parent = parent.parentElement;
       }
-      if (!scrolls && box.right > limit + 1) {
+      if (!scrolls) limit = Math.min(limit, width);
+      if (box.right > limit + 1) {
         out.push(`${el.tagName.toLowerCase()} "${(el.textContent || "").trim().slice(0, 30)}" → ${Math.round(box.right)}px > ${Math.round(limit)}px`);
       }
     }

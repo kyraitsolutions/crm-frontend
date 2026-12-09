@@ -21,6 +21,9 @@ import {
   type TColumnId,
   type TLeadListQuery,
   type TSortKey,
+  FOLLOW_UP_FILTERS,
+  followUpLabel,
+  type TFollowUpFilter,
 } from "./lead-list.model";
 
 export const TOOL_BUTTON =
@@ -343,6 +346,55 @@ export function LeadsToolbar({
 
 type TChip = { key: string; label: string; patch: Partial<TLeadListQuery> };
 
+const FOLLOW_UP_TONE: Record<TFollowUpFilter, string> = {
+  overdue: "bg-red-500",
+  today: "bg-amber-500",
+  week: "bg-[var(--ky-brand-500)]",
+};
+
+/** "Follow-ups: All · Overdue 3 · Today 5 · This week 9": leads by when their next follow-up is due. */
+export function FollowUpFilter({
+  value,
+  counts,
+  onChange,
+}: {
+  value: TFollowUpFilter | "";
+  counts: Partial<Record<TFollowUpFilter, number>>;
+  onChange: (value: TFollowUpFilter | "") => void;
+}) {
+  const options: { value: TFollowUpFilter | ""; label: string }[] = [{ value: "", label: "All" }, ...FOLLOW_UP_FILTERS];
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="hidden shrink-0 text-xs font-medium text-gray-500 sm:inline">Follow-ups</span>
+      <div role="radiogroup" aria-label="Follow-ups due" className="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {options.map((option) => {
+          const on = value === option.value;
+          const count = option.value ? counts[option.value] : undefined;
+          return (
+            <button
+              key={option.value || "all"}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-300)]",
+                on ? "border-[var(--ky-brand-500)] bg-[var(--ky-brand-50)] text-[var(--ky-brand-800)]" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50",
+              )}
+            >
+              {option.value && <span aria-hidden className={cn("size-1.5 rounded-full", FOLLOW_UP_TONE[option.value])} />}
+              {option.label}
+              {count !== undefined && (
+                <span className={cn("rounded-md px-1.5 text-[11px] tabular-nums", on ? "bg-white/70" : "bg-gray-100 text-gray-600", option.value === "overdue" && count > 0 && !on && "bg-red-50 text-red-700")}>{count.toLocaleString("en-IN")}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** The active filters in words, e.g. "Status: Open + Pending" (chips and the PDF report). */
 export const describeFilters = (query: TLeadListQuery, stageLabel: (key: string) => string, ownerLabel: (id: string) => string): TChip[] => {
   const chips: TChip[] = [];
@@ -351,6 +403,7 @@ export const describeFilters = (query: TLeadListQuery, stageLabel: (key: string)
   if (query.source.length) chips.push({ key: "source", label: `Source: ${query.source.map((value) => sourceMeta(value).label).join(" + ")}`, patch: { source: [] } });
   if (query.owner.length) chips.push({ key: "owner", label: `Owner: ${query.owner.map(ownerLabel).join(" + ")}`, patch: { owner: [] } });
   if (query.from || query.to) chips.push({ key: "date", label: `Created: ${formatRange(query.from, query.to)}`, patch: { from: "", to: "" } });
+  if (query.followUp) chips.push({ key: "followUp", label: `Follow-up: ${followUpLabel(query.followUp)}`, patch: { followUp: "" } });
   if (query.search) chips.push({ key: "search", label: `Search: “${query.search}”`, patch: { search: "" } });
   return chips;
 };
@@ -382,7 +435,7 @@ export function FilterChips({
       ))}
       <button
         type="button"
-        onClick={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", search: "" })}
+        onClick={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", followUp: "", search: "" })}
         className="rounded px-1 text-xs font-semibold text-[var(--ky-brand-700)] hover:underline"
       >
         Clear all

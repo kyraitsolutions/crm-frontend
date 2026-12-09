@@ -12,7 +12,7 @@ import { leadService, type TLeadBulkResult, type TLeadReport } from "../services
 import { useLeadLookups, useLeadPermissions } from "./lead-cells";
 import { activeFilterCount, COLUMNS_KEY, payloadFromQuery, readHiddenColumns, type TColumnId, type TLeadRow } from "./lead-list.model";
 import { BulkBar, LeadCards, LeadsTable, Pager } from "./leads-table";
-import { describeFilters, FilterChips, LeadsToolbar, TOOL_BUTTON } from "./leads-toolbar";
+import { describeFilters, FilterChips, FollowUpFilter, LeadsToolbar, TOOL_BUTTON } from "./leads-toolbar";
 import { LeadSummaryCards } from "./lead-summary-cards";
 import { useLeadList } from "./use-lead-list";
 
@@ -315,6 +315,7 @@ export default function LeadsCentrePage() {
             hidden={hidden}
             onHiddenChange={setHidden}
           />
+          <FollowUpFilter value={query.followUp} counts={list.followUpCounts} onChange={(followUp) => setQuery({ followUp })} />
           <FilterChips query={query} setQuery={setQuery} stageLabel={stageName} ownerLabel={ownerName} />
         </div>
 
@@ -332,7 +333,7 @@ export default function LeadsCentrePage() {
         ) : showEmpty ? (
           <EmptyState
             filtered={filtered}
-            onClear={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", search: "" })}
+            onClear={() => setQuery({ status: [], stage: [], source: [], owner: [], from: "", to: "", followUp: "", search: "" })}
             canCreate={canCreate}
             createHref={createHref}
             importHref={importHref}

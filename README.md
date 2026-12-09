@@ -335,6 +335,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Env: Vite already restarts on `.env*` changes (checked); the API's watcher is fixed in the backend README
 - Tests: `kyra-date-time-field.test.tsx` (5), `e2e/layout-fit.spec.ts` (6: onboarding at 1280×720 / 1440 / 834 / 390, settings menu at 1280×720 / 1440; fail on the old layout). 250 unit tests
 
+### On `fix/lead-followups`: Leads Centre next follow-up
+
+- [x] **Next follow-up column** (`Columns` menu can hide it): when (red "Overdue · 1d", amber "Today 3:00 pm", then the date), what, a chat icon when it was set in the inbox, and "+2" when more are open. Phone cards show the same line
+- [x] **Follow-ups: All · Overdue · Today · This week** above the table, with counts (every other filter applied). Kept in the URL (`?due=overdue`), shown as a removable chip, part of "Clear all". "Today" and "This week" use the viewer's time zone (`tzOffset`); the week ends on Sunday
+- [x] The list refreshes by itself when a follow-up is added, moved or done anywhere (`FOLLOW_UP_CHANGED`)
+- [x] e2e helper `clippedContent` no longer flags cells of a table that scrolls sideways
+- Tests: `leads-list.test.tsx` (+1, URL round-trip), `e2e/lead-followups.spec.ts` (desktop / tablet / phone, light + dark; screenshots `test-results/leads-followups-*.png`)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

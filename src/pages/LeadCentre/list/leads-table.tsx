@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Minus, MoreHorizontal, UserRound, X, Activity, CalendarPlus, CircleDot, Gauge, Layers, Phone, Radio, UserCheck, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Minus, MoreHorizontal, UserRound, X, Activity, AlarmClock, CalendarPlus, MessageCircle, CircleDot, Gauge, Layers, Phone, Radio, UserCheck, type LucideIcon } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { ConfigurationItem } from "@/pages/Settings/configuration/store/configuration.store";
+
+import { dueLabel } from "@/components/follow-ups/follow-up.api";
 
 import { LeadAvatar, OwnerCell, ScoreCell, SourcePill, StageCell, StatusPill, type TOwnerOption } from "./lead-cells";
 import { formatDay, formatPhone, formatShortDay, PAGE_SIZES, timeAgo, type TColumnId, type TLeadListQuery, type TLeadRow, type TSortKey } from "./lead-list.model";
@@ -135,6 +137,7 @@ export function LeadsTable(props: TTableProps) {
             {show("stage") && <th className={TH}><Head icon={Layers} label="Stage" /></th>}
             {show("status") && <th className={TH}><Head icon={CircleDot} label="Status" /></th>}
             {show("owner") && <th className={TH}><Head icon={UserCheck} label="Owner" /></th>}
+            {show("followUp") && <th className={TH}><Head icon={AlarmClock} label="Next follow-up" /></th>}
             {show("score") && (
               <th className={TH}>
                 <SortHeader icon={Gauge} label="Score" desc="score" sort={sort} onSort={onSort} />
@@ -171,7 +174,7 @@ export function LeadsTable(props: TTableProps) {
                       </div>
                     </div>
                   </td>
-                  {Array.from({ length: 8 - hidden.length }, (_, cell) => (
+                  {Array.from({ length: 9 - hidden.length }, (_, cell) => (
                     <td key={cell} className={TD}>
                       <Skeleton className="h-4 w-20" />
                     </td>
@@ -220,6 +223,11 @@ export function LeadsTable(props: TTableProps) {
                     {show("owner") && (
                       <td className={cn(TD, "max-w-[140px]")}>
                         <OwnerCell owner={lead.owner} />
+                      </td>
+                    )}
+                    {show("followUp") && (
+                      <td className={TD}>
+                        <FollowUpCell followUp={lead.nextFollowUp} />
                       </td>
                     )}
                     {show("score") && (
@@ -299,6 +307,11 @@ export function LeadCards(props: TTableProps) {
                     Score <b className="font-semibold text-gray-800">{Math.round(lead.score ?? 0)}</b> · {timeAgo(lead.updatedAt)}
                   </span>
                 </div>
+                {lead.nextFollowUp && (
+                  <div className="mt-2">
+                    <FollowUpCell followUp={lead.nextFollowUp} />
+                  </div>
+                )}
               </div>
             </div>
           </li>
@@ -481,5 +494,32 @@ export function BulkBar({
         <X className="size-4" />
       </button>
     </div>
+  );
+}
+
+const DUE_TONE = {
+  danger: "bg-red-50 text-red-700",
+  warning: "bg-amber-50 text-amber-800",
+  normal: "bg-gray-100 text-gray-700",
+  muted: "bg-gray-100 text-gray-500",
+} as const;
+
+/** Next open follow-up: when (red overdue, amber today), what, and whether it was set on a chat. */
+function FollowUpCell({ followUp }: { followUp?: TLeadRow["nextFollowUp"] }) {
+  if (!followUp) return <span className="text-gray-400">—</span>;
+  const due = dueLabel(followUp.dueAt);
+  const more = followUp.open > 1 ? ` (+${followUp.open - 1} more)` : "";
+  return (
+    <span className="flex min-w-0 max-w-[200px] flex-col gap-0.5" title={`${followUp.title}${more}`}>
+      <span className={cn("inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium", DUE_TONE[due.tone])}>
+        <AlarmClock aria-hidden className="size-3 shrink-0" />
+        {due.text}
+      </span>
+      <span className="flex min-w-0 items-center gap-1 text-xs text-gray-500">
+        {followUp.fromChat && <MessageCircle aria-label="Set on a chat" className="size-3 shrink-0" />}
+        <span className="truncate">{followUp.title}</span>
+        {followUp.open > 1 && <span className="shrink-0 tabular-nums">+{followUp.open - 1}</span>}
+      </span>
+    </span>
   );
 }
