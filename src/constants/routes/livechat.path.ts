@@ -14,4 +14,6 @@ export const LIVE_CHAT_PATHS = {
     const base = `${ACCOUNT_PATHS.byId(accountId)}/live-chat`;
     return channel ? `${base}?channel=${channel}` : base;
   },
+  /** Opens one chat (deep link). */
+  getConversation: (accountId: string, conversationId: string) => `${ACCOUNT_PATHS.byId(accountId)}/live-chat?conversation=${encodeURIComponent(conversationId)}`,
 };

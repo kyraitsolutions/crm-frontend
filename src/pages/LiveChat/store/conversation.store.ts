@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { inboxApi, type TInboxCounts, type TInboxPlatform, type TInboxView } from "../services/inbox.service";
+import { inboxApi, type TInboxCounts, type TInboxPlatform, type TInboxView, type TInboxWindow } from "../services/inbox.service";
 import type { TConversation } from "../types/conversation.type";
 import type { TMessage } from "../types/message.type";
 
@@ -15,6 +15,9 @@ export type TConversationQuery = {
   search: string;
   platform: TInboxPlatform;
   view: TInboxView;
+  window: TInboxWindow;
+  within: number;
+  waiting: boolean;
 };
 
 type TAssignee = {
@@ -56,7 +59,7 @@ type TConversationStore = {
   patchConversation: (conversationId: string, payload: Partial<TConversation>) => void;
 };
 
-export const initialConversationQuery: TConversationQuery = { limit: 30, search: "", platform: "all", view: "all" };
+export const initialConversationQuery: TConversationQuery = { limit: 30, search: "", platform: "all", view: "all", window: "all", within: 3, waiting: true };
 const EMPTY_COUNTS: TInboxCounts = { all: 0, channels: {}, unread: 0, unassigned: 0, mine: 0 };
 
 let requestSeq = 0;
@@ -163,8 +166,9 @@ export const useConversationStore = create<TConversationStore>((set, get) => ({
         metadata: { ...(existing?.metadata || {}), ...(conversation.metadata || {}), liveChat: { ...liveChatOf(existing), ...liveChatOf(conversation) } },
       } as TConversation;
       // A chat from another channel than the one shown only updates in place if it is open.
-      const { platform } = state.conversationQuery;
-      const fits = platform === "all" || conversation.platform === platform;
+      const { platform, window } = state.conversationQuery;
+      // Reply-window tabs depend on times the list can't judge: update rows, don't add new ones.
+      const fits = (platform === "all" || conversation.platform === platform) && window === "all";
       if (!existing && !fits) return {};
       const counts = !existing && fits ? { ...state.counts, all: state.counts.all + 1 } : state.counts;
       return { conversations: [merged, ...state.conversations.filter((c) => c.id !== conversation.id)], counts };

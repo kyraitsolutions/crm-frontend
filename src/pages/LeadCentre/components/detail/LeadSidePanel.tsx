@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Handshake, ListTodo, RefreshCw, Sparkles, Tags } from "lucide-react";
+import { RefreshCw, Sparkles, Tags } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { leadService } from "@/pages/LeadCentre/services/lead.service";
 
 import type { ILead } from "../../types/lead.type";
 import LeadTags from "../common/Tag";
+import { LeadChatsCard, LeadFollowUpsCard } from "./LeadEngagementCards";
 import { CARD, CARD_TITLE, ICON_BUTTON, MUTED } from "./lead-detail.utils";
 
 /** Shape from the backend's lead-summary prompt (ai/ai.prompts.ts). */
@@ -121,9 +122,11 @@ function AiSummaryCard({ accountId, leadId }: { accountId: string; leadId: strin
   );
 }
 
-/** Figma "Tasks, deals and AI", plus the lead's tags. */
+/** Follow-ups and chats first (what to do next), then the AI summary and tags. */
 const LeadSidePanel = ({ lead, accountId, canEdit }: { lead: ILead; accountId: string; canEdit: boolean }) => (
   <div className="space-y-4">
+    <LeadFollowUpsCard lead={lead} accountId={accountId} canEdit={canEdit} />
+    <LeadChatsCard lead={lead} accountId={accountId} />
     <AiSummaryCard accountId={accountId} leadId={lead.id} />
 
     <section aria-labelledby="lead-tags-title" className={cn(CARD, "p-5")}>
@@ -152,31 +155,6 @@ const LeadSidePanel = ({ lead, accountId, canEdit }: { lead: ILead; accountId: s
       </div>
     </section>
 
-    <section aria-labelledby="lead-tasks-title" className={cn(CARD, "p-5")}>
-      <h2 id="lead-tasks-title" className={CARD_TITLE}>
-        Tasks and deals
-      </h2>
-      <ul className="mt-3 space-y-3">
-        <li className="flex items-center gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-500">
-            <ListTodo className="size-4" aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm text-[var(--ky-text)]">Follow-up tasks</span>
-            <span className={cn("block text-xs", MUTED)}>Coming with the Tasks module</span>
-          </span>
-        </li>
-        <li className="flex items-center gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500/15 text-emerald-500">
-            <Handshake className="size-4" aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm text-[var(--ky-text)]">Deals</span>
-            <span className={cn("block text-xs", MUTED)}>Coming with the Deals module</span>
-          </span>
-        </li>
-      </ul>
-    </section>
   </div>
 );
 

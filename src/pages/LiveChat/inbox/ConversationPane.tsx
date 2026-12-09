@@ -1,6 +1,7 @@
-import { ArrowLeft, Ban, Bot, Check, ChevronDown, EllipsisVertical, PanelRight, Phone, StickyNote, Trash2, UserMinus, UserRound } from "lucide-react";
+import { ArrowLeft, Ban, Bot, CalendarClock, Check, ChevronDown, EllipsisVertical, PanelRight, Phone, StickyNote, Trash2, UserMinus, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { dueLabel, FollowUpPicker, useFollowUps } from "@/components/follow-ups/FollowUps";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { whatsappLiveChatService } from "@/pages/Channels/whatsapp/services/whatsapp-live-chat.service";
@@ -187,6 +188,8 @@ export function ConversationPane({
   };
 
   const statusOptions = statuses.some((s) => s.key === status) ? statuses : [...statuses, { key: status, label: statusLabel(status) }];
+  const followUps = useFollowUps(accountId, { type: "conversation", id: conversation.id });
+  const nextDue = followUps.next ? dueLabel(followUps.next.dueAt) : null;
   const headerBtn = "inline-flex h-8 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] disabled:opacity-60";
 
   return (
@@ -196,7 +199,7 @@ export function ConversationPane({
         <button type="button" onClick={onBack} aria-label="Back to conversations" className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] @2xl/inbox:hidden">
           <ArrowLeft className="size-5" />
         </button>
-        <button type="button" onClick={onToggleProfile} className="min-w-0 flex-1 text-left">
+        <button type="button" onClick={onToggleProfile} className="min-w-24 flex-1 text-left">
           <h2 className="truncate text-base font-semibold text-[var(--ky-text)]">{name}</h2>
           <p className="truncate text-xs text-[var(--ky-text-secondary)]">
             {channel.label} · {statusLabel(status)}
@@ -208,7 +211,7 @@ export function ConversationPane({
           <DropdownMenu>
             <DropdownMenuTrigger asChild disabled={!canEdit || busy === "status"}>
               <button type="button" className={headerBtn} aria-label={`Status: ${statusLabel(status)}`}>
-                <span className="hidden text-[var(--ky-text-secondary)] @xl/chat:inline">Status:</span> {statusLabel(status)}
+                <span className="hidden text-[var(--ky-text-secondary)] @3xl/chat:inline">Status:</span> {statusLabel(status)}
                 <ChevronDown className="size-3.5" />
               </button>
             </DropdownMenuTrigger>
@@ -226,9 +229,9 @@ export function ConversationPane({
           <DropdownMenu>
             <DropdownMenuTrigger asChild disabled={!canEdit || busy === "assign"}>
               <button type="button" className={headerBtn} aria-label={assignee ? `Assigned to ${assignee.name}` : "Assign agent"}>
-                <UserRound className="size-4 @xl/chat:hidden" />
-                <span className="hidden max-w-36 truncate @xl/chat:inline">{assignee ? assignee.name : "Assign agent"}</span>
-                <ChevronDown className="hidden size-3.5 @xl/chat:block" />
+                <UserRound className="size-4 @2xl/chat:hidden" />
+                <span className="hidden max-w-32 truncate @2xl/chat:inline">{assignee ? assignee.name : "Assign agent"}</span>
+                <ChevronDown className="hidden size-3.5 @2xl/chat:block" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="max-h-80 w-60 overflow-y-auto">
@@ -257,8 +260,32 @@ export function ConversationPane({
             </DropdownMenuContent>
           </DropdownMenu>
 
+          <FollowUpPicker accountId={accountId} target={{ type: "conversation", id: conversation.id }} disabled={!canEdit}>
+            <button
+              type="button"
+              disabled={!canEdit}
+              className={cn(headerBtn, nextDue?.tone === "danger" ? "text-[var(--ky-danger,#dc2626)]" : nextDue?.tone === "warning" && "text-[color-mix(in_oklab,#d97706_85%,var(--ky-text))]")}
+              aria-label={nextDue ? `Follow-up ${nextDue.text}. Set another` : "Set a follow-up"}
+              title={nextDue ? `Next follow-up: ${nextDue.text}` : "Set a follow-up"}
+            >
+              <span className="relative">
+                <CalendarClock className="size-4" />
+                {nextDue && (
+                  <span
+                    className={cn(
+                      "absolute -right-1 -top-1 size-2 rounded-full ring-2 ring-[var(--ky-bg-surface)] @3xl/chat:hidden",
+                      nextDue.tone === "danger" ? "bg-red-500" : nextDue.tone === "warning" ? "bg-amber-500" : "bg-[var(--ky-brand-solid)]",
+                    )}
+                    aria-hidden
+                  />
+                )}
+              </span>
+              <span className="hidden max-w-32 truncate @3xl/chat:inline">{nextDue ? nextDue.text : "Follow-up"}</span>
+            </button>
+          </FollowUpPicker>
+
           {phone && (
-            <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className={cn(headerBtn, "text-[var(--ky-primary-text)]")} aria-label={`Call ${phone}`}>
+            <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className={cn(headerBtn, "hidden text-[var(--ky-primary-text)] @md/chat:inline-flex")} aria-label={`Call ${phone}`}>
               <Phone className="size-4" /> <span className="hidden @2xl/chat:inline">Call</span>
             </a>
           )}

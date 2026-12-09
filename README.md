@@ -316,6 +316,17 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `src/pages/LiveChat/__tests__/inbox.test.ts` (15), `e2e/inbox.spec.ts` (7, screenshots in `test-results/inbox-*.png`)
 - [ ] Replying from the inbox works for WhatsApp only (Web chat and Instagram show notes only)
 
+### On `fix/inbox-followups`: reply-window tabs, follow-ups, lead ↔ chat, custom date-time picker
+
+- [x] Inbox reply-window tabs (Meta's 24-hour rule, WhatsApp and Instagram): All · Active · Expiring · Expired with counts. Expiring lists the chats closing soonest first, within 1h / 3h (default) / 12h, and by default only chats waiting on the team ("Show replied" adds the rest). Rows show a red badge under 1 hour and amber under 3. In the address: `?window=expiring&within=1&replied=1`
+- [x] Follow-ups (`components/follow-ups/`): a Follow-up button in the chat header (it shows the next due time) and in the profile; quick times or any date and time; mark done, reopen, remove. A follow-up set on a chat also shows on its lead, and the other way round. The assignee gets a "Follow-up due" notification when it's due
+- [x] Lead Centre: the lead page has Follow-ups and Chats cards (each chat shows its reply window and opens in the inbox; "Converted in a WhatsApp chat" when the AI agent converted it). Replaces the "Coming with the Tasks module" placeholder
+- [x] Profile redesign: who → reply-window countdown with a progress bar → linked lead (stage, converted badge) → follow-ups → details and tags; notes, files and other chats folded away; Block at the bottom
+- [x] **Date and time pickers:** `KyraDateTimePicker` (`components/kyra/date-time/`) is our own month calendar plus hour/minute steppers, AM/PM and quick slots, with keyboard support. **Never use the native `<input type="date|datetime-local|time">`**: use `KyraDateTimePicker`, or `KyraDateRangePicker` for ranges. Tested in Chromium, Firefox and WebKit (`PW_ALL_BROWSERS=1 npm run test:e2e`, after `npx playwright install firefox webkit`)
+- [x] Chat header fits narrow columns (labels show only when there's room; Call hides under 448px)
+- [ ] Native date inputs still to replace: `components/dashboard-header.tsx`, `components/Filter/Filter.tsx`, `Channels/whatsapp/.../TimePickerInput.tsx`, `Contact/.../WhatsAppBroadcastDialog.tsx`, `EmailMarketing/CreateCampaign.page.tsx`, `WhatsappMarketing/CreateCampaign.page.tsx`, `Notification/NotificationSettingPage.tsx`, `Settings/configuration/.../ChooseactionsStep.tsx`
+- Tests: `components/kyra/__tests__/kyra-date-time-picker.test.tsx` (7), `components/follow-ups/__tests__/follow-ups.test.ts` (6), `e2e/inbox.spec.ts` (13)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

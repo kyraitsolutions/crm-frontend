@@ -74,11 +74,23 @@ export function windowLabel(window?: TReplyWindow | null) {
 
 /** The reply window now, from the conversation (recomputed client-side so it ticks down). */
 export function liveWindow(c?: Partial<TConversation> | null, now = new Date()): TReplyWindow {
-  if (c?.platform !== "whatsapp") return { state: "none", msLeft: null };
+  if (c?.platform !== "whatsapp" && c?.platform !== "instagram") return { state: "none", msLeft: null };
   const expires = c.customerWindowExpiresAt ? new Date(c.customerWindowExpiresAt as unknown as string).getTime() : NaN;
   const msLeft = expires - now.getTime();
   if (Number.isNaN(msLeft) || msLeft <= 0) return { state: "expired", msLeft: 0 };
-  return { state: msLeft <= 2 * 3600_000 ? "expiring" : "open", msLeft };
+  return { state: msLeft <= 3 * 3600_000 ? "expiring" : "open", msLeft };
+}
+
+/** Row badge colour: red under an hour, amber under three. */
+export const windowUrgency = (w: TReplyWindow) => (w.state !== "expiring" || w.msLeft == null ? null : w.msLeft <= 3600_000 ? "critical" : "warning");
+
+/** "20h 14m left" for the profile countdown; "Closed" once expired. */
+export function windowCountdown(w: TReplyWindow) {
+  if (w.state === "none") return null;
+  if (w.state === "expired" || !w.msLeft) return "Closed";
+  const mins = Math.max(1, Math.floor(w.msLeft / 60_000));
+  const h = Math.floor(mins / 60);
+  return h ? `${h}h ${mins % 60}m left` : `${mins}m left`;
 }
 
 const TYPE_PREVIEW: Record<string, string> = {

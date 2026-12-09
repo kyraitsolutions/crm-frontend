@@ -1,7 +1,8 @@
-import { CheckCheck, EllipsisVertical, Inbox, ListChecks, Loader2, RefreshCcw, Search, Trash2, X } from "lucide-react";
+import { CheckCheck, EllipsisVertical, Hourglass, Inbox, ListChecks, Loader2, RefreshCcw, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import useDebounce from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
@@ -13,14 +14,16 @@ import { useIntegrationStore } from "@/stores/integration.store";
 
 import DeleteChatDialog from "../components/DeleteChatDialog";
 import { conversationService } from "../services/conversation.service";
-import { INBOX_VIEWS, type TInboxPlatform, type TInboxView } from "../services/inbox.service";
+import { EXPIRING_WITHIN, INBOX_VIEWS, INBOX_WINDOWS, WINDOW_PLATFORMS, type TInboxPlatform, type TInboxView, type TInboxWindow } from "../services/inbox.service";
 import { useConversationStore } from "../store/conversation.store";
 import type { TConversation } from "../types/conversation.type";
-import { assigneeOf, avatarTone, CHANNEL_ORDER, channelMeta, contactName, initials, lastFromTeam, liveWindow, previewOf, shortTime, windowLabel } from "./inbox.utils";
+import { assigneeOf, avatarTone, CHANNEL_ORDER, channelMeta, contactName, initials, lastFromTeam, liveWindow, previewOf, shortTime, windowLabel, windowUrgency } from "./inbox.utils";
 
 /** Inbox list (Figma "N6 Inbox", left pane): search, channel tabs, views, chats. */
 
 const VIEW_LABEL: Record<TInboxView, string> = { unassigned: "Unassigned", mine: "Mine", all: "All", unread: "Unread" };
+const WINDOW_LABEL: Record<TInboxWindow, string> = { all: "All", active: "Active", expiring: "Expiring", expired: "Expired" };
+export type TWindowFilter = { window: TInboxWindow; within: number; waiting: boolean };
 const toast = new ToastMessageService();
 
 // WhatsApp Business app numbers can pull their contacts in once, within a day of connecting.
@@ -38,6 +41,8 @@ export function InboxListPane({
   view,
   onPlatform,
   onView,
+  windowFilter,
+  onWindow,
 }: {
   activeId: string | null;
   onOpen: (conversation: TConversation) => void;
@@ -45,6 +50,8 @@ export function InboxListPane({
   view: TInboxView;
   onPlatform: (platform: TInboxPlatform) => void;
   onView: (view: TInboxView) => void;
+  windowFilter: TWindowFilter;
+  onWindow: (next: Partial<TWindowFilter>) => void;
 }) {
   const accountId = String(useAuthStore((s) => s.accountId) || "");
   const conversations = useConversationStore((s) => s.conversations);
@@ -67,6 +74,12 @@ export function InboxListPane({
   const [deleting, setDeleting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
+  // Window badges count down: redraw the rows every minute.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (debounced !== query.search) void updateQuery({ search: debounced });
@@ -88,6 +101,9 @@ export function InboxListPane({
   const waAccount = useMemo(() => (integration?.provider === "whatsapp" && integration?.connected ? (integration.data as TWhatsAppAccount) : null), [integration]);
   const showSync = platform === "whatsapp" && canSyncContacts(waAccount);
 
+  // Meta's 24-hour reply window applies to WhatsApp (and Instagram once connected).
+  const hasWindow = platform === "all" || WINDOW_PLATFORMS.includes(platform);
+  const wc = counts.window;
   const channels = CHANNEL_ORDER.filter((c) => (counts.channels[c] ?? 0) > 0 || c === platform);
 
   const toggle = (id: string) => setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -212,6 +228,68 @@ export function InboxListPane({
             );
           })}
         </div>
+
+        {/* Reply window (Meta 24-hour rule) */}
+        {hasWindow && (
+          <div className="space-y-2">
+            <div role="tablist" aria-label="Reply window" className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+              {INBOX_WINDOWS.map((w) => {
+                const active = windowFilter.window === w;
+                const n = w === "active" ? wc?.active : w === "expiring" ? wc?.expiring : w === "expired" ? wc?.expired : undefined;
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    title={w === "expiring" ? "Reply window closes soon" : w === "active" ? "Within 24 hours of the customer's last message" : w === "expired" ? "Over 24 hours: templates only" : "All chats"}
+                    onClick={() => onWindow({ window: w })}
+                    className={cn(
+                      "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium transition-colors",
+                      active
+                        ? w === "expiring"
+                          ? "border-transparent bg-[color-mix(in_oklab,#f59e0b_20%,var(--ky-bg-surface))] text-[color-mix(in_oklab,#b45309_90%,var(--ky-text))]"
+                          : "border-transparent bg-[var(--ky-text)] text-[var(--ky-bg-surface)]"
+                        : "border-[var(--ky-border)] text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
+                    )}
+                  >
+                    {w === "expiring" && <Hourglass className="size-3" aria-hidden />}
+                    {WINDOW_LABEL[w]}
+                    {n != null && (
+                      <span className={cn("tabular-nums", w === "expiring" && n > 0 && !active ? "font-bold text-[color-mix(in_oklab,#d97706_90%,var(--ky-text))]" : "opacity-70")}>{n > 999 ? "999+" : n}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {windowFilter.window === "expiring" && (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-[var(--ky-bg-surface-sunken)] px-3 py-2">
+                <div role="radiogroup" aria-label="Closing within" className="flex items-center gap-1 text-xs">
+                  <span className="mr-1 text-[var(--ky-text-secondary)]">Closing in</span>
+                  {EXPIRING_WITHIN.map((h) => (
+                    <button
+                      key={h}
+                      type="button"
+                      role="radio"
+                      aria-checked={windowFilter.within === h}
+                      onClick={() => onWindow({ within: h })}
+                      className={cn(
+                        "h-6 rounded-md px-2 font-semibold tabular-nums",
+                        windowFilter.within === h ? "bg-[var(--ky-bg-surface)] text-[var(--ky-text)] shadow-sm" : "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
+                      )}
+                    >
+                      {h}h
+                    </button>
+                  ))}
+                </div>
+                <label className="flex items-center gap-2 text-xs text-[var(--ky-text-secondary)]">
+                  <Switch checked={!windowFilter.waiting} onCheckedChange={(v) => onWindow({ waiting: !v })} aria-label="Include chats we already replied to" />
+                  Show replied
+                </label>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {selecting && (
@@ -233,8 +311,34 @@ export function InboxListPane({
           <EmptyState title="Couldn't load conversations" body={error} action={<button type="button" onClick={() => void fetchConversations(accountId)} className="mt-3 text-sm font-semibold text-[var(--ky-primary-text)]">Try again</button>} />
         ) : !conversations.length ? (
           <EmptyState
-            title={query.search ? `Nothing matches “${query.search}”` : view === "unread" ? "All caught up" : view === "mine" ? "Nothing assigned to you" : "No conversations yet"}
-            body={query.search ? "Try a name, number or words from the chat." : "New chats from your channels show up here."}
+            title={
+              query.search
+                ? `Nothing matches “${query.search}”`
+                : windowFilter.window === "expiring"
+                  ? `Nothing closing in the next ${windowFilter.within} hour${windowFilter.within > 1 ? "s" : ""}`
+                  : windowFilter.window === "expired"
+                    ? "No expired chats"
+                    : windowFilter.window === "active"
+                      ? "No open reply windows"
+                      : view === "unread"
+                        ? "All caught up"
+                        : view === "mine"
+                          ? "Nothing assigned to you"
+                          : "No conversations yet"
+            }
+            body={
+              query.search
+                ? "Try a name, number or words from the chat."
+                : windowFilter.window === "expiring"
+                  ? windowFilter.waiting
+                    ? "Chats waiting on your reply show here before their 24-hour window closes."
+                    : "Chats show here before their 24-hour window closes."
+                  : windowFilter.window === "expired"
+                    ? "After 24 hours without a customer message, only approved templates can be sent."
+                    : windowFilter.window === "active"
+                      ? "A chat is active for 24 hours after the customer's last message."
+                      : "New chats from your channels show up here."
+            }
             action={
               showSync ? (
                 <button type="button" disabled={syncing} onClick={() => void syncContacts()} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ky-primary-text)]">
@@ -276,6 +380,7 @@ function ConversationRow({ conversation: c, active, search, selecting, checked, 
   const name = contactName(c);
   const channel = channelMeta(c.platform);
   const window = liveWindow(c);
+  const urgency = windowUrgency(window);
   const assignee = assigneeOf(c);
   const unread = c.unreadCount > 0;
   const preview = c.searchPreview || previewOf(c);
@@ -316,9 +421,20 @@ function ConversationRow({ conversation: c, active, search, selecting, checked, 
           </span>
           {c.isBlocked && <span className="text-[11px] font-medium text-[var(--ky-danger,#dc2626)]">Blocked</span>}
           <span className="ml-auto flex items-center gap-1">
-            {window.state === "expiring" && (
-              <span className="rounded-md bg-[color-mix(in_oklab,#f59e0b_22%,var(--ky-bg-surface))] px-1.5 py-0.5 text-[10px] font-semibold text-[color-mix(in_oklab,#b45309_90%,var(--ky-text))]">{windowLabel(window)}</span>
+            {urgency && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
+                  urgency === "critical"
+                    ? "bg-[color-mix(in_oklab,#ef4444_18%,var(--ky-bg-surface))] text-[color-mix(in_oklab,#dc2626_90%,var(--ky-text))]"
+                    : "bg-[color-mix(in_oklab,#f59e0b_22%,var(--ky-bg-surface))] text-[color-mix(in_oklab,#b45309_90%,var(--ky-text))]",
+                )}
+              >
+                <Hourglass className="size-2.5" aria-hidden />
+                {windowLabel(window)}
+              </span>
             )}
+            {window.state === "expired" && <span className="rounded-md bg-[var(--ky-bg-surface-sunken)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ky-text-secondary)]">Expired</span>}
             {unread && (
               <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--ky-brand-solid)] px-1 text-[10px] font-bold text-[var(--ky-brand-on-solid)]" aria-label={`${c.unreadCount} unread`}>
                 {c.unreadCount > 99 ? "99+" : c.unreadCount}
