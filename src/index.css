@@ -171,6 +171,8 @@ body {
 }
 
 @theme inline {
+  /* Container size for very wide dashboards (~1500px): @8xl:… */
+  --container-8xl: 94rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -444,3 +446,24 @@ body {
     color: #f97316;
   }
 }
+/* Top bar: a soft glow behind the greeting that follows the time of day where the user is
+   (set by data-day on the header). Mixed into transparent, so text keeps its contrast;
+   a little stronger in dark mode so it still shows. No animation. */
+.ky-daylight {
+  --day-a: #fdba74;
+  --day-b: #f9a8d4;
+  --day-strength: 22%;
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--day-a) var(--day-strength), transparent) 0%,
+    color-mix(in oklab, var(--day-b) calc(var(--day-strength) * 0.55), transparent) min(22rem, 45%),
+    transparent min(36rem, 70%)
+  );
+}
+.dark .ky-daylight { --day-strength: 16%; }
+.ky-daylight[data-day="dawn"] { --day-a: #fdba74; --day-b: #f9a8d4; }
+.ky-daylight[data-day="morning"] { --day-a: #fcd34d; --day-b: #fde68a; }
+.ky-daylight[data-day="afternoon"] { --day-a: #7dd3fc; --day-b: #a5f3fc; }
+.ky-daylight[data-day="evening"] { --day-a: #fb923c; --day-b: #f472b6; }
+.ky-daylight[data-day="night"] { --day-a: #818cf8; --day-b: #c4b5fd; }
+.dark .ky-daylight[data-day="night"] { --day-a: #6366f1; --day-b: #8b5cf6; }

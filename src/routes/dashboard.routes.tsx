@@ -1,7 +1,7 @@
 import { ACCOUNT_ROUTES, ROUTES } from "@/constants/routes";
 import { DashboardLayout } from "@/layouts";
 import DashboardHomePage from "@/pages/Dashboard/DashboardHomePage";
-import DashboardOverviewPage from "@/pages/Dashboard/DashboardOverviewPage";
+import DashboardHome from "@/pages/Dashboard/home/DashboardHome";
 import { SubscriptionPage } from "@/pages/subscription.page";
 import { type RouteObject } from "react-router-dom";
 
@@ -16,7 +16,7 @@ export const dashboardRoutes: RouteObject[] = [
       },
       {
         path: ACCOUNT_ROUTES.ACCOUNT,
-        element: <DashboardOverviewPage />,
+        element: <DashboardHome />,
       },
       {
         path: "subscription",

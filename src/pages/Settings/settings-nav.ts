@@ -1,5 +1,11 @@
 import {
   Bell,
+  BookOpenText,
+  Cable,
+  Code2,
+  Database,
+  Plug,
+  Webhook,
   Building2,
   CircleUserRound,
   Crown,
@@ -8,7 +14,6 @@ import {
   History,
   Palette,
   ReceiptText,
-  Server,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
@@ -21,11 +26,29 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { hasPermission, PERMISSIONS } from "@/rbac";
 
-// Settings left navigation (Figma "Settings · Desktop", 12:7522): Account, Workspace,
-// Billing, System. Tool pages that also live under /settings (WhatsApp, chatflows,
-// integrations, …) are reached from the main sidebar and keep their own full-width layout.
+// Settings left navigation (Figma "Settings · Desktop", 12:7522). The main sidebar keeps
+// day-to-day work (Dashboard, Inbox, CRM, Marketing); set-up lives here, as in the old
+// settings page: Account, Workspace, Channels, Bots & automation, Integrations,
+// Developer space, Data, Billing.
+// WhatsApp channel pages keep their own layout (they have their own menu), and the
+// chatflow builder stays full screen (`excludes`).
 
-export type TSettingsLink = { id: string; label: string; to: string; icon: LucideIcon; permission?: string | string[] };
+export type TSettingsLink = {
+  id: string;
+  label: string;
+  to: string;
+  icon: LucideIcon;
+  permission?: string | string[];
+  /** Opens in a new tab (live API docs). */
+  external?: boolean;
+  /** Paths under `to` that are not this settings page (full-screen tools). */
+  excludes?: string[];
+  /** Matches this prefix instead of `to` (a section with several pages). */
+  match?: string;
+};
+
+/** Live API reference. Set VITE_API_DOCS_URL for another environment. */
+export const API_DOCS_URL = (import.meta.env.VITE_API_DOCS_URL as string | undefined) || "https://api.kyraitsolutions.com/docs";
 export type TSettingsGroup = { id: string; label: string; icon: LucideIcon; links: TSettingsLink[] };
 
 const BASE = `${ROUTES.DASHBOARD}/settings`;
@@ -54,22 +77,37 @@ export const SETTINGS_GROUPS: TSettingsGroup[] = [
     ],
   },
   {
+    id: "integrations",
+    icon: Plug,
+    label: "Integrations",
+    links: [{ id: "apps", icon: Cable, label: "Apps & marketplace", to: `${BASE}/integrations`, permission: PERMISSIONS.INTEGRATIONS.VIEW }],
+  },
+  {
+    id: "developer",
+    icon: Code2,
+    label: "Developer space",
+    links: [
+      { id: "api-docs", icon: BookOpenText, label: "API reference", to: API_DOCS_URL, external: true, permission: PERMISSIONS.WEBHOOKS.VIEW },
+      { id: "webhooks", icon: Webhook, label: "Webhooks", to: `${BASE}/webhook`, permission: PERMISSIONS.WEBHOOKS.VIEW },
+    ],
+  },
+  {
+    id: "data",
+    icon: Database,
+    label: "Data",
+    links: [
+      { id: "activity", icon: History, label: "Activity logs", to: `${BASE}/activity-logs`, permission: PERMISSIONS.ACTIVITY_LOGS.VIEW },
+      { id: "storage", icon: HardDrive, label: "Storage", to: `${BASE}/storage`, permission: PERMISSIONS.STORAGE.VIEW },
+      { id: "recycle", icon: Trash2, label: "Recycle bin", to: `${BASE}/recyclebin`, permission: PERMISSIONS.RECYCLE_BIN.VIEW },
+    ],
+  },
+  {
     id: "billing",
     icon: Wallet,
     label: "Billing",
     links: [
       { id: "my-plan", icon: Crown, label: "My plan", to: `${BASE}/my-plan` },
       { id: "plans", icon: ReceiptText, label: "Subscription plans", to: `${BASE}/subscription` },
-    ],
-  },
-  {
-    id: "system",
-    icon: Server,
-    label: "System",
-    links: [
-      { id: "activity", icon: History, label: "Activity logs", to: `${BASE}/activity-logs`, permission: PERMISSIONS.ACTIVITY_LOGS.VIEW },
-      { id: "storage", icon: HardDrive, label: "Storage", to: `${BASE}/storage`, permission: PERMISSIONS.STORAGE.VIEW },
-      { id: "recycle", icon: Trash2, label: "Recycle bin", to: `${BASE}/recyclebin`, permission: PERMISSIONS.RECYCLE_BIN.VIEW },
     ],
   },
 ];
@@ -87,7 +125,11 @@ export const activeSettingsLink = (pathname: string) => {
   const path = norm(pathname);
   for (const group of SETTINGS_GROUPS) {
     for (const link of group.links) {
-      if (path === link.to || path.startsWith(`${link.to}/`)) return link;
+      if (link.external) continue;
+      const base = link.match ?? link.to;
+      if (!(path === base || path.startsWith(`${base}/`))) continue;
+      if (link.excludes?.some((part) => path.slice(base.length).split("/").includes(part))) continue;
+      return link;
     }
   }
   return undefined;

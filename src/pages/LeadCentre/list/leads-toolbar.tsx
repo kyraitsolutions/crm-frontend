@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownUp, CalendarDays, Check, ChevronDown, Columns3, ListFilter, Search, Square, SquareCheck, UserCheck, X } from "lucide-react";
+import { ArrowDownUp, Check, ChevronDown, Columns3, ListFilter, Search, Square, SquareCheck, UserCheck, X } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { KyraDateRangePicker } from "@/components/kyra";
 import { cn } from "@/lib/utils";
 import type { ConfigurationItem } from "@/pages/Settings/configuration/store/configuration.store";
 
@@ -10,7 +11,6 @@ import { LeadAvatar, SOURCE_BRANDS, SourceIcon, type TOwnerOption } from "./lead
 import {
   activeFilterCount,
   COLUMNS,
-  DATE_PRESETS,
   formatRange,
   SORTS,
   SOURCES,
@@ -133,70 +133,6 @@ function FiltersPanel({
   );
 }
 
-function DatePanel({ query, setQuery, onClose }: { query: TLeadListQuery; setQuery: (patch: Partial<TLeadListQuery>) => void; onClose: () => void }) {
-  const [from, setFrom] = useState(query.from);
-  const [to, setTo] = useState(query.to);
-  const invalid = !!from && !!to && from > to;
-  return (
-    <div className="space-y-3 p-3">
-      <p className="px-1 text-sm font-semibold text-gray-900">Created date</p>
-      <div className="grid grid-cols-2 gap-1">
-        {DATE_PRESETS.map((preset) => {
-          const range = preset.range();
-          const active = range.from === query.from && range.to === query.to;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => {
-                setQuery(range);
-                onClose();
-              }}
-              className={cn("rounded-lg px-2.5 py-1.5 text-left text-sm", active ? "bg-[var(--ky-brand-50)] font-medium text-[var(--ky-brand-800)]" : "text-gray-700 hover:bg-gray-50")}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => {
-            setQuery({ from: "", to: "" });
-            onClose();
-          }}
-          className={cn("rounded-lg px-2.5 py-1.5 text-left text-sm", !query.from && !query.to ? "bg-[var(--ky-brand-50)] font-medium text-[var(--ky-brand-800)]" : "text-gray-700 hover:bg-gray-50")}
-        >
-          Any date
-        </button>
-      </div>
-      <form
-        className="space-y-2 border-t border-gray-100 pt-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (invalid) return;
-          setQuery({ from, to });
-          onClose();
-        }}
-      >
-        <p className="px-1 text-xs font-medium text-gray-500">Custom range</p>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="space-y-1 text-xs text-gray-600">
-            From
-            <input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-900" />
-          </label>
-          <label className="space-y-1 text-xs text-gray-600">
-            To
-            <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-900" />
-          </label>
-        </div>
-        {invalid && <p className="text-xs text-red-600">The start date is after the end date.</p>}
-        <button type="submit" disabled={invalid || (!from && !to)} className="w-full rounded-lg bg-[var(--ky-brand-600)] py-2 text-sm font-semibold text-white hover:bg-[var(--ky-brand-700)] disabled:opacity-50">
-          Apply range
-        </button>
-      </form>
-    </div>
-  );
-}
 
 /** Search field: waits for a pause in typing; "/" focuses it. */
 function SearchField({ value, onSearch }: { value: string; onSearch: (text: string) => void }) {
@@ -321,7 +257,6 @@ export function LeadsToolbar({
   onHiddenChange: (next: TColumnId[]) => void;
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [dateOpen, setDateOpen] = useState(false);
   // Date and owner have their own buttons, so the Filters badge leaves them out.
   const filterCount = activeFilterCount(query) - (query.from || query.to ? 1 : 0) - (query.owner.length ? 1 : 0);
   const sortLabel = SORTS.find((sort) => sort.key === query.sort)?.label ?? "Newest first";
@@ -345,18 +280,14 @@ export function LeadsToolbar({
 
         <OwnerFilter query={query} setQuery={setQuery} owners={owners} />
 
-        <Popover open={dateOpen} onOpenChange={setDateOpen}>
-          <PopoverTrigger asChild>
-            <button type="button" className={cn(TOOL_BUTTON, (query.from || query.to) && TOOL_ACTIVE)} aria-label={`Created date: ${formatRange(query.from, query.to)}`}>
-              <CalendarDays className="size-4" />
-              <span className="whitespace-nowrap">{formatRange(query.from, query.to)}</span>
-              <ChevronDown className="size-4 text-gray-400" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 rounded-xl p-0">
-            {dateOpen && <DatePanel query={query} setQuery={setQuery} onClose={() => setDateOpen(false)} />}
-          </PopoverContent>
-        </Popover>
+        <KyraDateRangePicker
+          label="Created date"
+          value={{ from: query.from, to: query.to }}
+          onChange={(range) => setQuery(range)}
+          allowClear
+          align="end"
+          triggerClassName="shrink-0"
+        />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

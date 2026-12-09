@@ -1,16 +1,15 @@
 import {
   Bot,
-  Cable,
   Gauge,
+  Instagram,
+  Radio,
+  Sparkles,
   Inbox,
   Mail,
   MessageCircle,
-  Radio,
   Settings,
-  Sparkles,
   UserRound,
   Users,
-  Webhook,
   Workflow,
   FileText,
   Facebook,
@@ -25,7 +24,6 @@ import {
   ClipboardList,
   UserPlus,
   ChartColumn,
-  Instagram,
   type LucideIcon,
 } from "lucide-react";
 
@@ -34,7 +32,9 @@ import { ACCOUNT_PATHS } from "@/constants/routes/account.path";
 import { FACEBOOK_PATHS } from "@/constants/routes/facebook.path";
 import { hasPermission, PERMISSIONS } from "@/rbac";
 
-// The app's navigation, in Figma "N2 Shell" order (Home, CRM, Marketing, Automation, Grow).
+// The app's navigation, in Figma "N2 Shell" order (Home, CRM, Marketing, Automation,
+// Channels). Set-up only pages (integrations, webhooks, API docs, data) live in Settings,
+// as they did in the old settings page.
 // Only pages that exist are listed, each behind the permission its route checks.
 // Figma items without a page yet (Deals, Tasks, Pipelines, Calls, Insights, Reports)
 // are left out until those modules ship.
@@ -133,8 +133,8 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
       ],
     },
     {
-      id: "grow",
-      label: "Grow",
+      id: "channels",
+      label: "Channels",
       items: [
         {
           id: "channels",
@@ -150,8 +150,6 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
             { id: "ch-telegram", icon: Send, label: "Telegram", to: `${SETTINGS}/telegram`, permission: PERMISSIONS.TELEGRAM.VIEW },
           ],
         },
-        { id: "integrations", label: "Integrations", to: `${SETTINGS}/integrations`, icon: Cable, permission: PERMISSIONS.INTEGRATIONS.VIEW },
-        { id: "webhooks", label: "Webhooks", to: `${SETTINGS}/webhook`, icon: Webhook, permission: PERMISSIONS.WEBHOOKS.VIEW },
       ],
     },
   ];

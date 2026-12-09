@@ -121,7 +121,7 @@ function WorkspaceSwitcher({ collapsed, onNavigate }: { collapsed: boolean; onNa
   };
 
   const chip = (
-    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--ky-brand-50)] text-[11px] font-bold text-[var(--ky-brand-700)]">
+    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--ky-brand-solid)] text-[11px] font-bold text-[var(--ky-brand-on-solid)]">
       {initialsOf(current?.accountName)}
     </span>
   );
@@ -173,7 +173,7 @@ function WorkspaceSwitcher({ collapsed, onNavigate }: { collapsed: boolean; onNa
                 onClick={() => choose(String(account.id), account.accountName)}
                 className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-gray-100", selected && "bg-gray-50")}
               >
-                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--ky-brand-50)] text-[11px] font-bold text-[var(--ky-brand-700)]">
+                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[var(--ky-brand-solid)] text-[11px] font-bold text-[var(--ky-brand-on-solid)]">
                   {initialsOf(account.accountName)}
                 </span>
                 <span className="min-w-0 flex-1">

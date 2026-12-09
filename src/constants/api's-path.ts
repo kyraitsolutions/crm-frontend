@@ -22,6 +22,7 @@ export const API_ENDPOINT_PATH = {
   DASHBOARD: {
     // GET_DASHBOARD_OVERVIEW: "/dashboard/overview",
     getDashboardOverviewPath: (id: string) => `/account/${id}/overview`,
+    getDashboardHomePath: (id: string) => `/account/${id}/dashboard`,
   },
 
   GEO: {

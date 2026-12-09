@@ -1,7 +1,7 @@
 import { formatDateTime } from "@/utils/date-utils";
 import { CONTACT_PATHS } from "@/constants/routes/contact.path";
 import { ChevronDown, Funnel, Pencil, Plus, Search, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ActiveImportBanner } from "./Contact/import/components/ActiveImportBanner";
 import { useEffect, useMemo, useState } from "react";
 import { useContactStore } from "./Contact/store/contact.store";
@@ -60,6 +60,17 @@ const Contacts = () => {
   const accountKey = String(accountId || "");
   const [openFilter, setOpenFilter] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [params, setParams] = useSearchParams();
+
+  // Opened from the top search (?search=…): filter to that contact, then tidy the URL.
+  useEffect(() => {
+    const search = params.get("search");
+    if (search === null) return;
+    setContactQuery({ search });
+    setCurrentPage(1);
+    params.delete("search");
+    setParams(params, { replace: true });
+  }, [params, setParams, setContactQuery, setCurrentPage]);
 
   const debouncedSearchQuery = useDebounce(contactQuery.search, 1000);
   const pageSize = contactQuery.limit || 14;

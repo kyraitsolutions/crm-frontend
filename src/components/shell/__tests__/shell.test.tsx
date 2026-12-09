@@ -10,7 +10,7 @@ import { useAuthStore } from "@/stores";
 
 import { buildNav, findActive } from "../nav-config";
 import { highestUsage, KyraSidebar, trialElapsed } from "../kyra-sidebar";
-import { greetingFor, titleFromPath } from "../kyra-topbar";
+import { greetingFor, hourIn, titleFromPath } from "../kyra-topbar";
 
 const ACC = "/dashboard/account/a1";
 const ALL = Object.values(PERMISSIONS).flatMap((group) => Object.values(group as Record<string, string>));
@@ -24,10 +24,10 @@ describe("buildNav", () => {
   });
 
   it("drops sub-pages the user may not open and points the group at the first one left", () => {
-    const nav = buildNav("a1", [PERMISSIONS.INSTAGRAM.VIEW]);
-    const channels = nav.flatMap((section) => section.items).find((item) => item.id === "channels");
-    expect(channels?.children?.map((child) => child.label)).toEqual(["Instagram"]);
-    expect(channels?.to).toBe("/dashboard/settings/instagram");
+    const nav = buildNav("a1", [PERMISSIONS.WHATSAPP_MARKETING.VIEW]);
+    const wa = nav.flatMap((section) => section.items).find((item) => item.id === "whatsapp-marketing");
+    expect(wa?.children?.map((child) => child.id)).toEqual(["wa-overview", "wa-campaigns", "wa-templates"]);
+    expect(wa?.to).toBe(`${ACC}/broadcast/whatsapp`);
   });
 
   it("links into the selected workspace", () => {
@@ -63,14 +63,25 @@ describe("findActive", () => {
     expect(hit?.item.id).toBe("channels");
     expect(hit?.child?.id).toBe("ch-whatsapp");
     expect(findActive(nav, "/dashboard/settings/whatsapp/template-messages")?.child?.id).toBe("ch-whatsapp");
-    expect(findActive(nav, "/dashboard/settings/whatsapp")?.child?.id).toBe("ch-whatsapp");
+    expect(findActive(nav, "/dashboard/settings/chatflows")?.item.id).toBe("chatflows");
     // A more specific link still wins.
-    expect(findActive(nav, "/dashboard/settings/whatsapp/canned-messages/create")?.child?.id).toBe("wa-canned");
+    const canned = findActive(nav, "/dashboard/settings/whatsapp/canned-messages/create");
+    expect(canned?.item.id).toBe("whatsapp-marketing");
+    expect(canned?.child?.id).toBe("wa-canned");
+  });
+
+  it("shows channels and bots in the sidebar, but not set-up-only pages", () => {
+    const ids = nav.flatMap((section) => section.items.map((item) => item.id));
+    expect(ids).toEqual(expect.arrayContaining(["channels", "chatbots", "chatflows", "ai-agent"]));
+    expect(ids).not.toContain("integrations");
+    expect(ids).not.toContain("webhooks");
   });
 
   it("falls back to Settings for settings pages the menu does not list", () => {
     expect(findActive(nav, "/dashboard/settings/activity-logs")?.item.id).toBe("settings");
-    expect(findActive(nav, "/dashboard/settings/chatflows")?.item.id).toBe("chatflows");
+    // Integrations, webhooks and developer pages are Settings-only.
+    expect(findActive(nav, "/dashboard/settings/integrations")?.item.id).toBe("settings");
+    expect(findActive(nav, "/dashboard/settings/webhook")?.item.id).toBe("settings");
   });
 });
 
@@ -102,7 +113,17 @@ describe("greetingFor", () => {
     expect(greetingFor(12).text).toBe("Good afternoon");
     expect(greetingFor(17).text).toBe("Good evening");
     expect(greetingFor(23).text).toBe("Good evening");
-    expect(greetingFor(2).icon).toBe(greetingFor(22).icon);
+    expect(greetingFor(2).phase).toBe(greetingFor(22).phase);
+    expect(greetingFor(13).phase).toBe("afternoon");
+  });
+
+  it("reads the hour in the user's own time zone", () => {
+    const at = new Date("2026-12-09T13:30:00Z");
+    expect(hourIn("Europe/London", at)).toBe(13);
+    expect(hourIn("Asia/Kolkata", at)).toBe(19);
+    expect(greetingFor(hourIn("Europe/London", at)).text).toBe("Good afternoon");
+    expect(greetingFor(hourIn("Asia/Kolkata", at)).text).toBe("Good evening");
+    expect(hourIn("Not/AZone", at)).toBe(at.getHours());
   });
 });
 

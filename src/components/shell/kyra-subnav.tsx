@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { forwardRef, useCallback, useEffect, useState, type ComponentPropsWithoutRef } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
+import { ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -11,8 +11,29 @@ import { cn } from "@/lib/utils";
 // remembered on the device under `storageKey`. Below 1024px: a scrolling row of tabs.
 // Colours use the --ky-* tokens, so it works in light and dark.
 
-export type SubnavLink = { id: string; label: string; icon: LucideIcon; to: string; count?: number };
+/** `external`: opens in a new tab (e.g. the live API docs). */
+export type SubnavLink = { id: string; label: string; icon: LucideIcon; to: string; count?: number; external?: boolean };
 export type SubnavGroup = { id: string; label: string; icon: LucideIcon; links: SubnavLink[] };
+
+/** Router link, or a new-tab link for external pages. Forwards its ref (tooltips need it). */
+const SubnavAnchor = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { to: string; external?: boolean }>(function SubnavAnchor(
+  { to, external, children, ...rest },
+  ref,
+) {
+  if (external) {
+    return (
+      <a ref={ref} href={to} target="_blank" rel="noreferrer" {...rest}>
+        {children}
+        <ExternalLink className="ml-auto size-3.5 shrink-0 opacity-60" aria-label="(opens in a new tab)" />
+      </a>
+    );
+  }
+  return (
+    <Link ref={ref} to={to} {...rest}>
+      {children}
+    </Link>
+  );
+});
 
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
@@ -80,8 +101,9 @@ function GroupBlock({ group, activeId, open, onToggle }: { group: SubnavGroup; a
             const active = link.id === activeId;
             return (
               <li key={link.id}>
-                <Link
+                <SubnavAnchor
                   to={link.to}
+                  external={link.external}
                   aria-current={active ? "page" : undefined}
                   className={cn(ROW, "gap-2.5 py-[7px] pl-2 text-gray-700 hover:text-gray-900", active && ACTIVE)}
                 >
@@ -95,7 +117,7 @@ function GroupBlock({ group, activeId, open, onToggle }: { group: SubnavGroup; a
                   <LinkIcon className={cn("size-4 shrink-0 text-gray-500 group-hover/row:text-gray-700", active && "text-[var(--ky-primary-text)]")} />
                   <span className="truncate">{link.label}</span>
                   <Count value={link.count} active={active} />
-                </Link>
+                </SubnavAnchor>
               </li>
             );
           })}
@@ -168,8 +190,9 @@ export function KyraSubnavPanel({
                     <li key={link.id}>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Link
+                          <SubnavAnchor
                             to={link.to}
+                            external={link.external}
                             aria-label={link.count ? `${link.label}, ${link.count} unread` : link.label}
                             aria-current={active ? "page" : undefined}
                             className={cn(ROW, "justify-center px-0 py-2.5 text-gray-600", active && ACTIVE)}
@@ -178,7 +201,7 @@ export function KyraSubnavPanel({
                             {Boolean(link.count) && (
                               <span aria-hidden className="absolute right-2 top-1.5 size-2 rounded-full bg-[var(--ky-brand-500)] ring-2 ring-white" />
                             )}
-                          </Link>
+                          </SubnavAnchor>
                         </TooltipTrigger>
                         <TooltipContent side="right">
                           {link.label}
@@ -214,9 +237,10 @@ export function KyraSubnavTabs({ label, groups, activeId, className }: { label: 
         const LinkIcon = link.icon;
         const active = link.id === activeId;
         return (
-          <Link
+          <SubnavAnchor
             key={link.id}
             to={link.to}
+            external={link.external}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-2 text-[13px] leading-5 text-gray-700 outline-none hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-[var(--ky-brand-400)]",
@@ -226,7 +250,7 @@ export function KyraSubnavTabs({ label, groups, activeId, className }: { label: 
             <LinkIcon className="size-4 shrink-0 opacity-80" />
             {link.label}
             <Count value={link.count} active={active} />
-          </Link>
+          </SubnavAnchor>
         );
       })}
     </nav>
