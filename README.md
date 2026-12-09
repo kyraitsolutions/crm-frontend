@@ -353,6 +353,15 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Old `leadform.page.tsx`, `leadform-new.page.tsx`, `routes/call.routes.tsx` (unused) and their test removed
 - Tests: `pages/LeadForms/__tests__/lead-forms.test.tsx` (8: list, live switch, delete, builder create, email/phone guard, public errors → success, closed form), `e2e/lead-forms.spec.ts` (7: list, builder, public form at desktop / tablet / phone, light + dark, embed; screenshots `test-results/lead-forms-*.png`)
 
+### On `fix/integrations`: Settings › Integrations (Figma N9 "Integrations")
+
+- [x] **Real status, no fake directory.** The old page was a hard-coded list (Zoho, Bigin, SMS gateways, Salesforce…) with nothing behind it. Now `pages/Integration/integrations.model.ts` lists only what this CRM uses:
+  - In use (status from the API): **WhatsApp Business**, **Facebook Pages & Lead Ads**, **Instagram** (through the Facebook Page), **Website chat & chatbots**, **Lead forms**, **Webhooks & API**, **Email (Amazon SES)**
+  - Coming soon: **Send from your own domain** (SES domain verification, DNS records, sending records), **Exotel calling** (click to call, recordings, balance and recharge), **Google Ads lead forms**, **Google Sheets**
+- [x] Cards: logo, status (Connected / Needs attention / Built in / Not connected / Coming soon), what it is connected to (number, Pages, @accounts, live bots / forms, tokens), last 30 days (chats, leads), **Connect** (opens the existing setup page), **Manage**, **Disconnect** (asks first; Facebook and Instagram share one connection and the dialog says so). Search, status chips (All / In use / Not connected / Coming soon) and category chips. Connect / Disconnect need `integrations.edit` (or the channel's own edit permission)
+- [x] **Manage page** `/dashboard/settings/integrations/:key`: status, the records Kyra holds for the connection (WhatsApp: number, display name, quality rating, messaging limit, business, WABA; Facebook: Pages and whether each receives leads; Instagram accounts; bots, forms, tokens and last use), last 30 days, what it does, provider docs, Open setup / Disconnect. Warnings for a low WhatsApp quality rating or Pages that don't receive leads. Planned integrations explain what they will do
+- Tests: `pages/Integration/__tests__/integrations.test.tsx` (8), `e2e/integrations.spec.ts` (3: desktop / tablet / phone, light + dark; screenshots `test-results/integrations-*.png`)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

@@ -7,6 +7,7 @@ import ChatFlows from "@/pages/ChatFlows/ChatFlows";
 import Recyclebin from "@/pages/DataAdministration/recyclebin.page";
 import Storage from "@/pages/DataAdministration/storage.page";
 import Integrations from "@/pages/Integration/Integrations";
+import IntegrationDetail from "@/pages/Integration/IntegrationDetail";
 import NotificationSettingPage from "@/pages/Notification/NotificationSettingPage";
 import CompanyDetails from "@/pages/Profile/CompanyDetails";
 import SettingsHome from "@/pages/Settings/SettingsHome";
@@ -96,6 +97,14 @@ export const settingRoutes: RouteObject[] = [
             element: (
               <Guard permission={PERMISSIONS.INTEGRATIONS.VIEW}>
                 <Integrations />
+              </Guard>
+            ),
+          },
+          {
+            path: "integrations/:integrationKey",
+            element: (
+              <Guard permission={PERMISSIONS.INTEGRATIONS.VIEW}>
+                <IntegrationDetail />
               </Guard>
             ),
           },
