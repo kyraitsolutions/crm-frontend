@@ -1,34 +1,11 @@
-import {
-  ArrowLeft,
-  BarChart3,
-  CircleAlert,
-  CirclePause,
-  CirclePlay,
-  CircleSlash,
-  Download,
-  Eye,
-  Link2,
-  MailCheck,
-  MailOpen,
-  MailX,
-  Monitor,
-  MousePointerClick,
-  Pencil,
-  Search,
-  Send,
-  ShieldAlert,
-  Smartphone,
-  Tablet,
-  UserMinus,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, AtSign, BarChart3, CircleAlert, CircleDot, CirclePause, CirclePlay, CircleSlash, Download, Eye, Info, Link2, MailCheck, MailOpen, MailX, Monitor, MonitorSmartphone, MousePointerClick, Pencil, Search, Send, Server, ShieldAlert, Smartphone, Tablet, Tag, User, UserMinus, Users } from "lucide-react";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { EmailPreviewFrame } from "@/components/email/editor/rich-email-editor";
-import { KyraButton } from "@/components/kyra";
+import { KyraButton, KyraTh } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { FEATURE } from "@/constants/subscription.constant";
@@ -408,10 +385,10 @@ function Bounces({ report, onShow }: { report: TCampaignReport; onShow: (filter:
             <table className="w-full min-w-[480px] text-sm">
               <thead>
                 <tr className={cn("border-b border-[var(--ky-border)] text-left text-xs", MUTED)}>
-                  <th className="py-2 pr-3 font-medium">Reason</th>
-                  <th className="px-3 py-2 font-medium">Type</th>
-                  <th className="px-3 py-2 font-medium">Server code</th>
-                  <th className="py-2 pl-3 text-right font-medium">Addresses</th>
+                  <KyraTh icon={Info} className="py-2 pr-3 font-medium">Reason</KyraTh>
+                  <KyraTh icon={Tag} className="px-3 py-2 font-medium">Type</KyraTh>
+                  <KyraTh icon={Server} className="px-3 py-2 font-medium">Server code</KyraTh>
+                  <KyraTh icon={AtSign} className="py-2 pl-3 text-right font-medium">Addresses</KyraTh>
                 </tr>
               </thead>
               <tbody>
@@ -553,11 +530,11 @@ function Recipients({ accountId, campaignId, onExport }: { accountId: string; ca
           <table className="w-full text-sm">
             <thead>
               <tr className={cn("border-b border-[var(--ky-border)] text-left text-xs", MUTED)}>
-                <th className="px-4 py-3 font-medium sm:px-5">Recipient</th>
-                <th className="px-3 py-3 font-medium">Status</th>
-                <th className="hidden px-3 py-3 font-medium md:table-cell">Opened</th>
-                <th className="hidden px-3 py-3 font-medium lg:table-cell">Clicks</th>
-                <th className="hidden px-3 py-3 font-medium lg:table-cell">Device</th>
+                <KyraTh icon={User} className="px-4 py-3 font-medium sm:px-5">Recipient</KyraTh>
+                <KyraTh icon={CircleDot} className="px-3 py-3 font-medium">Status</KyraTh>
+                <KyraTh icon={MailOpen} className="hidden px-3 py-3 font-medium md:table-cell">Opened</KyraTh>
+                <KyraTh icon={MousePointerClick} className="hidden px-3 py-3 font-medium lg:table-cell">Clicks</KyraTh>
+                <KyraTh icon={MonitorSmartphone} className="hidden px-3 py-3 font-medium lg:table-cell">Device</KyraTh>
               </tr>
             </thead>
             <tbody>

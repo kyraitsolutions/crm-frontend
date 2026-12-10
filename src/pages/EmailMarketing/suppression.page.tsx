@@ -1,8 +1,8 @@
-import { Ban, CircleAlert, MailX, Plus, Search, ShieldAlert, ShieldOff, Trash2, UserMinus } from "lucide-react";
+import { Ban, CalendarPlus, CircleAlert, Info, Mail, MailX, Plus, Search, ShieldAlert, ShieldOff, Trash2, UserMinus } from "lucide-react";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useId, useState } from "react";
 
-import { KyraButton, KyraSelectField } from "@/components/kyra";
+import { KyraButton, KyraSelectField, KyraTh } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FEATURE } from "@/constants/subscription.constant";
@@ -128,9 +128,9 @@ export default function SuppressionPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className={cn("border-b border-[var(--ky-border)] text-left text-xs", MUTED)}>
-                  <th className="px-4 py-3 font-medium sm:px-5">Email</th>
-                  <th className="px-3 py-3 font-medium">Reason</th>
-                  <th className="hidden px-3 py-3 font-medium md:table-cell">Added</th>
+                  <KyraTh icon={Mail} className="px-4 py-3 font-medium sm:px-5">Email</KyraTh>
+                  <KyraTh icon={Info} className="px-3 py-3 font-medium">Reason</KyraTh>
+                  <KyraTh icon={CalendarPlus} className="hidden px-3 py-3 font-medium md:table-cell">Added</KyraTh>
                   <th className="w-12 px-3 py-3">
                     <span className="sr-only">Actions</span>
                   </th>

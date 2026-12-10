@@ -16,7 +16,22 @@ export type TAiAction = "write" | "rewrite" | "shorten" | "elaborate" | "formal"
 export type TEmailTemplate = { id: string; name: string; subject?: string; html?: string; category?: string };
 
 /** Compose window API: send, attachments (presigned upload), AI, templates, cancel scheduled. */
+/** connected: mail goes out as you. Otherwise from the shared address, replies to you. */
+export type TSenderStatus = "connected" | "pending" | "not_connected" | "personal" | "unknown";
+export type TSenderInfo = {
+  status: TSenderStatus;
+  fromName: string;
+  fromEmail: string;
+  replyTo: string | null;
+  sharedEmail: string;
+  ownEmail: string | null;
+  domain: string | null;
+};
+
 export class EmailComposeApi extends ApiService {
+  sender(accountId: string) {
+    return this.get<TSenderInfo>(`/email/${accountId}/sender`);
+  }
   send(accountId: string, payload: TSendPayload) {
     return this.post<{ id: string; status: string; scheduledAt: string | null }>(`/email/${accountId}/send-email`, payload);
   }

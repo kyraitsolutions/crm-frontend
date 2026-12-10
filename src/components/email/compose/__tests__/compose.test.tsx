@@ -13,7 +13,7 @@ vi.mock("react-quill-new", () => ({
   ),
 }));
 
-const api = vi.hoisted(() => ({ send: vi.fn(), uploadUrl: vi.fn(), cancel: vi.fn(), templates: vi.fn(), ai: vi.fn() }));
+const api = vi.hoisted(() => ({ send: vi.fn(), uploadUrl: vi.fn(), cancel: vi.fn(), templates: vi.fn(), ai: vi.fn(), sender: vi.fn() }));
 vi.mock("../compose.api", async (orig) => ({ ...(await orig<typeof import("../compose.api")>()), composeApi: api }));
 
 const plus = vi.hoisted(() => ({ signatures: vi.fn() }));
@@ -80,6 +80,7 @@ describe("EmailComposeWindow", () => {
     useEmailCompose.setState({ open: false, mode: "normal", context: {}, draft: emptyDraft(), session: 0 });
     plus.signatures.mockReset().mockResolvedValue({ data: { docs: [] } });
     api.templates.mockReset().mockResolvedValue({ data: { docs: [] } });
+    api.sender.mockReset().mockReturnValue(new Promise(() => undefined));
   });
   afterEach(() => vi.useRealTimers());
 
@@ -90,7 +91,7 @@ describe("EmailComposeWindow", () => {
     openFor();
     expect(screen.getByRole("dialog", { name: "Email to Ben" })).toBeInTheDocument();
     expect(screen.getByText("ben@acme.com")).toBeInTheDocument();
-    expect(screen.getByText("Asha Rao · Northstar")).toBeInTheDocument();
+    expect(screen.getByText("Asha Rao via Northstar")).toBeInTheDocument();
     expect(screen.getByText(/replies go to asha@kyra.test/)).toBeInTheDocument();
   });
 
@@ -204,5 +205,27 @@ describe("EmailComposeWindow", () => {
     openFor();
     await userEvent.click(screen.getByRole("button", { name: "Insert template" }));
     expect(await screen.findByRole("link", { name: /Create a template/ })).toHaveAttribute("href", expect.stringMatching(/acc1.*\/email-marketing\/templates\?new=1$/));
+  });
+
+  it("says when mail goes from the shared address and links to connecting your own", async () => {
+    api.sender.mockResolvedValue({
+      data: { doc: { status: "not_connected", fromName: "Asha Rao via Northstar", fromEmail: "support@kyra.test", replyTo: "asha@northstar.in", sharedEmail: "support@kyra.test", ownEmail: "asha@northstar.in", domain: "northstar.in" } },
+    });
+    renderCompose();
+    openFor();
+    const link = await screen.findByRole("link", { name: "Send from your own email" });
+    expect(link).toHaveAttribute("href", expect.stringMatching(/deliverability\?domain=northstar\.in$/));
+    expect(screen.getByRole("note")).toHaveTextContent("People see “Asha Rao via Northstar” <support@kyra.test>.");
+  });
+
+  it("shows your own address with a check once it's connected", async () => {
+    api.sender.mockResolvedValue({
+      data: { doc: { status: "connected", fromName: "Asha Rao", fromEmail: "asha@northstar.in", replyTo: "asha@northstar.in", sharedEmail: "support@kyra.test", ownEmail: "asha@northstar.in", domain: "northstar.in" } },
+    });
+    renderCompose();
+    openFor();
+    expect(await screen.findByLabelText("Your own address is connected")).toBeInTheDocument();
+    expect(screen.getByText("<asha@northstar.in>", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Send from your own email" })).not.toBeInTheDocument();
   });
 });

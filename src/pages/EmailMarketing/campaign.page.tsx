@@ -1,23 +1,9 @@
-import {
-  BarChart3,
-  CirclePause,
-  CirclePlay,
-  CircleSlash,
-  Copy,
-  Ellipsis,
-  Loader2,
-  Megaphone,
-  Pencil,
-  Plus,
-  Search,
-  Send,
-  Trash2,
-} from "lucide-react";
+import { BarChart3, CalendarDays, CircleDot, CirclePause, CirclePlay, CircleSlash, Copy, Ellipsis, Loader2, MailOpen, MailX, Megaphone, MousePointerClick, Pencil, Plus, Search, Send, Trash2, UsersRound } from "lucide-react";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { KyraButton } from "@/components/kyra";
+import { KyraButton, KyraTh } from "@/components/kyra";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
@@ -239,13 +225,13 @@ export default function CampaignsPage() {
               <table className="hidden w-full text-sm md:table">
                 <thead>
                   <tr className={cn("border-b border-[var(--ky-border)] text-left text-xs", MUTED)}>
-                    <th className="px-5 py-3 font-medium">Campaign</th>
-                    <th className="px-3 py-3 font-medium">Status</th>
-                    <th className="px-3 py-3 text-right font-medium">Recipients</th>
-                    <th className="px-3 py-3 text-right font-medium">Opened</th>
-                    <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">Clicked</th>
-                    <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">Bounced</th>
-                    <th className="px-3 py-3 font-medium">Date</th>
+                    <KyraTh icon={Megaphone} className="px-5 py-3 font-medium">Campaign</KyraTh>
+                    <KyraTh icon={CircleDot} className="px-3 py-3 font-medium">Status</KyraTh>
+                    <KyraTh icon={UsersRound} className="px-3 py-3 text-right font-medium">Recipients</KyraTh>
+                    <KyraTh icon={MailOpen} className="px-3 py-3 text-right font-medium">Opened</KyraTh>
+                    <KyraTh icon={MousePointerClick} className="hidden px-3 py-3 text-right font-medium lg:table-cell">Clicked</KyraTh>
+                    <KyraTh icon={MailX} className="hidden px-3 py-3 text-right font-medium lg:table-cell">Bounced</KyraTh>
+                    <KyraTh icon={CalendarDays} className="px-3 py-3 font-medium">Date</KyraTh>
                     <th className="w-12 px-3 py-3">
                       <span className="sr-only">Actions</span>
                     </th>

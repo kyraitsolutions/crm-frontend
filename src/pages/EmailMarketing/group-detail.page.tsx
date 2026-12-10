@@ -1,22 +1,9 @@
-import {
-  ArrowLeft,
-  ChevronDown,
-  CircleAlert,
-  Download,
-  Ellipsis,
-  Pencil,
-  Search,
-  Send,
-  ShieldCheck,
-  Trash2,
-  UserPlus,
-  UsersRound,
-} from "lucide-react";
+import { ArrowLeft, CalendarPlus, ChevronDown, CircleAlert, Download, Ellipsis, Pencil, Search, Send, ShieldCheck, Trash2, User, UserPlus, UsersRound, Waypoints } from "lucide-react";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { KyraButton } from "@/components/kyra";
+import { KyraButton, KyraTh } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -456,10 +443,10 @@ function Members({ accountId, groupId, status, onStatus, onChanged, empty }: { a
                   <th className="w-10 px-4 py-3">
                     <input type="checkbox" aria-label="Select everyone on this page" checked={allOnPage} onChange={togglePage} className="size-4 accent-[var(--ky-brand-solid)]" />
                   </th>
-                  <th className="px-3 py-3 font-medium">Person</th>
-                  <th className="px-3 py-3 font-medium">Address check</th>
-                  <th className="hidden px-3 py-3 font-medium md:table-cell">Source</th>
-                  <th className="hidden px-3 py-3 font-medium lg:table-cell">Added</th>
+                  <KyraTh icon={User} className="px-3 py-3 font-medium">Person</KyraTh>
+                  <KyraTh icon={ShieldCheck} className="px-3 py-3 font-medium">Address check</KyraTh>
+                  <KyraTh icon={Waypoints} className="hidden px-3 py-3 font-medium md:table-cell">Source</KyraTh>
+                  <KyraTh icon={CalendarPlus} className="hidden px-3 py-3 font-medium lg:table-cell">Added</KyraTh>
                 </tr>
               </thead>
               <tbody>
@@ -480,8 +467,13 @@ function Members({ accountId, groupId, status, onStatus, onChanged, empty }: { a
                       />
                     </td>
                     <td className="max-w-[18rem] px-3 py-3">
-                      <p className="truncate font-medium text-[var(--ky-text)]">{m.name || m.email}</p>
-                      {m.name && <p className={cn("truncate text-xs", MUTED)}>{m.email}</p>}
+                      <p className="truncate font-medium text-[var(--ky-text)]">{m.name || m.displayEmail || m.email}</p>
+                      {m.name && <p className={cn("truncate text-xs", MUTED)}>{m.displayEmail || m.email}</p>}
+                      {m.originalEmail && m.originalEmail.toLowerCase() !== (m.displayEmail || m.email) && (
+                        <p className={cn("truncate text-xs", MUTED)} title="Cleaned up from the sheet">
+                          Imported as {m.originalEmail}
+                        </p>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-2">

@@ -466,7 +466,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - Drafts autosave on this device per workspace + lead, and come back with "Start over"
   - Says what's missing before sending (recipient, subject, message, uploads still running)
 - [x] **Security:** stored email HTML was rendered as-is (stored XSS). Lead emails, template previews and campaign previews now go through `utils/sanitize-html.ts` (same rules as the server)
-- Tests: `components/email/compose/__tests__/compose.test.tsx` (15: parsing, checks, undo, failed send, minimise, draft restore, sanitizer, signature on send, "Add a signature" link, template empty state links to a new template). Screenshots: `e2e/email-compose.spec.ts` (`test-results/email-compose-*.png`: phone / tablet / desktop, light + dark, with AI, templates, full screen and minimised)
+- Tests: `components/email/compose/__tests__/compose.test.tsx` (17: parsing, checks, undo, failed send, minimise, draft restore, sanitizer, signature on send, "Add a signature" link, template empty state links to a new template). Screenshots: `e2e/email-compose.spec.ts` (`test-results/email-compose-*.png`: phone / tablet / desktop, light + dark, with AI, templates, full screen and minimised)
 
 ### On `fix/email` (part 2): the N8 Email marketing screens, groups, signatures, Contacts
 
@@ -507,6 +507,9 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - **Email these contacts / Add to email group**: name a new group or pick one, then "Write the email" opens a campaign for that group
   - **Contact details** (`/contacts/:id`, Figma N5 layout): header with emails / opened / clicked, quick actions (WhatsApp, Call, Email, Add to group, Edit), info, a timeline and emails tab, email address health (bounces, suppressed), and groups with each address's check result
   - `ContactPopup` and `WhatsAppBroadcastDialog` restyled with the Kyra controls (light + dark). Unused `BroadcastChannelDialog`, `EmailBroadcastDialog` and the old email-marketing store are removed
+- [x] **Table headers have icons** (`components/kyra/kyra-th.tsx`, `KyraTh`): Contacts, Campaigns, Email overview, campaign report, group members, Suppression
+- [x] **Compose From line** (`FromRow`): shows your own address with a check once it's connected. Otherwise it says what people see (`"Asha Rao via Northstar" <shared address>`) and links to **Send from your own email** (Deliverability with your domain filled in). There are separate messages for "waiting for DNS" and Gmail-type addresses
+- [x] Group members show accented domains readably (`ana@compañía.es`) and "Imported as …" when the sheet's spelling was cleaned
 - Tests: `components/email/editor/__tests__/editor-helpers.test.ts` (pictures, Drive links, links, designed HTML, class inlining) + the compose tests above
 
 ### Work plan (one area per day; UI and its API fixed together)

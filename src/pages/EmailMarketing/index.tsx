@@ -1,27 +1,9 @@
-import {
-  ArrowRight,
-  ChartNoAxesColumn,
-  ChartSpline,
-  CircleCheck,
-  Filter,
-  Gauge,
-  LayoutDashboard,
-  MailOpen,
-  MailWarning,
-  MailX,
-  MousePointerClick,
-  Plus,
-  Send,
-  ShieldAlert,
-  Trophy,
-  UserMinus,
-  UsersRound,
-} from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, ChartSpline, CircleCheck, CircleDot, Filter, Gauge, LayoutDashboard, MailOpen, MailWarning, MailX, Megaphone, MousePointerClick, Plus, Send, ShieldAlert, Trophy, UserMinus, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { KyraButton } from "@/components/kyra";
+import { KyraButton, KyraTh } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { FEATURE } from "@/constants/subscription.constant";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -186,11 +168,11 @@ export default function EmailOverviewPage() {
                 <table className="w-full min-w-[560px] text-sm">
                   <thead>
                     <tr className={cn("border-b border-[var(--ky-border)] text-left text-xs font-medium", MUTED)}>
-                      <th className="px-4 py-2.5 font-medium sm:px-5">Campaign</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Audience</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Opens</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Clicks</th>
-                      <th className="px-4 py-2.5 font-medium sm:px-5">Status</th>
+                      <KyraTh icon={Megaphone} className="px-4 py-2.5 font-medium sm:px-5">Campaign</KyraTh>
+                      <KyraTh icon={UsersRound} className="px-3 py-2.5 text-right font-medium">Audience</KyraTh>
+                      <KyraTh icon={MailOpen} className="px-3 py-2.5 text-right font-medium">Opens</KyraTh>
+                      <KyraTh icon={MousePointerClick} className="px-3 py-2.5 text-right font-medium">Clicks</KyraTh>
+                      <KyraTh icon={CircleDot} className="px-4 py-2.5 font-medium sm:px-5">Status</KyraTh>
                     </tr>
                   </thead>
                   <tbody>

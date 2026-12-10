@@ -1,8 +1,8 @@
-import { ChevronDown, Download, History, Mail, MessageCircle, Pencil, Plus, Search, Upload, UserRound, UsersRound, X } from "lucide-react";
+import { CalendarPlus, ChevronDown, CircleDot, Download, History, Mail, MessageCircle, Pencil, Phone, Plus, Search, Upload, User, UserRound, UsersRound, Waypoints, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { KyraButton, KyraCombobox } from "@/components/kyra";
+import { KyraButton, KyraCombobox, KyraTh } from "@/components/kyra";
 import { Pagination } from "@/components/pagination";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { contactStatusOptions, sourceOptions } from "@/constants/dropdown.constant";
@@ -222,12 +222,12 @@ const Contacts = () => {
                       className="size-4 accent-[var(--ky-brand-solid)]"
                     />
                   </th>
-                  <th className="px-3 py-3 font-medium">Name</th>
-                  <th className="px-3 py-3 font-medium">Phone</th>
-                  <th className="px-3 py-3 font-medium">Email</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="hidden px-3 py-3 font-medium lg:table-cell">Source</th>
-                  <th className="hidden px-3 py-3 font-medium xl:table-cell">Added</th>
+                  <KyraTh icon={User} className="px-3 py-3 font-medium">Name</KyraTh>
+                  <KyraTh icon={Phone} className="px-3 py-3 font-medium">Phone</KyraTh>
+                  <KyraTh icon={Mail} className="px-3 py-3 font-medium">Email</KyraTh>
+                  <KyraTh icon={CircleDot} className="px-3 py-3 font-medium">Status</KyraTh>
+                  <KyraTh icon={Waypoints} className="hidden px-3 py-3 font-medium lg:table-cell">Source</KyraTh>
+                  <KyraTh icon={CalendarPlus} className="hidden px-3 py-3 font-medium xl:table-cell">Added</KyraTh>
                   <th className="w-12 px-3 py-3">
                     <span className="sr-only">Edit</span>
                   </th>

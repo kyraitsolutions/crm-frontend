@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   CircleAlert,
   FileArchive,
   FileImage,
@@ -59,6 +60,7 @@ import {
   formatBytes,
   MAX_RECIPIENTS,
   type TEmailTemplate,
+  type TSenderInfo,
 } from "./compose.api";
 import {
   draftKey,
@@ -170,7 +172,7 @@ export function EmailComposeWindow() {
     [person?.firstName, person?.lastName].filter(Boolean).join(" ").trim() ||
     user?.email?.split("@")[0] ||
     "";
-  const fromLabel = [senderName, workspaceName].filter(Boolean).join(" · ");
+  const fromLabel = senderName && workspaceName ? `${senderName} via ${workspaceName}` : senderName || workspaceName || "";
 
   // Opening: bring back this lead's saved draft, if any.
   useEffect(() => {
@@ -635,21 +637,12 @@ export function EmailComposeWindow() {
 
       {/* Header rows keep their height; the editor below takes what is left. */}
       <div className="max-h-[45%] shrink-0 overflow-y-auto">
-        {/* From */}
-        <div className="flex items-center gap-2 border-b border-[var(--ky-border)] px-4 py-2 text-sm">
-          <span className="w-10 shrink-0 text-[var(--ky-text-secondary)]">
-            From
-          </span>
-          <span className="min-w-0 flex-1 truncate">
-            <span className="font-medium">{fromLabel || "Kyra"}</span>
-            {user?.email && (
-              <span className="text-[var(--ky-text-secondary)]">
-                {" "}
-                · replies go to {user.email}
-              </span>
-            )}
-          </span>
-        </div>
+        <FromRow
+          accountId={accountId ?? ""}
+          open={open}
+          fallbackName={fromLabel || "Kyra"}
+          replyTo={user?.email}
+        />
 
         <RecipientField
           id="compose-to"
@@ -1286,5 +1279,79 @@ function TemplateButton({
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The From line. Says plainly when mail goes out from the shared address, and offers
+ * "Send from your own email" (domain setup on the Deliverability page) until it's connected.
+ */
+function FromRow({
+  accountId,
+  open,
+  fallbackName,
+  replyTo,
+}: {
+  accountId: string;
+  open: boolean;
+  fallbackName: string;
+  replyTo?: string;
+}) {
+  const [info, setInfo] = useState<TSenderInfo | null>(null);
+  useEffect(() => {
+    if (!open || !accountId || info) return;
+    let live = true;
+    composeApi
+      .sender(accountId)
+      .then((r) => live && setInfo(r.data.doc ?? null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [open, accountId, info]);
+
+  const setupLink = info?.domain ? `${emailPaths(accountId).deliverability}?domain=${encodeURIComponent(info.domain)}` : emailPaths(accountId).deliverability;
+  const muted = "text-[var(--ky-text-secondary)]";
+  const link = "font-medium text-[var(--ky-brand-solid)] hover:underline";
+
+  return (
+    <div className="border-b border-[var(--ky-border)] px-4 py-2 text-sm">
+      <div className="flex items-center gap-2">
+        <span className={cn("w-10 shrink-0", muted)}>From</span>
+        <span className="min-w-0 flex-1 truncate">
+          <span className="font-medium">{info?.fromName || fallbackName}</span>
+          {info && <span className={muted}> &lt;{info.fromEmail}&gt;</span>}
+          {info?.status === "connected" ? (
+            <BadgeCheck className="ml-1 inline size-4 align-[-3px] text-[var(--ky-success)]" aria-label="Your own address is connected" />
+          ) : (
+            (info?.replyTo || replyTo) && <span className={muted}> · replies go to {info?.replyTo || replyTo}</span>
+          )}
+        </span>
+      </div>
+      {info && info.status !== "connected" && info.status !== "unknown" && (
+        <p className={cn("mt-1 flex items-start gap-1.5 pl-12 text-xs", muted)} role="note">
+          <CircleAlert className="mt-px size-3.5 shrink-0 text-[var(--ky-warning)]" aria-hidden />
+          <span>
+            {info.status === "pending" ? (
+              <>
+                {info.domain} is waiting for its DNS records, so this goes from {info.sharedEmail} for now.{" "}
+                <Link to={setupLink} className={link}>
+                  Finish setup
+                </Link>
+              </>
+            ) : info.status === "personal" ? (
+              <>Personal addresses like {info.domain} can't send through Kyra, so people see {info.sharedEmail}. Replies still come to you.</>
+            ) : (
+              <>
+                People see &ldquo;{info.fromName}&rdquo; &lt;{info.sharedEmail}&gt;.{" "}
+                <Link to={setupLink} className={link}>
+                  Send from your own email
+                </Link>
+              </>
+            )}
+          </span>
+        </p>
+      )}
+    </div>
   );
 }

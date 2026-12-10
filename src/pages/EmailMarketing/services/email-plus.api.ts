@@ -70,7 +70,12 @@ export type TEmailGroup = {
 };
 export type TGroupMember = {
   id: string;
+  /** Sending form (accented domains in Punycode, e.g. ana@xn--compaa-7va5a.es). */
   email: string;
+  /** Readable form (ana@compañía.es). */
+  displayEmail?: string;
+  /** As typed in the sheet, when cleaning changed it. */
+  originalEmail?: string;
   name?: string;
   fields: Record<string, string>;
   source: string;
