@@ -362,6 +362,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] **Manage page** `/dashboard/settings/integrations/:key`: status, the records Kyra holds for the connection (WhatsApp: number, display name, quality rating, messaging limit, business, WABA; Facebook: Pages and whether each receives leads; Instagram accounts; bots, forms, tokens and last use), last 30 days, what it does, provider docs, Open setup / Disconnect. Warnings for a low WhatsApp quality rating or Pages that don't receive leads. Planned integrations explain what they will do
 - Tests: `pages/Integration/__tests__/integrations.test.tsx` (8), `e2e/integrations.spec.ts` (3: desktop / tablet / phone, light + dark; screenshots `test-results/integrations-*.png`)
 
+#### WhatsApp sending fixes (same branch)
+
+- [x] **Failed-send reasons:** the "Message not sent" bubble shows a readable reason (`composer/whatsapp/utils/sendErrorMessage.ts`): offline, timeout, too large, or the server's message; raw text like `spawn …ffmpeg.exe ENOENT` is never shown. Media sends get 120 s instead of 30 s
+- [x] **Emoji picker:** a popover anchored to the Emoji button (opens above it, stays on screen, Esc / outside click closes), themed from the `--ky-*` tokens in light and dark, inserts at the caret
+- [x] **Templates:** `composer/whatsapp/utils/templateParams.ts` is the one source for what a template needs: header text or **header image / video / document**, body variables (each asked once), **dynamic URL** and **copy-code** buttons. Named templates now send `parameter_name` (they were always rejected by WhatsApp). No variables → sends on Use. Otherwise a themed form checks every value (required, https media link, no line breaks, code ≤ 15) with a live preview; Send stays off until it passes. Location-header and carousel templates say they can't go from the inbox. Example values are placeholders, never sent
+- [x] **Lead Centre › WhatsApp button:** opens the lead's WhatsApp chat in the inbox when there is one, else wa.me on the WhatsApp number (`mobile`, then `phone`); with no number it explains instead of being a dead control
+- Tests: `composer/whatsapp/utils/__tests__/templateParams.test.ts` (7), `LeadCentre/__tests__/lead-detail.test.tsx` (+2)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

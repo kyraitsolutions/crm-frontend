@@ -46,6 +46,11 @@ export function whatsappLink(phone?: string) {
   return digits.length >= 8 ? `https://wa.me/${digits}` : null;
 }
 
+/** The number to message on WhatsApp: the "WhatsApp number" (mobile) if set, else the phone. */
+export function whatsappNumberOf(lead: Pick<ILead, "phone" | "mobile">) {
+  return phoneDigits(lead.mobile).length >= 8 ? lead.mobile : lead.phone;
+}
+
 /** Stages in their configured order; the lead's stage is matched on key, then label. */
 export function orderedStages(stages: ConfigurationItem[]) {
   return [...stages].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));

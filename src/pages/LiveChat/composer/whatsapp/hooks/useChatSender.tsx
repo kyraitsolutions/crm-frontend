@@ -4,6 +4,7 @@ import { useMessageStore } from "@/pages/LiveChat/store/message.store";
 import { useAuthStore } from "@/stores";
 import { buildOptimisticMessage } from "../utils/buildOptimisticMessage";
 import type { TOutgoingMessage } from "../utils/buildOutgoingMessage";
+import { sendErrorMessage } from "../utils/sendErrorMessage";
 
 type SendMessageProps = {
   accountId: string;
@@ -61,8 +62,8 @@ export const useChatSender = () => {
           markLiveChatIntervention(conversationId);
         }
       } catch (err) {
-        // Shown on the bubble as "Message not sent · Retry".
-        const message = (err as { message?: string })?.message || "Message not sent";
+        // Shown on the bubble as "Message not sent · <reason> · Retry".
+        const message = sendErrorMessage(err);
         markFailed(clientMessageId, message, async () => {
           updateMessage(String(conversationId), { ...(optimisticMessage as object), messageId: clientMessageId, status: "pending", error: undefined } as never);
           await attempt();

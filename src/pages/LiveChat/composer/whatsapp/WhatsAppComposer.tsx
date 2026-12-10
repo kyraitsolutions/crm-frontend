@@ -5,11 +5,11 @@ import ComposerActions from "./components/ComposerActions";
 import ComposerContent from "./components/ComposerContent";
 import ComposerPreview from "./components/ComposerPreview";
 import CannedMessagePopup from "./components/composerActions/CannedMessagePopup";
+import EmojiPopover from "./components/composerActions/EmojiPopup";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { TTemplate } from "@/pages/Channels/whatsapp/types/templates";
-import { extractTemplateVariables } from "@/pages/Channels/whatsapp/utils/template/template.utils";
 import { TemplatePickerSheet } from "../../inbox/TemplatePickerSheet";
 
 import { useAuthStore } from "@/stores";
@@ -21,6 +21,7 @@ import { buildOutgoingMessage } from "./utils/buildOutgoingMessage";
 import { buildWhatsappPayload } from "./utils/buildWhatsappPayload";
 import { buildTemplatePayload } from "./utils/buildTemplatePayload";
 import { buildTemplateOutgoingMessage } from "./utils/buildTemplateOutgoingMessage";
+import { getTemplateParams, unsupportedReason, validateTemplateValues } from "./utils/templateParams";
 import { useCannedMessageStore } from "@/pages/Channels/whatsapp/store/canned-message.store";
 import type { TCannedMessage } from "@/pages/Channels/whatsapp/types/canned-message.type";
 import {
@@ -294,6 +295,15 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
   ) => {
     if (!template) return;
 
+    // Never let a template out with a missing or invalid value: WhatsApp would reject it.
+    const missing = validateTemplateValues(getTemplateParams(template), values);
+    if (Object.keys(missing).length) {
+      composer.handleTemplate(template, { customerName: conversation?.contact?.name ?? undefined });
+      composer.setTemplateVariableValues(values);
+      toastService.error("Fill in every template value before sending.");
+      return;
+    }
+
     const payload = buildTemplatePayload({
       phoneNumber: String(conversation?.contact?.phoneNumber),
       template,
@@ -314,10 +324,28 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
   };
 
   const applyTemplate = (template: TTemplate) => {
+    const reason = unsupportedReason(template);
+    if (reason) {
+      toastService.error(reason);
+      return;
+    }
     setPickerOpen(false);
-    composer.handleTemplate(template);
-    // No variables: nothing to fill in, so it goes now (it used to silently do nothing).
-    if (!extractTemplateVariables(template).length) void handleSendTemplate(template, {});
+    const params = composer.handleTemplate(template, { customerName: conversation?.contact?.name ?? undefined });
+    // Nothing to fill in: it goes now. Otherwise the form opens and checks every value first.
+    if (!params.length) void handleSendTemplate(template, {});
+  };
+
+  /** Emoji go where the caret is (not always at the end); the picker stays open for more. */
+  const insertEmoji = (emoji: string) => {
+    const el = composer.inputRef.current as HTMLTextAreaElement | null;
+    const text = composer.message;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? start;
+    const next = text.slice(0, start) + emoji + text.slice(end);
+    const caret = start + emoji.length;
+    composer.setMessage(next);
+    setCursor(caret);
+    requestAnimationFrame(() => el?.setSelectionRange(caret, caret));
   };
 
   const hasAttachment = Boolean(composer.selectedAttachmentType || composer.cannedMedia);
@@ -326,15 +354,12 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
 
   const actions = (
     <ComposerActions
-      showEmojiPicker={composer.showEmojiPicker}
       showAttachmentMenu={composer.showAttachmentMenu}
       showTemplateMenu={false}
       isRecording={composer.isRecording}
       onTemplateSelected={applyTemplate}
-      onCloseEmoji={() => composer.setShowEmojiPicker(false)}
       onCloseAttachment={() => composer.setShowAttachmentMenu(false)}
       onCloseTemplate={() => composer.setShowTemplateMenu(false)}
-      onEmojiSelect={(emoji) => composer.setMessage((prev) => prev + emoji)}
       onAttachmentSelected={composer.handleAttachment}
       showVariableMapping={composer.showVariableMapping}
       selectedTemplate={composer.selectedTemplate}
@@ -445,7 +470,17 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
           </div>
 
           <div className="flex items-center gap-1">
-            {tool("Emoji", <Smile className="size-[18px]" />, () => composer.setShowEmojiPicker((prev) => !prev), composer.showEmojiPicker)}
+            <EmojiPopover open={composer.showEmojiPicker} onOpenChange={composer.setShowEmojiPicker} onSelect={insertEmoji}>
+              <button
+                type="button"
+                aria-label="Emoji"
+                title="Emoji"
+                aria-expanded={composer.showEmojiPicker}
+                className={cn("grid size-8 place-items-center rounded-lg text-[var(--ky-text-secondary)] transition-colors hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]", composer.showEmojiPicker && "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text)]")}
+              >
+                <Smile className="size-[18px]" />
+              </button>
+            </EmojiPopover>
             {tool("Attach a file", <Paperclip className="size-[18px]" />, () => composer.setShowAttachmentMenu((prev) => !prev), composer.showAttachmentMenu)}
             {tool("Record a voice message", <Mic className="size-[18px]" />, () => composer.setIsRecording(true))}
             {tool("Saved replies", <Slash className="size-[18px]" />, () => {

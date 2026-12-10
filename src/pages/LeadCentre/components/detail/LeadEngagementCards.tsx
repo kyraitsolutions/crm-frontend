@@ -25,6 +25,23 @@ class LeadChatsApi extends ApiService {
 }
 const leadChatsApi = new LeadChatsApi();
 
+/** The lead's chats, newest first as the API returns them; null while loading. */
+export function useLeadChats(accountId: string, leadId: string) {
+  const [chats, setChats] = useState<TConversation[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setChats(null);
+    leadChatsApi
+      .list(accountId, leadId)
+      .then((docs) => alive && setChats(docs))
+      .catch(() => alive && setChats([]));
+    return () => {
+      alive = false;
+    };
+  }, [accountId, leadId]);
+  return chats;
+}
+
 export function LeadFollowUpsCard({ lead, accountId, canEdit }: { lead: ILead; accountId: string; canEdit: boolean }) {
   const target = { type: "lead" as const, id: lead.id };
   return (
@@ -48,21 +65,9 @@ export function LeadFollowUpsCard({ lead, accountId, canEdit }: { lead: ILead; a
 }
 
 export function LeadChatsCard({ lead, accountId }: { lead: ILead; accountId: string }) {
-  const [chats, setChats] = useState<TConversation[] | null>(null);
+  const chats = useLeadChats(accountId, lead.id);
   const converted = (lead as ILead & { convertedAt?: string | null; conversionSource?: string }).convertedAt;
   const conversionSource = (lead as ILead & { conversionSource?: string }).conversionSource || "";
-
-  useEffect(() => {
-    let alive = true;
-    setChats(null);
-    leadChatsApi
-      .list(accountId, lead.id)
-      .then((docs) => alive && setChats(docs))
-      .catch(() => alive && setChats([]));
-    return () => {
-      alive = false;
-    };
-  }, [accountId, lead.id]);
 
   return (
     <section aria-labelledby="lead-chats-title" className={cn(CARD, "p-5")}>

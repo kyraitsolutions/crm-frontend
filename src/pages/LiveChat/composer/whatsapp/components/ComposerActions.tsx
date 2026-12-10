@@ -2,13 +2,11 @@ import type { TTemplate } from "@/pages/Channels/whatsapp/types/templates";
 import AttachmentPopup, {
   type AttachmentType,
 } from "./composerActions/AttachmentPopu";
-import EmojiPopup from "./composerActions/EmojiPopup";
 import TemplatePopup from "./composerActions/TemplatePopup";
 import { TemplateVariablePopup } from "./composerActions/TemplateVariablePopup";
-import type { TemplateVariable } from "@/pages/Channels/whatsapp/types/templates/template.type";
+import type { TemplateParam } from "../utils/templateParams";
 
 interface ComposerActionsProps {
-  showEmojiPicker: boolean;
   showAttachmentMenu: boolean;
   showTemplateMenu: boolean;
   isRecording: boolean;
@@ -16,10 +14,9 @@ interface ComposerActionsProps {
 
   showVariableMapping: boolean;
   selectedTemplate: TTemplate | null;
-  templateVariables: TemplateVariable[];
+  templateVariables: TemplateParam[];
   templateVariableValues: Record<string, string>;
 
-  onCloseEmoji: () => void;
   onCloseAttachment: () => void;
   onTemplateSelected: (template: any) => void;
   onCloseTemplate: () => void;
@@ -28,14 +25,11 @@ interface ComposerActionsProps {
   onCloseVariableMapping: () => void;
   onSendTemplate: () => void;
 
-  onEmojiSelect: (emoji: string) => void;
-
   onAttachmentSelected: (file: File, type: AttachmentType) => void;
   onVoiceRecorded?: (blob: Blob) => void;
 }
 
 const ComposerActions = ({
-  showEmojiPicker,
   showAttachmentMenu,
   showTemplateMenu,
 
@@ -48,9 +42,7 @@ const ComposerActions = ({
   onTemplateSelected,
   onCloseTemplate,
 
-  onEmojiSelect,
   onAttachmentSelected,
-  onCloseEmoji,
 
   onVariableChange,
   onCloseVariableMapping,
@@ -60,14 +52,6 @@ const ComposerActions = ({
 }: ComposerActionsProps) => {
   return (
     <>
-      {showEmojiPicker && (
-        <EmojiPopup
-          open={showEmojiPicker}
-          onSelect={onEmojiSelect}
-          onClose={onCloseEmoji}
-        />
-      )}
-
       <AttachmentPopup
         open={showAttachmentMenu}
         onFileSelected={onAttachmentSelected}

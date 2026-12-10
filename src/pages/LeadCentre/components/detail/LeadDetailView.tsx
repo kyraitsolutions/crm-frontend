@@ -9,6 +9,7 @@ import { useAuthStore } from "@/stores";
 import { useAccountAccessStore } from "@/stores/account-access.store";
 import { ToastMessageService } from "@/services";
 import { LEADS_PATHS } from "@/constants/routes/leads.path";
+import { LIVE_CHAT_PATHS } from "@/constants/routes/livechat.path";
 import type { ConfigurationItem } from "@/pages/Settings/configuration/store/configuration.store";
 import type { ITeam } from "@/types/teams.type";
 import type { ApiError } from "@/types";
@@ -16,6 +17,7 @@ import type { ApiError } from "@/types";
 import { useLeadsStore } from "../../store/lead.store";
 import type { ILead } from "../../types/lead.type";
 import EmailEditor from "./EmailEditor";
+import { useLeadChats } from "./LeadEngagementCards";
 import LeadActivityPanel, { type ActivityTab } from "./LeadActivityPanel";
 import LeadContactCard from "./LeadContactCard";
 import LeadSidePanel from "./LeadSidePanel";
@@ -28,6 +30,7 @@ import {
   stageLabel,
   telLink,
   whatsappLink,
+  whatsappNumberOf,
   type NoteSource,
 } from "./lead-detail.utils";
 
@@ -66,11 +69,49 @@ function ActionLink({ href, icon: Icon, label, hint, tone, primary }: { href: st
   );
 }
 
+/**
+ * WhatsApp opens the lead's chat in our inbox when there is one (replies go from the business
+ * number and are logged), else WhatsApp itself via wa.me. With no usable number it still answers
+ * a click, saying what's missing, instead of sitting there dead.
+ */
+function WhatsAppAction({ lead, chatPath }: { lead: ILead; chatPath: string | null }) {
+  const content = (
+    <>
+      <MessageCircle className="size-4 shrink-0" /> <span className="truncate">WhatsApp</span>
+    </>
+  );
+  if (chatPath) {
+    return (
+      <Link to={chatPath} title="Open the WhatsApp chat in the inbox" className={ACTION_PRIMARY}>
+        {content}
+      </Link>
+    );
+  }
+  const href = whatsappLink(whatsappNumberOf(lead));
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" title="Open in WhatsApp" className={ACTION_PRIMARY}>
+        {content}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      title="Add a WhatsApp number with country code first"
+      onClick={() => toast.error("Add a WhatsApp or phone number with the country code (e.g. +91…) to message this lead.")}
+      className={cn(ACTION_PRIMARY, "opacity-60")}
+    >
+      {content}
+    </button>
+  );
+}
+
 /** WhatsApp · Call · Email · Convert. Shown in the header from 640px, and as a bar pinned to the bottom on phones. */
-function QuickActions({ lead, label, className, onEmail }: { lead: ILead; label: string; className?: string; onEmail: () => void }) {
+function QuickActions({ lead, label, className, onEmail, chatPath }: { lead: ILead; label: string; className?: string; onEmail: () => void; chatPath: string | null }) {
   return (
     <div role="group" aria-label={label} className={className}>
-      <ActionLink primary href={whatsappLink(lead.phone)} icon={MessageCircle} label="WhatsApp" hint="Add a phone number with country code to message on WhatsApp" />
+      <WhatsAppAction lead={lead} chatPath={chatPath} />
       <ActionLink href={telLink(lead.phone)} icon={Phone} label="Call" hint="Add a phone number to call" tone="text-sky-500" />
       <button type="button" className={ACTION} disabled={!lead.email} title={lead.email ? `Email ${lead.email}` : "Add an email address first"} onClick={onEmail}>
         <Mail className="size-4 shrink-0 text-violet-500" /> <span className="truncate">Email</span>
@@ -95,6 +136,9 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
   const canEdit = hasPermission(permissions, PERMISSIONS.LEADS.UPDATE);
   const stages = orderedStages(leadStages);
   const account = String(accountId);
+  const chats = useLeadChats(account, lead.id);
+  const whatsappChat = chats?.find((c) => String(c.platform).toLowerCase() === "whatsapp");
+  const chatPath = whatsappChat ? LIVE_CHAT_PATHS.getConversation(account, whatsappChat.id) : null;
 
   const save = async (field: Parameters<typeof updateLeadField>[2], value: unknown, success = "Lead updated") => {
     try {
@@ -150,7 +194,7 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
             </div>
           </div>
 
-          <QuickActions lead={lead} label="Lead actions" className="hidden flex-wrap items-center gap-2 sm:flex" onEmail={() => setEmailOpen(true)} />
+          <QuickActions lead={lead} label="Lead actions" className="hidden flex-wrap items-center gap-2 sm:flex" onEmail={() => setEmailOpen(true)} chatPath={chatPath} />
         </div>
 
         {stages.length > 0 && (
@@ -199,6 +243,7 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
         label="Quick actions"
         className="sticky bottom-0 z-10 -mx-4 -mb-5 mt-5 grid grid-cols-4 gap-2 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 py-2 sm:hidden [&>*]:h-12 [&>*]:flex-col [&>*]:gap-1 [&>*]:px-1 [&>*]:text-xs"
         onEmail={() => setEmailOpen(true)}
+        chatPath={chatPath}
       />
 
       <EmailEditor lead={lead} isOpen={emailOpen} onClose={() => setEmailOpen(false)} />

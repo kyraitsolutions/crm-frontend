@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import { getAttachmentType } from "../utils/getAttachmentType";
-import type { TemplateVariable } from "@/pages/Channels/whatsapp/types/templates/template.type";
-import { extractTemplateVariables } from "@/pages/Channels/whatsapp/utils/template/template.utils";
 import type { TTemplate } from "@/pages/Channels/whatsapp/types/templates";
+import { getTemplateParams, initialTemplateValues, type TemplateParam } from "../utils/templateParams";
 
 export type AttachmentType = "image" | "document" | "video" | "audio";
 
@@ -24,9 +23,7 @@ export const useWhatsappComposer = () => {
   );
   const [showVariableMapping, setShowVariableMapping] = useState(false);
 
-  const [templateVariables, setTemplateVariables] = useState<
-    TemplateVariable[]
-  >([]);
+  const [templateVariables, setTemplateVariables] = useState<TemplateParam[]>([]);
 
   const [templateVariableValues, setTemplateVariableValues] = useState<
     Record<string, string>
@@ -65,10 +62,11 @@ export const useWhatsappComposer = () => {
     }));
   };
 
-  const handleTemplate = (template: TTemplate) => {
+  /** Opens the parameters form when the template needs any; returns them (empty: send as is). */
+  const handleTemplate = (template: TTemplate, context: { customerName?: string } = {}) => {
     setSelectedTemplate(template);
 
-    const variables = extractTemplateVariables(template);
+    const variables = getTemplateParams(template);
 
     setTemplateVariables(variables);
 
@@ -76,19 +74,16 @@ export const useWhatsappComposer = () => {
       setTemplateVariableValues({});
       setShowVariableMapping(false);
       setShowTemplateMenu(false);
-      return;
+      return variables;
     }
 
-    const initialValues: Record<string, string> = {};
-
-    variables.forEach((variable) => {
-      initialValues[variable.id] = variable.exampleValue;
-    });
-
-    setTemplateVariableValues(initialValues);
+    // Empty except the template's own header media and the customer's name: example values
+    // ("John") must never reach a real customer by accident. Examples show as placeholders.
+    setTemplateVariableValues(initialTemplateValues(variables, context));
 
     setShowTemplateMenu(false);
     setShowVariableMapping(true);
+    return variables;
   };
 
   const removeAttachment = () => {
