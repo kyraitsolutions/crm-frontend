@@ -165,7 +165,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Onboarding tests: full flow + payload, validation and focus, draft after refresh, save on Continue, restore saved draft, log out (saved / save failed), server error, already-created retry, channel hand-off, failed invite
 
  (Figma 12 · 7:136): needs a backend endpoint first
-- [ ] Terms and Privacy links: no pages yet (Figma "04 · Terms & Privacy")
+- [x] Terms and Privacy links: now open `/legal#terms` and `/legal#privacy` (see `fix/n1-workspace-invite`); the legal text itself is still a placeholder
 - [ ] "Remember me" sets the cookie lifetime only; the backend JWT expiry still decides the real session length
 - [ ] Account locked / Email not verified states are ready in the UI, but the backend does not send those codes yet
 - [ ] Phone OTP (SMS) needs a phone field on users and an SMS provider
@@ -407,6 +407,25 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] **Templates:** `composer/whatsapp/utils/templateParams.ts` is the one source for what a template needs: header text or **header image / video / document**, body variables (each asked once), **dynamic URL** and **copy-code** buttons. Named templates now send `parameter_name` (they were always rejected by WhatsApp). No variables → sends on Use. Otherwise a themed form checks every value (required, https media link, no line breaks, code ≤ 15) with a live preview; Send stays off until it passes. Location-header and carousel templates say they can't go from the inbox. Example values are placeholders, never sent
 - [x] **Lead Centre › WhatsApp button:** opens the lead's WhatsApp chat in the inbox when there is one, else wa.me on the WhatsApp number (`mobile`, then `phone`); with no number it explains instead of being a dead control
 - Tests: `composer/whatsapp/utils/__tests__/templateParams.test.ts` (7), `LeadCentre/__tests__/lead-detail.test.tsx` (+2)
+
+### On `fix/n1-workspace-invite`: workspace picker, team invitation, Terms & Privacy (Figma "N1" 01–04)
+
+- [x] **Workspace picker** `/dashboard` with no workspace chosen (`pages/Dashboard/DashboardHomePage.tsx`). It shows outside the app shell in `components/shell/kyra-bare-frame.tsx`, with the Kyra logo and Sign out. Content:
+  - "Welcome back, {name}"
+  - One card per workspace: initials tile, plan badge (Pro / Starter trial), "N members · Active today", and a brand hover
+  - "Create workspace"
+  - "Jump to a module" (Inbox, Leads Centre, Campaigns) for the workspace used most recently
+  - Card details come from one call, `GET /account/workspaces/summary`; the list still renders if that call fails
+- [x] **Accept team invitation** `/invite#token=…` (`pages/Invitation/AcceptInvitationPage.tsx`, public):
+  - The token is read from the `#fragment` and removed from the address bar
+  - Shows "{inviter} invited you to {workspace}" with the role, then Decline / Accept
+  - States: checking, invalid link, expired, already declined, joined, declined
+  - Accept while signed in as someone else ends that session first
+  - A new user without a password is sent to set one (`/reset-password#token=…`)
+- [x] **Terms & Privacy** at `/legal` (`/terms`, `/privacy` and `/privacy-policy` open at their section; `pages/Legal/LegalPage.tsx`, public): "On this page" contents list and Back to Kyra. Linked from the sign-up checkbox (opens in a new tab) and the auth footer
+- [x] `utils/url-token.ts`: one helper for `#token=` links (reset password and invitation)
+- Tests: `pages/__tests__/n1-pages.test.tsx` (10). Screenshots: `e2e/n1-pages.spec.ts` (`test-results/n1-*.png`: desktop / tablet / phone, light + dark, picker hover)
+- [ ] **Legal copy:** the page shows a "Draft layout · approved legal copy required" banner with bracketed placeholder text, as in the design. Replace `LEGAL_SECTIONS` with approved text and set `LEGAL_DRAFT = false`
 
 ### Work plan (one area per day; UI and its API fixed together)
 

@@ -52,6 +52,13 @@ export const appRoutes = createBrowserRouter([
 
       // Reset link from the email: open even if someone is signed in on this browser.
       { path: "/reset-password", element: <ResetPasswordPage /> },
+      // Team invitation link from the email (Figma N1 "03"): public, signed in or not.
+      { path: "/invite", lazy: () => import("@/pages/Invitation/AcceptInvitationPage").then((m) => ({ Component: m.AcceptInvitationPage })) },
+      // Terms & Privacy (Figma N1 "04"): public.
+      { path: "/legal", lazy: () => import("@/pages/Legal/LegalPage").then((m) => ({ Component: () => <m.LegalPage /> })) },
+      { path: "/terms", lazy: () => import("@/pages/Legal/LegalPage").then((m) => ({ Component: () => <m.LegalPage section="terms" /> })) },
+      { path: "/privacy", lazy: () => import("@/pages/Legal/LegalPage").then((m) => ({ Component: () => <m.LegalPage section="privacy" /> })) },
+      { path: "/privacy-policy", lazy: () => import("@/pages/Legal/LegalPage").then((m) => ({ Component: () => <m.LegalPage section="privacy" /> })) },
 
       //PROTECTED (logged in)
       {

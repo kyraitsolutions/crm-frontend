@@ -1,3 +1,4 @@
+import { takeTokenFromUrl } from "@/utils/url-token";
 import { useEffect, useState } from "react";
 
 import { KyraLoader } from "@/components/Loader/kyra-loader";
@@ -19,13 +20,6 @@ const authService = new AuthService();
 
 type TStep = "checking" | "password" | "link-problem" | "done";
 
-/** Reads the token from #token= (or ?token= for hand-edited links) and strips it from the URL. */
-const takeTokenFromUrl = (): string => {
-  const { hash, search, pathname } = window.location;
-  const token = new URLSearchParams(hash.replace(/^#/, "")).get("token") ?? new URLSearchParams(search).get("token") ?? "";
-  if (token) window.history.replaceState(window.history.state, "", pathname);
-  return token.trim();
-};
 
 export const ResetPasswordPage = () => {
   const { controls, reject } = useShake();

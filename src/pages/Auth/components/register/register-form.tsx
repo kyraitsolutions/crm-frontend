@@ -102,7 +102,18 @@ export const RegisterForm = ({ controller }: { controller: TRegisterController }
           checked={agreed}
           invalid={!!errors.terms}
           onCheckedChange={setAgreed}
-          label="I agree to the Terms and Privacy Policy"
+          label={
+            <>
+              I agree to the{" "}
+              <a href="/legal#terms" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ky-primary-text underline-offset-2 hover:underline">
+                Terms
+              </a>{" "}
+              and{" "}
+              <a href="/legal#privacy" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ky-primary-text underline-offset-2 hover:underline">
+                Privacy Policy
+              </a>
+            </>
+          }
         />
         <AnimatePresence initial={false}>
           {errors.terms && (

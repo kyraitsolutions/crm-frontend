@@ -15,6 +15,8 @@ import { SocketProvider } from "@/websocket/socket.provider";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import ContactPopup from "@/pages/Contact/components/ContactPopup";
+import { KyraBareFrame } from "@/components/shell/kyra-bare-frame";
+import { ROUTES } from "@/constants/routes";
 
 export function AppLayout() {
   const accountStoreManager = new AccountsStoreManager();
@@ -71,6 +73,12 @@ export function AppLayout() {
 
     fetchAccountAccess(accountId);
   }, [accountId]);
+
+  // Workspace picker (Figma N1): before a workspace is open, /dashboard is a page of its own
+  // with just the logo and Sign out; the sidebar and top bar need a workspace.
+  if (!accountId && pathname.replace(/\/+$/, "") === ROUTES.DASHBOARD) {
+    return <KyraBareFrame action="signout"><Outlet /></KyraBareFrame>;
+  }
 
   return (
     <SocketProvider accountId={String(accountId)}>
