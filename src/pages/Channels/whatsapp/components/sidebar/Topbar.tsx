@@ -50,7 +50,7 @@ const Topbar = ({
   onChange?: (id: TabId) => void;
 }) => {
   return (
-    <div className="w-full border-b border-gray-200 bg-white rounded-xl overflow-hidden">
+    <div className="w-full min-w-0 overflow-hidden border-b border-[var(--ky-border)] lg:w-auto">
       <div className="flex items-center gap-1 px-1 overflow-x-auto">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -59,17 +59,18 @@ const Topbar = ({
             <button
               key={tab.id}
               type="button"
+              aria-pressed={tab.id === active}
               onClick={() => onChange?.(tab.id)}
               className={`relative flex items-center gap-1.5 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors ${
                 tab.id === active
-                  ? "text-teal-700"
-                  : "text-gray-500 hover:text-gray-900"
+                  ? "text-[var(--ky-primary-text)]"
+                  : "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]"
               }`}
             >
               <Icon size={16} strokeWidth={2} />
               <span>{tab.label}</span>
               {tab.id === active && (
-                <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-teal-700" />
+                <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[var(--ky-brand-solid)]" />
               )}
             </button>
           );

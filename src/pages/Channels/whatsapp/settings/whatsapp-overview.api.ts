@@ -1,0 +1,58 @@
+import { ApiService } from "@/services";
+
+// GET /whatsapp/account/:accountId/overview?days=7|30|90&tz=… (backend whatsapp-overview.service).
+
+export type TOverviewPeriod = 7 | 30 | 90;
+
+type TCounts = {
+  sent: number;
+  delivered: number;
+  read: number;
+  failed: number;
+  received: number;
+  deliveredRate: number | null;
+  readRate: number | null;
+  failedRate: number | null;
+};
+
+export type TWhatsAppOverview = {
+  checkedAt: string;
+  period: { days: TOverviewPeriod; from: string; to: string; timezone: string };
+  account: {
+    integrationId: string;
+    connectedAt: string | null;
+    webhookSubscribed: boolean;
+    onboardingCompleted: boolean;
+    lastProfileSyncAt: string | null;
+    phone: {
+      id: string | null;
+      display: string | null;
+      verifiedName: string | null;
+      qualityRating: string | null;
+      messagingLimitTier: string | null;
+      accountMode: string | null;
+      nameStatus: string | null;
+      codeVerificationStatus: string | null;
+      isOfficialBusinessAccount: boolean;
+      isOnBizApp: boolean;
+    };
+    business: { id: string | null; name: string | null };
+    waba: { id: string | null; name: string | null; timezone: string | null };
+    profile: { about: string; description: string; email: string; address: string; websites: string[]; vertical: string; profilePictureUrl: string };
+  };
+  messages: { current: TCounts; previous: TCounts; trend: { date: string; sent: number; received: number }[] };
+  chats: { started: number; replyWindowOpen: number };
+  templates: { total: number; approved: number; pending: number; rejected: number; paused: number; draft: number };
+  cannedReplies: number;
+  campaigns: { id: string; name: string; status: string; recipients: number; sent: number; delivered: number; read: number; replied: number; failed: number; createdAt: string }[];
+};
+
+class WhatsAppOverviewApi extends ApiService {
+  async fetchOverview(accountId: string, days: TOverviewPeriod) {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    const res = await this.request("GET", `/whatsapp/account/${accountId}/overview`, { days, tz });
+    return ((res.data as { doc?: TWhatsAppOverview })?.doc ?? null) as TWhatsAppOverview | null;
+  }
+}
+
+export const whatsappOverviewApi = new WhatsAppOverviewApi();

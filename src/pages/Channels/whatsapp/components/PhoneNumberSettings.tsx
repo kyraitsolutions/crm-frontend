@@ -1,29 +1,23 @@
+import { AlertTriangle, CheckCircle2, KeyRound, Loader2, Phone } from "lucide-react";
 import { useState } from "react";
-import { Phone } from "lucide-react";
 
-import Loader from "@/components/Loader";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-
-import { useAuthStore } from "@/stores";
 import { ToastMessageService } from "@/services";
+import { useAuthStore } from "@/stores";
+import { useIntegrationStore } from "@/stores/integration.store";
+import { WA_BUTTON, WA_CARD, WA_PRIMARY } from "../settings/WhatsAppPageHeader";
 import { useWhatsAppStore } from "../store/whatsapp.store";
-import { SectionHeader } from "./SectionHeader";
 
 interface PhoneNumberSettingsProps {
   isRegistered: boolean;
 }
 
-export const PhoneNumberSettings = ({
-  isRegistered,
-}: PhoneNumberSettingsProps) => {
-  const toastService = new ToastMessageService();
+const toastService = new ToastMessageService();
 
-  const { accountId } = useAuthStore((state) => state);
-
-  const { registerPhoneNumber } = useWhatsAppStore((state) => state);
+/** Cloud API registration of the connected number: status, and the 6-digit PIN step when it isn't registered yet. */
+export const PhoneNumberSettings = ({ isRegistered }: PhoneNumberSettingsProps) => {
+  const accountId = useAuthStore((state) => state.accountId);
+  const getIntegration = useIntegrationStore((state) => state.getIntegration);
+  const registerPhoneNumber = useWhatsAppStore((state) => state.registerPhoneNumber);
 
   const [showPinInput, setShowPinInput] = useState(false);
   const [pin, setPin] = useState("");
@@ -31,221 +25,91 @@ export const PhoneNumberSettings = ({
 
   const handleRegisterNumber = async () => {
     if (!/^\d{6}$/.test(pin)) {
-      toastService.error("PIN must be exactly 6 digits");
+      toastService.error("The PIN must be exactly 6 digits");
       return;
     }
-
     setIsRegistering(true);
-
     try {
-      const data = await registerPhoneNumber({
-        accountId: String(accountId),
-        pin,
-      });
-
+      const data = await registerPhoneNumber({ accountId: String(accountId), pin });
       if (data?.success) {
-        toastService.success("Phone number registered successfully");
+        toastService.success("Phone number registered");
         setShowPinInput(false);
         setPin("");
+        void getIntegration("whatsapp", String(accountId));
       }
-    } catch (error: any) {
-      toastService.apiError(error?.message || "Failed to register number");
+    } catch (error) {
+      toastService.apiError((error as { message?: string })?.message || "Couldn't register the number");
     } finally {
       setIsRegistering(false);
     }
   };
 
+  const tone = isRegistered
+    ? "border-[color-mix(in_oklab,var(--ky-success)_30%,var(--ky-border))] bg-[color-mix(in_oklab,var(--ky-success)_10%,var(--ky-bg-surface))] text-[var(--ky-success)]"
+    : "border-[color-mix(in_oklab,var(--ky-warning)_30%,var(--ky-border))] bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]";
+  const StateIcon = isRegistered ? CheckCircle2 : AlertTriangle;
+
   return (
-    <Card>
-      <CardHeader>
-        <SectionHeader
-          icon={Phone}
-          iconBg="bg-sky-100"
-          iconColor="text-sky-500"
-          title="Phone Number Configuration"
-          description="Manage your WhatsApp Cloud API phone number."
-        />
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <div
-          className={`flex items-center justify-between rounded-2xl border p-4 ${isRegistered
-              ? "border-emerald-200 bg-emerald-50"
-              : "border-amber-200 bg-amber-50"
-            }`}
-        >
-          <div>
-            <p
-              className={`font-medium ${isRegistered ? "text-emerald-700" : "text-amber-700"
-                }`}
-            >
-              {isRegistered
-                ? "WhatsApp Cloud API Active"
-                : "Phone Number Registration Required"}
-            </p>
-
-            <p
-              className={`text-sm ${isRegistered ? "text-emerald-600" : "text-amber-600"
-                }`}
-            >
-              {isRegistered
-                ? "This phone number is registered and ready to send and receive WhatsApp messages."
-                : "Register this phone number to enable WhatsApp Cloud API messaging."}
-            </p>
-          </div>
-
-          <Switch checked={isRegistered} disabled className="bg-emerald-900!" />
+    <section aria-labelledby="wa-number-title" className={`${WA_CARD} p-5 sm:p-6`}>
+      <div className="flex items-start gap-3">
+        <Phone className="mt-0.5 size-4 shrink-0 text-[var(--ky-text-secondary)]" aria-hidden />
+        <div>
+          <h2 id="wa-number-title" className="text-[15px] font-semibold text-[var(--ky-text)]">
+            Phone number
+          </h2>
+          <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">Your number must be registered with the WhatsApp Cloud API to send and receive messages.</p>
         </div>
-        {/* <div className="flex items-center justify-between rounded-2xl border border-gray-200 p-4">
-          <div>
-            <p className="font-medium">Register Phone Number</p>
+      </div>
 
-            <p className="text-sm text-muted-foreground">
-              Register this number for WhatsApp Cloud API messaging.
-            </p>
-          </div>
+      <div className={`mt-4 flex items-start gap-3 rounded-xl border p-4 ${tone}`} role="status">
+        <StateIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <div>
+          <p className="text-sm font-semibold">{isRegistered ? "Registered and active" : "Registration needed"}</p>
+          <p className="mt-0.5 text-sm text-[var(--ky-text-secondary)]">
+            {isRegistered ? "This number is ready to send and receive WhatsApp messages." : "Register this number to start sending and receiving messages."}
+          </p>
+        </div>
+      </div>
 
-          <Switch checked={isRegistered} />
-        </div> */}
-
-        {!isRegistered && (
-          <>
-            {!showPinInput ? (
-              <Button
-                onClick={() => setShowPinInput(true)}
-                className="actions-btn py-2! px-4! bg-emerald-50! border-emerald-200! text-emerald-600!"
+      {!isRegistered &&
+        (!showPinInput ? (
+          <button type="button" onClick={() => setShowPinInput(true)} className={`${WA_PRIMARY} mt-4`}>
+            <KeyRound className="size-4" aria-hidden /> Register number
+          </button>
+        ) : (
+          <div className="mt-4 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] p-4">
+            <label htmlFor="wa-pin" className="text-sm font-medium text-[var(--ky-text)]">
+              Two-step verification PIN
+            </label>
+            <input
+              id="wa-pin"
+              value={pin}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="6 digits"
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+              className="mt-1.5 block h-10 w-40 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3.5 text-sm tracking-[0.3em] text-[var(--ky-text)] outline-none placeholder:tracking-normal placeholder:text-[var(--ky-text-secondary)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
+            />
+            <p className="mt-1.5 text-xs text-[var(--ky-text-secondary)]">Choose a PIN and keep it safe. WhatsApp asks for it if you move this number later.</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" disabled={pin.length !== 6 || isRegistering} onClick={() => void handleRegisterNumber()} className={WA_PRIMARY}>
+                {isRegistering && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                {isRegistering ? "Registering…" : "Register"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPinInput(false);
+                  setPin("");
+                }}
+                className={WA_BUTTON}
               >
-                Register Number
-              </Button>
-            ) : (
-              <div className="rounded-2xl border p-4 space-y-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium">
-                    Verification PIN
-                  </label>
-
-                  <Input
-                    value={pin}
-                    maxLength={6}
-                    className="input-field w-fit!"
-                    placeholder="Enter 6-digit PIN"
-                    onChange={(e) => {
-                      const value = e.target.value.replace(/\D/g, "");
-                      setPin(value);
-                    }}
-                  />
-
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    This PIN will be used for WhatsApp phone number registration
-                    and future migrations.
-                  </p>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button
-                    disabled={pin.length !== 6 || isRegistering}
-                    className="actions-btn py-2! px-4! bg-emerald-50! border-emerald-200! text-emerald-600!"
-                    onClick={handleRegisterNumber}
-                  >
-                    Confirm Registration
-                    {isRegistering && <Loader color="#2e361f" />}
-                  </Button>
-
-                  <Button
-                    className="actions-btn py-2! px-4! bg-red-50! border-red-200! text-red-600!"
-                    onClick={() => {
-                      setShowPinInput(false);
-                      setPin("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ))}
+    </section>
   );
 };
-
-// import { Button } from "@/components/ui/button";
-// import { Card, CardContent, CardHeader } from "@/components/ui/card";
-// import { Switch } from "@/components/ui/switch";
-// import { Phone } from "lucide-react";
-// import { SectionHeader } from "./SectionHeader";
-// import { useWhatsAppStore } from "../store/whatsapp.store";
-// import { useAuthStore } from "@/stores";
-// import { useState } from "react";
-// import Loader from "@/components/Loader";
-// import type { ApiError } from "@/types";
-// import { ToastMessageService } from "@/services";
-
-// interface PhoneNumberSettingsProps {
-//   isRegistered: boolean;
-// }
-
-// export const PhoneNumberSettings = ({
-//   isRegistered,
-// }: PhoneNumberSettingsProps) => {
-//   const toastService = new ToastMessageService();
-//   const { accountId } = useAuthStore((state) => state);
-//   const { registerPhoneNumber } = useWhatsAppStore((state) => state);
-
-//   const [isRegistering, setIsRegistering] = useState(false);
-//   const handleRegisterNumber = async () => {
-//     setIsRegistering(true);
-//     try {
-//       const data = await registerPhoneNumber({
-//         accountId: String(accountId),
-//         pin: "123456",
-//       });
-
-//       if (data?.success) {
-//         toastService.success("Phone number registered successfully");
-//       }
-//     } catch (error) {
-//       const err = error as ApiError;
-//       if (err)
-//         toastService.apiError(err.message || "Failed to register number");
-//     } finally {
-//       setIsRegistering(false);
-//     }
-//   };
-//   return (
-//     <Card>
-//       <CardHeader>
-//         <SectionHeader
-//           icon={Phone}
-//           iconBg="bg-sky-100"
-//           iconColor="text-sky-500"
-//           title="Phone Number Configuration"
-//           description="Manage your WhatsApp Cloud API phone number."
-//         />
-//       </CardHeader>
-
-//       <CardContent className="space-y-4">
-//         <div className="flex items-center justify-between rounded-2xl border border-gray-200 p-4">
-//           <div>
-//             <p className="font-medium">Register Phone Number</p>
-//             <p className="text-sm text-muted-foreground">
-//               Register this number for WhatsApp Cloud API messaging.
-//             </p>
-//           </div>
-
-//           <Switch checked={isRegistered} />
-//         </div>
-
-//         {!isRegistered && (
-//           <Button
-//             onClick={handleRegisterNumber}
-//             className="actions-btn py-2! px-4! bg-emerald-50! border-emerald-200! text-emerald-600!"
-//           >
-//             Register Number {isRegistering && <Loader color="#629766" />}
-//           </Button>
-//         )}
-//       </CardContent>
-//     </Card>
-//   );
-// };

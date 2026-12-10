@@ -19,8 +19,8 @@ const CampaignOptout = ({
   const content = (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-        <p className="mt-1 text-sm text-gray-500">{description}</p>
+        <h2 className="text-sm font-semibold text-[var(--ky-text)]">{title}</h2>
+        <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">{description}</p>
       </div>
       <Switch checked={enabled} onCheckedChange={onChange} className="mt-0.5" />
     </div>
@@ -29,7 +29,7 @@ const CampaignOptout = ({
   if (bare) return content;
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-5">
       {content}
     </div>
   );

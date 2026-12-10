@@ -353,6 +353,18 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Old `leadform.page.tsx`, `leadform-new.page.tsx`, `routes/call.routes.tsx` (unused) and their test removed
 - Tests: `pages/LeadForms/__tests__/lead-forms.test.tsx` (8: list, live switch, delete, builder create, email/phone guard, public errors → success, closed form), `e2e/lead-forms.spec.ts` (7: list, builder, public form at desktop / tablet / phone, light + dark, embed; screenshots `test-results/lead-forms-*.png`)
 
+### On `fix/whatsapp-settings`: Settings › WhatsApp (Figma N7 "WhatsApp Overview")
+
+- [x] **Docked menu like Settings:** `layouts/whatsapp.layout.tsx` uses `KyraSubnavPanel` (foldable groups, icon rail, remembers folded state) and `KyraSubnavTabs` on phones. Menu in `pages/Channels/whatsapp/settings/whatsapp-settings-nav.ts`: Channel (Overview, Number & connection) · Messaging (Templates, Saved replies, Opt-in & opt-out) · Inbox (Live chat rules, needs live chat access). Nested pages (create template / reply) keep their entry active
+- [x] **Overview** `/dashboard/settings/whatsapp/overview` (`settings/WhatsAppOverviewPage.tsx`, replaces the old workspace screen): 7 / 30 / 90 days; account health (connection and webhook, quality rating with what it means, messaging limit, display name status); Sent, Delivered %, Read %, Failed %, Received, New chats, each against the previous period; messages per day chart (sent and received); set-up shortcuts with warnings (rejected templates, no approved template); business profile; connection details; recent campaigns. Loading, empty, error-with-retry and not-connected states
+- [x] **Every sub-page restyled on `--ky-*` tokens** (light and dark) with the same header (`settings/WhatsAppPageHeader.tsx`):
+  - Templates: tabs, search, table with status badges and language. The made-up "High" health badge and the Copy / Delete buttons that did nothing are gone
+  - Saved replies: real buttons (keyboard and screen reader) for favourite, copy shortcut and delete; delete asks first
+  - Opt-in & opt-out: edit the reply in place (was `window.prompt`), remove keywords, one Save for the page (on only when something changed); empty and repeated keywords dropped; warns when a word is in both lists
+  - Number & connection: registration status and PIN step; the page refreshes after registering; **Disconnect asks first** (it disconnected on one click)
+  - Live chat rules: new header and tokens
+- Tests: `settings/__tests__/whatsapp-settings.test.tsx` (8: menu, overview figures / period / empty / not connected / retry, keyword cleaning)
+
 ### On `fix/integrations`: Settings › Integrations (Figma N9 "Integrations")
 
 - [x] **Real status, no fake directory.** The old page was a hard-coded list (Zoho, Bigin, SMS gateways, Salesforce…) with nothing behind it. Now `pages/Integration/integrations.model.ts` lists only what this CRM uses:

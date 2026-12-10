@@ -1,16 +1,15 @@
-import Loader from "@/components/Loader";
-import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { WHATSAPP_PATHS } from "@/constants/routes/whatsapp.path";
 import useDebounce from "@/hooks/useDebounce";
 import { useAuthStore } from "@/stores";
-import { Plus} from "lucide-react";
+import { Layers, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Topbar from "../components/sidebar/Topbar";
 // import Explore from "../components/template-builder/Explore";
 import TemplateTable from "../components/template-builder/TemplateTable";
 import { useTemplateListStore } from "../store/template-list.store";
-import { Input } from "@/components/ui/input";
+import { WA_PRIMARY, WhatsAppPageHeader } from "../settings/WhatsAppPageHeader";
 import TemplateJourneyModal from "../components/template-builder/ui/TemplateViewer";
 import type { TemplateJourney } from "../types/templates/template.type";
 
@@ -100,32 +99,32 @@ const TemplatesPage = () => {
   }, [filters, accountId, active]);
 
   return (
-    <div className="w-full">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between py-5">
-        <div className="relative w-full max-w-md">
-          <Input
-            type="text"
-            placeholder="Search templates (status, name etc.)"
+    <div className="mx-auto max-w-7xl">
+      <WhatsAppPageHeader
+        icon={Layers}
+        title="Templates"
+        description="Pre-approved messages you can send any time, including to start a chat or run a campaign."
+        actions={
+          <button type="button" onClick={() => navigate(WHATSAPP_PATHS.createTemplates())} className={WA_PRIMARY}>
+            <Plus className="size-4" aria-hidden /> Create template
+          </button>
+        }
+      />
+
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <Topbar active={active} onChange={handleTabChange} />
+        <label className="relative block w-full shrink-0 lg:w-72">
+          <span className="sr-only">Search templates</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ky-text-secondary)]" aria-hidden />
+          <input
+            type="search"
+            placeholder="Search by name"
             value={searchInputValue}
             onChange={(e) => setSearchInputValue(e.target.value)}
-            className="input-field bg-white! rounded-xl!"
+            className="h-9 w-full rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] pl-9 pr-3 text-sm text-[var(--ky-text)] outline-none placeholder:text-[var(--ky-text-secondary)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
           />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button
-            onClick={() => navigate(WHATSAPP_PATHS.createTemplates())}
-            className="rounded-xl!"
-          >
-            <Plus /> Create Template
-          </Button>
-          {/* <Button className="rounded-xl! action-btn! bg-teal-900 hover:bg-teal-900/80 text-white hover:text-white transition-all duration-300">
-            <RefreshCcw className="h-4 w-4" />
-            Sync Status
-          </Button> */}
-        </div>
+        </label>
       </div>
-
-      <Topbar active={active} onChange={handleTabChange} />
 
       {selectedTemplate && (
         <TemplateJourneyModal
@@ -135,11 +134,13 @@ const TemplatesPage = () => {
       )}
 
       {loading ? (
-        <div className="flex justify-center mt-10">
-          <Loader size={25} color="#162238" />
+        <div className="space-y-2" aria-busy="true" aria-label="Loading templates">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-12 rounded-xl" />
+          ))}
         </div>
       ) : (
-        <div className="mt-4 overflow-y-auto pb-6">{renderStep(active)}</div>
+        <div className="pb-6">{renderStep(active)}</div>
       )}
     </div>
   );

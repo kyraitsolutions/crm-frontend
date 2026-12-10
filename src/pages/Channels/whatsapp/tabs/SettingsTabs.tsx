@@ -10,7 +10,7 @@ export const SettingsTab = ({ data }: SettingsTabProps) => {
     data.phoneNumberInfo.platformType !== "NOT_APPLICABLE";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PhoneNumberSettings isRegistered={isPhoneRegistered} />
       <DangerZone />
     </div>

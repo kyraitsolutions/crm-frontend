@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import CampaignOptout from "../components/optin/CampaignOptout";
+import { WA_BUTTON, WhatsAppPageHeader } from "../settings/WhatsAppPageHeader";
 import MessageConfig from "../components/cards/MessageConfig";
 import WorkingHours from "../components/workinghours/WorkingHours";
 import AutoResolveConfigureDialog from "../components/live-chat/AutoResolveConfigureDialog";
@@ -18,6 +19,7 @@ import type {
 import DataLoader from "@/components/Loader/data-loader";
 // import { Link } from "react-router-dom";
 // import { Bot } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import {
   autoResolveCoversOffHours,
   autoResolveCoversWelcome,
@@ -64,7 +66,7 @@ const SectionCard = ({
   className?: string;
 }) => (
   <section
-    className={`rounded-2xl border border-gray-200 bg-white shadow-sm ${className}`}
+    className={`rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] ${className}`}
   >
     {children}
   </section>
@@ -212,20 +214,16 @@ const LiveChatSetting = () => {
           : "—";
 
   return (
-    <div className="w-full space-y-4">
-      <header className="space-y-1 px-1">
-        <h1 className="text-lg font-semibold text-gray-900">
-          Live Chat Settings
-        </h1>
-        <p className="text-sm text-gray-500">
-          Control how WhatsApp chats are auto-resolved and how customers get
-          replies during and outside working hours.
-        </p>
-      </header>
+    <div className="mx-auto w-full max-w-6xl space-y-5">
+      <WhatsAppPageHeader
+        icon={MessagesSquare}
+        title="Live chat rules"
+        description="Choose who answers WhatsApp chats automatically, and what customers get in and out of working hours."
+      />
 
       {/* Auto Resolve */}
       <SectionCard>
-        <div className="border-b border-gray-100 px-5 py-4">
+        <div className="border-b border-[var(--ky-border)] px-5 py-4">
           <CampaignOptout
             bare
             title="Auto Resolve Chats"
@@ -238,19 +236,19 @@ const LiveChatSetting = () => {
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
+              <span className="rounded-md bg-[var(--ky-bg-surface-sunken)] px-2 py-0.5 text-xs font-medium text-[var(--ky-text)]">
                 Resolver: {resolverLabel}
               </span>
-              <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
+              <span className="rounded-md bg-[var(--ky-primary-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ky-primary-text)]">
                 {scheduleLabel}
               </span>
             </div>
             {autoResolve.enabled ? (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[var(--ky-text-secondary)]">
                 {autoResolveScheduleCopy(autoResolve.scheduleMode)}
               </p>
             ) : (
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--ky-text-secondary)]">
                 Turn on auto resolve, then configure a chatflow or AI agent.
               </p>
             )}
@@ -258,7 +256,7 @@ const LiveChatSetting = () => {
           <Button
             type="button"
             onClick={() => setResolveOpen(true)}
-            className="actions-btn rounded-xl!"
+            className={WA_BUTTON}
           >
             Configure
           </Button>
@@ -294,14 +292,14 @@ const LiveChatSetting = () => {
 
       {/* Auto replies */}
       <SectionCard>
-        <div className="border-b border-gray-100 px-5 py-4">
-          <h2 className="text-sm font-semibold text-gray-900">Auto replies</h2>
-          <p className="mt-1 text-sm text-gray-500">
+        <div className="border-b border-[var(--ky-border)] px-5 py-4">
+          <h2 className="text-[15px] font-semibold text-[var(--ky-text)]">Auto replies</h2>
+          <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">
             First-message replies when auto resolve is not covering that window.
           </p>
         </div>
 
-        <div className="grid gap-4 p-4 md:grid-cols-2 md:gap-0 md:divide-x md:divide-gray-100">
+        <div className="grid gap-4 p-4 md:grid-cols-2 md:gap-0 md:divide-x md:divide-[var(--ky-border)]">
           <div className="md:pr-4">
             <MessageConfig
               responseTitle="Welcome Message"

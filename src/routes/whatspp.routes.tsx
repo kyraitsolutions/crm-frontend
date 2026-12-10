@@ -10,7 +10,7 @@ import Setting from "@/pages/Channels/whatsapp/pages/Setting";
 import TemplatesPage from "@/pages/Channels/whatsapp/pages/TemplatesPage";
 import { Whatsapp } from "@/pages/Channels/whatsapp/pages/WhatsAppPage";
 import { WhatsappRouteGuard } from "@/pages/Channels/whatsapp/routes/WhatsappRouteGuard";
-import WhatsAppWorkspace from "@/pages/Channels/whatsapp/sections/WhatsAppWorkspace";
+import WhatsAppOverviewPage from "@/pages/Channels/whatsapp/settings/WhatsAppOverviewPage";
 import { PERMISSIONS } from "@/rbac";
 import type { RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
@@ -42,7 +42,7 @@ export const whatsappRoutes: RouteObject[] = [
                 children: [
                   {
                     path: "overview",
-                    element: <WhatsAppWorkspace />,
+                    element: <WhatsAppOverviewPage />,
                   },
                   {
                     path: "template-messages",
@@ -95,7 +95,7 @@ export const whatsappRoutes: RouteObject[] = [
       //       index: true,
       //     },
       //     // {
-      //     //   element: <WhatsAppWorkspace />,
+      //     //   element: <WhatsAppOverviewPage />,
       //     //   path: "overview",
       //     // },
       //     {

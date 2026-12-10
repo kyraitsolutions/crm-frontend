@@ -25,16 +25,16 @@ const MessageConfig = ({
 }: OptCardProps) => {
   return (
     <div
-      className={`rounded-xl border border-gray-100 bg-gray-50/60 p-4 ${
+      className={`rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] p-4 ${
         locked ? "opacity-70" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-gray-900">
+          <h3 className="text-sm font-semibold text-[var(--ky-text)]">
             {responseTitle}
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-gray-500">
+          <p className="mt-1 text-xs leading-relaxed text-[var(--ky-text-secondary)]">
             {responseDescription}
           </p>
         </div>
@@ -49,7 +49,7 @@ const MessageConfig = ({
             type="button"
             onClick={onConfigure}
             disabled={locked}
-            className="flex items-center gap-1.5 rounded-xl border border-teal-800 px-2.5 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Pencil size={14} />
             Configure
@@ -58,23 +58,23 @@ const MessageConfig = ({
       </div>
 
       <div className="mt-5 flex justify-center">
-        <div className="relative max-w-60 rounded-lg border border-gray-200 bg-white shadow-sm">
+        <div className="relative max-w-60 rounded-lg border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] shadow-sm">
           <div className="absolute -top-2 -left-2">
             <Whatsapp h="18px" w="18px" />
           </div>
-          <p className="px-4 py-3 text-xs leading-relaxed text-gray-700">
+          <p className="px-4 py-3 whitespace-pre-wrap text-xs leading-relaxed text-[var(--ky-text)]">
             {message}
           </p>
         </div>
       </div>
 
-      <p className="mt-3 text-center text-xs text-gray-500">
+      <p className="mt-3 text-center text-xs text-[var(--ky-text-secondary)]">
         {locked ? (
           lockReason
         ) : (
           <>
             Auto response is{" "}
-            <span className="font-medium text-gray-700">
+            <span className="font-medium text-[var(--ky-text)]">
               {autoResponseEnabled ? "enabled" : "disabled"}
             </span>
           </>

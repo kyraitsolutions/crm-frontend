@@ -1,11 +1,9 @@
-import MessageTable from "../components/canned/MessageTable"
+import MessageTable from "../components/canned/MessageTable";
 
-const CannedMessage = () => {
-    return (
-        <div className="w-full">
-            <MessageTable type="all" />
-        </div>
-    )
-}
+const CannedMessage = () => (
+  <div className="mx-auto max-w-7xl">
+    <MessageTable type="all" />
+  </div>
+);
 
-export default CannedMessage
+export default CannedMessage;
