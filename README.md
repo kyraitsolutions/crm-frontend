@@ -373,6 +373,9 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] **Refreshing a WhatsApp settings page opened Overview:** the route guard redirected before the connection check finished (→ Connect → Overview). It now waits for the check
 - [x] Overview no longer crashes on an incomplete API answer; it shows the error with Try again
 
+- [x] **Overview polish (dark + narrow screens):** health cells stayed inside the rounded card (they poked out of its corners), 5 across only from 1536px; name status in words under the name (was "· available without rev…"), no stray icon on neutral values; detail cards 2 across until 1800px, full IDs and names, rows put the value under the label when it doesn't fit; grids no longer overflow on phones; `timeAgo` says "just now" under a minute or when the server clock is ahead (was "-4478s ago")
+- Tests: `e2e/whatsapp-settings.spec.ts` (6: overview + sub-pages at desktop / tablet / phone, light + dark screenshots `test-results/whatsapp-*.png`, nothing clipped, health cells inside their card)
+
 ### On `fix/integrations`: Settings › Integrations (Figma N9 "Integrations")
 
 - [x] **Real status, no fake directory.** The old page was a hard-coded list (Zoho, Bigin, SMS gateways, Salesforce…) with nothing behind it. Now `pages/Integration/integrations.model.ts` lists only what this CRM uses:

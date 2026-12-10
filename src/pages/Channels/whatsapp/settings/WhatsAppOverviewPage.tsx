@@ -47,7 +47,7 @@ import { useAuthStore } from "@/stores";
 import { useAccountAccessStore } from "@/stores/account-access.store";
 import { timeAgo } from "@/utils/date.utils";
 
-import { AccountDetails, ACCOUNT_MODE, PlanCards, receivingState } from "./WhatsAppAccountDetails";
+import { AccountDetails, ACCOUNT_MODE, NAME_STATUS, PlanCards, receivingState } from "./WhatsAppAccountDetails";
 import { WA_BUTTON, WA_CARD, WhatsAppPageHeader } from "./WhatsAppPageHeader";
 import { WHATSAPP_SETTINGS_BASE } from "./whatsapp-settings-nav";
 import { whatsappOverviewApi, type TOverviewPeriod, type TWhatsAppOverview } from "./whatsapp-overview.api";
@@ -104,7 +104,7 @@ function Delta({ now, before, points, lowerIsBetter }: { now: number | null; bef
         {Math.abs(diff).toLocaleString(undefined, { maximumFractionDigits: 1 })}
         {points ? " pts" : "%"}
       </span>
-      <span className={MUTED}>vs previous {points ? "" : "period"}</span>
+      <span className={MUTED}>vs previous period</span>
     </span>
   );
 }
@@ -124,13 +124,13 @@ function Tile({ icon: Icon, label, value, delta, hint }: { icon: LucideIcon; lab
 function HealthItem({ icon: Icon, label, value, tone, hint, action }: { icon: LucideIcon; label: string; value: string; tone: Tone; hint?: string; action?: ReactNode }) {
   const StateIcon = TONE[tone].icon;
   return (
-    <div className="flex min-w-0 items-start gap-3 px-4 py-3.5 sm:px-5" title={hint}>
+    <div className="flex min-w-0 items-start gap-3 border-l border-t border-[var(--ky-border)] px-4 py-3.5 sm:px-5">
       <Icon className={cn("mt-0.5 size-4 shrink-0", MUTED)} aria-hidden />
       <div className="min-w-0">
         <p className={cn("text-xs", MUTED)}>{label}</p>
-        <p className={cn("mt-0.5 flex items-center gap-1.5 text-sm font-semibold", tone === "neutral" ? "text-[var(--ky-text)]" : TONE[tone].text)}>
-          <StateIcon className="size-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{value}</span>
+        <p className={cn("mt-0.5 flex items-start gap-1.5 text-sm font-semibold", tone === "neutral" ? "text-[var(--ky-text)]" : TONE[tone].text)}>
+          {tone !== "neutral" && <StateIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
+          <span className="min-w-0 break-words">{value}</span>
         </p>
         {hint && <p className={cn("mt-0.5 text-xs", MUTED)}>{hint}</p>}
         {action}
@@ -243,7 +243,7 @@ function OverviewSkeleton() {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading WhatsApp overview">
       <Skeleton className="h-20 rounded-2xl" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-28 rounded-2xl" />
         ))}
@@ -326,8 +326,9 @@ export default function WhatsAppOverviewPage() {
       {
         icon: BadgeCheck,
         label: "Display name",
-        value: phone.verifiedName ? `${phone.verifiedName}${phone.nameStatus && phone.nameStatus !== "APPROVED" ? ` · ${phone.nameStatus.toLowerCase().replace(/_/g, " ")}` : ""}` : "—",
+        value: phone.verifiedName || "—",
         tone: (phone.nameStatus && !["APPROVED", "AVAILABLE_WITHOUT_REVIEW"].includes(phone.nameStatus) ? "warn" : "neutral") as Tone,
+        hint: phone.nameStatus ? NAME_STATUS[phone.nameStatus] ?? phone.nameStatus.toLowerCase().replace(/_/g, " ") : undefined,
       },
     ];
   }, [data]);
@@ -398,8 +399,8 @@ export default function WhatsAppOverviewPage() {
           )}
 
           {/* Account health */}
-          <section aria-labelledby="wa-health" className={WA_CARD}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ky-border)] px-4 py-3 sm:px-5">
+          <section aria-labelledby="wa-health" className={cn(WA_CARD, "overflow-hidden")}>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
               <h2 id="wa-health" className="text-[15px] font-semibold text-[var(--ky-text)]">
                 Account health
               </h2>
@@ -408,7 +409,8 @@ export default function WhatsAppOverviewPage() {
                 {data.account.live.checkedAt && ` · checked with WhatsApp ${timeAgo(data.account.live.checkedAt)}`}
               </p>
             </div>
-            <div className="grid gap-px bg-[var(--ky-border)] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*]:bg-[var(--ky-bg-surface)] [&>*:last-child]:rounded-b-2xl">
+            {/* Cells draw their own top/left lines; -mt/-ml tucks the outer ones under the card edge. */}
+            <div className="-ml-px -mt-px grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
               {health.map(({ fix, ...item }: (typeof health)[number] & { fix?: boolean }) => (
                 <HealthItem
                   key={item.label}
@@ -427,7 +429,7 @@ export default function WhatsAppOverviewPage() {
           </section>
 
           {/* Figures */}
-          <section aria-label="Message figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <section aria-label="Message figures" className="grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 xl:grid-cols-3">
             <Tile icon={Send} label="Sent" value={formatCount(data.messages.current.sent)} delta={<Delta now={data.messages.current.sent} before={data.messages.previous.sent} />} />
             <Tile icon={CheckCheck} label="Delivered" value={percent(data.messages.current.deliveredRate)} delta={<Delta points now={data.messages.current.deliveredRate} before={data.messages.previous.deliveredRate} />} hint="Share of sent messages that reached the phone" />
             <Tile icon={Eye} label="Read" value={percent(data.messages.current.readRate)} delta={<Delta points now={data.messages.current.readRate} before={data.messages.previous.readRate} />} hint="Share of sent messages opened (only when the customer shares read receipts)" />
@@ -442,7 +444,7 @@ export default function WhatsAppOverviewPage() {
           </section>
 
           {/* Trend + set-up */}
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 [&>*]:min-w-0">
             <TrendCard data={data} />
             <section aria-labelledby="wa-setup" className={cn(WA_CARD, "p-2")}>
               <h2 id="wa-setup" className="px-3 pb-1 pt-3 text-[15px] font-semibold text-[var(--ky-text)]">
@@ -467,7 +469,7 @@ export default function WhatsAppOverviewPage() {
           <AccountDetails data={data} onFix={() => void fixReceiving()} fixing={fixing} canEdit={canEdit} />
 
           {/* Profile + plan */}
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 [&>*]:min-w-0">
             <section aria-labelledby="wa-profile" className={cn(WA_CARD, "p-5")}>
               <div className="flex items-center gap-3">
                 {data.account.profile.profilePictureUrl ? (
@@ -478,7 +480,7 @@ export default function WhatsAppOverviewPage() {
                   </span>
                 )}
                 <div className="min-w-0">
-                  <h2 id="wa-profile" className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-[var(--ky-text)]">
+                  <h2 id="wa-profile" className="flex items-start gap-1.5 break-words text-[15px] font-semibold text-[var(--ky-text)]">
                     {data.account.phone.verifiedName || "Business profile"}
                     {data.account.phone.isOfficialBusinessAccount && <BadgeCheck className="size-4 text-[var(--ky-success)]" aria-label="Official business account" />}
                   </h2>

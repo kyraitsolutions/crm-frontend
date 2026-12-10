@@ -54,7 +54,7 @@ export const NAME_STATUS: Record<string, string> = {
   NONE: "Not submitted",
 };
 export const PLATFORM: Record<string, string> = { CLOUD_API: "Registered (Cloud API)", ON_PREMISE: "On-premises API", NOT_APPLICABLE: "Not registered" };
-export const THROUGHPUT: Record<string, string> = { STANDARD: "Standard (up to 80 messages / s)", HIGH: "High (up to 1,000 messages / s)", NOT_APPLICABLE: "Not available" };
+export const THROUGHPUT: Record<string, string> = { STANDARD: "Standard · 80 msg/s", HIGH: "High · 1,000 msg/s", NOT_APPLICABLE: "Not available" };
 export const NUMBER_STATUS: Record<string, string> = { CONNECTED: "Connected", PENDING: "Pending", FLAGGED: "Flagged", RESTRICTED: "Restricted", DISCONNECTED: "Disconnected", BANNED: "Banned", DELETED: "Deleted", MIGRATED: "Migrated", RATE_LIMITED: "Rate limited", UNKNOWN: "Unknown" };
 export const QUALITY_LABEL: Record<string, string> = { GREEN: "High", YELLOW: "Medium", RED: "Low", UNKNOWN: "Not rated yet", NA: "Not rated yet" };
 
@@ -98,7 +98,7 @@ function CopyValue({ value, label }: { value: string | null; label: string }) {
   if (!value) return <span className={MUTED}>—</span>;
   return (
     <span className="inline-flex min-w-0 items-center gap-1">
-      <span className="truncate font-mono text-[13px]">{value}</span>
+      <span className="font-mono text-[13px] tabular-nums">{value}</span>
       <button
         type="button"
         aria-label={copied ? `${label} copied` : `Copy ${label}`}
@@ -119,10 +119,13 @@ function CopyValue({ value, label }: { value: string | null; label: string }) {
 
 function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 py-2.5">
-      <Icon className={cn("size-4 shrink-0", MUTED)} aria-hidden />
-      <dt className={cn("w-36 shrink-0 text-sm", MUTED)}>{label}</dt>
-      <dd className="flex min-w-0 flex-1 justify-end text-right text-sm text-[var(--ky-text)]">{children}</dd>
+    // Wraps: when the value doesn't fit beside the label (phones), it moves under it, right-aligned.
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+      <span className="flex shrink-0 items-center gap-3">
+        <Icon className={cn("size-4 shrink-0", MUTED)} aria-hidden />
+        <dt className={cn("text-sm", MUTED)}>{label}</dt>
+      </span>
+      <dd className="ml-auto flex min-w-0 max-w-full justify-end text-right text-sm text-[var(--ky-text)]">{children}</dd>
     </div>
   );
 }
@@ -163,7 +166,7 @@ export function AccountDetails({ data, onFix, fixing, canEdit }: { data: TWhatsA
   const qualityTone: Tone = phone.qualityRating === "GREEN" ? "good" : phone.qualityRating === "YELLOW" ? "warn" : phone.qualityRating === "RED" ? "bad" : "neutral";
 
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 min-[1800px]:grid-cols-3 [&>*]:min-w-0">
       <Card id="wa-status" title="Connection status">
         <ul className="mt-1 divide-y divide-[var(--ky-border)]">
           <StatusRow
@@ -213,7 +216,7 @@ export function AccountDetails({ data, onFix, fixing, canEdit }: { data: TWhatsA
           </Row>
           <Row icon={Phone} label="Number">{phone.display || "—"}</Row>
           <Row icon={BadgeCheck} label="Display name">
-            <span className="truncate">{phone.verifiedName || "—"}</span>
+            <span className="break-words">{phone.verifiedName || "—"}</span>
           </Row>
           <Row icon={Tag} label="Name status">
             <Pill tone={nameTone}>{(phone.nameStatus && NAME_STATUS[phone.nameStatus]) || human(phone.nameStatus) || "—"}</Pill>
@@ -238,7 +241,7 @@ export function AccountDetails({ data, onFix, fixing, canEdit }: { data: TWhatsA
             <CopyValue value={account.business.id} label="business ID" />
           </Row>
           <Row icon={Building2} label="Business name">
-            <span className="truncate">{account.business.name || "—"}</span>
+            <span className="break-words">{account.business.name || "—"}</span>
           </Row>
         </dl>
         <h3 className={cn("mt-5 text-xs font-semibold uppercase tracking-wide", MUTED)}>WhatsApp Business Account</h3>
@@ -247,7 +250,7 @@ export function AccountDetails({ data, onFix, fixing, canEdit }: { data: TWhatsA
             <CopyValue value={account.waba.id} label="WhatsApp Business Account ID" />
           </Row>
           <Row icon={Building2} label="Account name">
-            <span className="truncate">{account.waba.name || "—"}</span>
+            <span className="break-words">{account.waba.name || "—"}</span>
           </Row>
           <Row icon={Clock} label="Time zone (Meta ID)">{account.waba.timezone || "—"}</Row>
           <Row icon={Megaphone} label="Marketing messages">
