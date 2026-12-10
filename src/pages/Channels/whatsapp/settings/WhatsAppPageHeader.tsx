@@ -1,6 +1,7 @@
 import { ChevronLeft, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { kyraButtonClass } from "@/components/kyra/kyra-button";
 
 /**
  * Every Settings › WhatsApp page opens the same way (Figma N7): brand-tinted icon, "WHATSAPP"
@@ -48,19 +49,15 @@ export function WhatsAppPageHeader({
 }
 
 export const WA_CARD = "rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)]";
-export const WA_BUTTON =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3.5 text-sm font-medium text-[var(--ky-text)] outline-none transition-colors hover:bg-[var(--ky-bg-surface-sunken)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:opacity-50";
-export const WA_PRIMARY =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[var(--ky-brand-solid)] px-4 text-sm font-semibold text-[var(--ky-brand-on-solid)] outline-none transition-colors hover:bg-[var(--ky-primary-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:opacity-50";
+// Buttons come from the shared Kyra button (components/kyra/kyra-button.tsx); these names stay for the WhatsApp pages.
+export const WA_BUTTON = kyraButtonClass({ variant: "secondary", size: "sm" });
+export const WA_PRIMARY = kyraButtonClass({ variant: "primary", size: "sm" });
 /** Soft red button (Disconnect, Delete) used before the action is confirmed. */
-export const WA_DANGER_SOFT =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[var(--ky-danger-bg)] px-4 text-sm font-medium text-[var(--ky-danger)] outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--ky-danger)_18%,var(--ky-bg-surface))] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:opacity-50";
-export const WA_DANGER =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[var(--ky-danger)] px-4 text-sm font-semibold text-white outline-none transition-colors hover:bg-[color-mix(in_oklab,var(--ky-danger)_88%,black)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:opacity-60";
+export const WA_DANGER_SOFT = kyraButtonClass({ variant: "danger", size: "sm" });
+export const WA_DANGER = kyraButtonClass({ variant: "danger-solid", size: "sm" });
 /** Table head row: sunken band, small grey labels. */
 export const WA_THEAD = "border-b border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] text-left text-xs text-[var(--ky-text-secondary)]";
-export const WA_ICON_BUTTON =
-  "inline-grid size-8 place-items-center rounded-lg text-[var(--ky-text-secondary)] outline-none transition-colors hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]";
+export const WA_ICON_BUTTON = kyraButtonClass({ variant: "ghost", size: "icon-sm", className: "size-8 text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]" });
 
 /** Centred message inside a card: icon tile, title, one line, optional action (empty, error, no access). */
 export function WhatsAppStateCard({

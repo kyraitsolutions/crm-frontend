@@ -174,6 +174,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [ ] Remove the old `components/app-sidebar.tsx`, `nav-main.tsx`, `nav-user.tsx`, `site-header.tsx` and `pages/Profile/UserProfile/pages/Profile.tsx` once the new shell has been live for a while (no longer used)
 - [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
 - [ ] Unify icons on Lucide (Tabler is used in 9 files, react-icons in 37)
+- [ ] Move old buttons (`components/ui/button.tsx`, hand-written classes) to `KyraButton` module by module
 - [ ] Move remaining dropdowns to `KyraSelectField` / `KyraCombobox` module by module (e.g. `components/common/CountryCodeSelect` in the WhatsApp template builder and broadcast dialog → `KyraPhoneField`)
 - [ ] Address suggestions (Google Places) and company auto-fill from the email domain: waiting for API keys
 
@@ -439,7 +440,16 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - The picker's "Create workspace" opens it directly (`?create=1`)
 - [x] **Delete** only after typing the workspace name. The workspace you're in and your only workspace can't be deleted; the dialog says why
 - [x] Dialogs use `--ky-*` surface tokens (the shared dialog's `bg-background` isn't themed for every page)
-- Tests: `pages/Settings/__tests__/workspaces-settings.test.tsx` (10). Screenshots: `e2e/settings-workspaces.spec.ts` (`test-results/workspaces-*.png`: desktop / tablet / phone, light + dark)
+- [x] **Fix: "Create workspace" on the picker broke the page.** It sent you to Settings › Workspaces before any workspace was open. Workspace permissions load only after one is opened, so the page showed a spinner forever and the menu hid "Workspaces". Now:
+  - Create opens a dialog on the picker itself (`components/workspace/workspace-editor.tsx`, shared with Settings)
+  - Settings › Workspaces and its menu item check the user's organisation permissions (`RequirePermission orgLevel`, `settingsGroupsFor(…, orgPermissions)`), so the page opens with no workspace chosen
+- [x] **Plan limit shown up front** (`components/workspace/workspace-quota.tsx`): "2 of 3 workspaces used on your Pro plan" on the picker and in Settings. When the plan is full, Create is disabled with "Upgrade to add more". The server already refuses extra workspaces (`POST /account` → 403); that message still shows in the dialog if it happens
+- [x] **`KyraButton`** (`components/kyra/kyra-button.tsx`), from the design system "Button hierarchy":
+  - Variants: primary, secondary, ghost, danger (soft), danger-solid, link
+  - Sizes: sm, md, lg, icon, icon-sm
+  - `loading` + `loadingText`, and `asChild` for links. `kyraButtonClass()` gives the same classes for other elements
+  - The WhatsApp settings button constants, the workspace pages, the picker and the invitation page use it. **Use it for every new button**
+- Tests: `pages/Settings/__tests__/workspaces-settings.test.tsx` (11), `components/kyra/__tests__/kyra-button.test.tsx` (5), picker limit and dialog in `pages/__tests__/n1-pages.test.tsx`; e2e repeats the reported steps (no workspace → Create → dialog; Settings › Workspaces opens). Screenshots: `e2e/settings-workspaces.spec.ts` (`test-results/workspaces-*.png`: desktop / tablet / phone, light + dark)
 
 ### Work plan (one area per day; UI and its API fixed together)
 

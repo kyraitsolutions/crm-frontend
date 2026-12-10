@@ -1,12 +1,14 @@
-import { ArrowRight, Check, FolderKanban, Loader2, Mail, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Check, FolderKanban, Mail, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { kyraInputClass } from "@/components/kyra";
+import { KyraButton, kyraButtonClass, kyraInputClass } from "@/components/kyra";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { WorkspaceQuota, useWorkspaceQuota } from "@/components/workspace/workspace-quota";
+import { WORKSPACE_DIALOG, WorkspaceEditor, type TWorkspaceEditor } from "@/components/workspace/workspace-editor";
 import { WORKSPACE_TILES, initials, planBadgeClass, workspaceMeta, type TWorkspaceSummary } from "@/components/workspace/workspace-display";
 import { COOKIES_STORAGE } from "@/constants";
-import { ACCOUNT_PATHS, ROUTES } from "@/constants/routes";
+import { ACCOUNT_PATHS } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { hasPermission } from "@/rbac";
 import { ToastMessageService } from "@/services";
@@ -21,43 +23,15 @@ import { CookieUtils } from "@/utils/cookie-storage.utils";
 // Create, rename / change email, open, delete (type the name to confirm). The workspace you are
 // in and the organisation's last workspace can't be deleted (the server refuses both as well).
 
-const NAME_MAX = 60;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-const BUTTON =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:cursor-not-allowed disabled:opacity-50";
-const PRIMARY = cn(BUTTON, "bg-[var(--ky-brand-solid)] text-[var(--ky-brand-on-solid)] hover:bg-[var(--ky-primary-hover)]");
-const OUTLINE = cn(BUTTON, "border border-[var(--ky-border-strong,var(--ky-border))] bg-[var(--ky-bg-surface)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)]");
-const DANGER = cn(BUTTON, "bg-[var(--ky-danger)] text-white hover:opacity-90");
-const ICON_BUTTON =
-  "grid size-9 place-items-center rounded-lg text-[var(--ky-text-secondary)] outline-none transition-colors hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]";
-// The shared dialog uses the legacy --background, which stays white in dark mode: use Kyra surface tokens.
-const DIALOG = "border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)] sm:max-w-md [&_[data-slot=dialog-description]]:text-[var(--ky-text-secondary)]";
+const ICON_BUTTON = kyraButtonClass({ variant: "ghost", size: "icon-sm", className: "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]" });
+const DIALOG = WORKSPACE_DIALOG;
 const CARD = "flex flex-col rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-4";
-
-type TForm = { accountName: string; email: string };
-type TErrors = Partial<Record<keyof TForm | "form", string>>;
-type TEditor = { mode: "create" } | { mode: "edit"; account: IAccount };
-
-export function validateWorkspace(form: TForm): TErrors {
-  const errors: TErrors = {};
-  const name = form.accountName.trim();
-  if (name.length < 2) errors.accountName = "Enter a workspace name (at least 2 characters).";
-  else if (name.length > NAME_MAX) errors.accountName = `Keep the name under ${NAME_MAX} characters.`;
-  if (!EMAIL_RE.test(form.email.trim())) errors.email = "Enter a valid email address.";
-  return errors;
-}
-
-/** Server error → which field it belongs to. */
-export function workspaceErrorFor(error: ApiError | undefined): TErrors {
-  if (error?.code === "WORKSPACE_EMAIL_TAKEN") return { email: error.message || "A workspace already uses this email." };
-  if (error?.code === "WORKSPACE_INVALID") return /email/i.test(error.message) ? { email: error.message } : { accountName: error.message };
-  if (error?.status === 403) return { form: error.message || "Your plan's workspace limit is reached." };
-  return { form: error?.message || "Couldn't save. Check your connection and try again." };
-}
 
 const service = new AccountService();
 const toast = new ToastMessageService();
+
+export { validateWorkspace, workspaceErrorFor } from "@/components/workspace/workspace-editor";
 
 export default function WorkspacesSettingsPage() {
   const navigate = useNavigate();
@@ -67,9 +41,10 @@ export default function WorkspacesSettingsPage() {
   const accounts = useAccountsStore((s) => s.accounts) as IAccount[];
   const [summaries, setSummaries] = useState<Record<string, TWorkspaceSummary>>({});
   const [status, setStatus] = useState<"loading" | "ready" | "error">(accounts.length ? "ready" : "loading");
-  const [editor, setEditor] = useState<TEditor | null>(null);
+  const [editor, setEditor] = useState<TWorkspaceEditor | null>(null);
   const [deleting, setDeleting] = useState<IAccount | null>(null);
 
+  const quota = useWorkspaceQuota(accounts.length);
   const can = {
     create: hasPermission(user?.permissions, "accounts.create"),
     edit: hasPermission(user?.permissions, "accounts.edit"),
@@ -94,11 +69,11 @@ export default function WorkspacesSettingsPage() {
   // The picker's "Create workspace" opens here with ?create=1.
   useEffect(() => {
     if (params.get("create") === "1") {
-      if (can.create) setEditor({ mode: "create" });
+      if (can.create && !quota.atLimit) setEditor({ mode: "create" });
       params.delete("create");
       setParams(params, { replace: true });
     }
-  }, [params, setParams, can.create]);
+  }, [params, setParams, can.create, quota.atLimit]);
 
   // The workspace you're in first, then by name.
   const sorted = useMemo(
@@ -138,11 +113,12 @@ export default function WorkspacesSettingsPage() {
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ky-primary-text)]">Settings</p>
           <h1 className="mt-1 text-xl font-semibold text-[var(--ky-text)]">Workspaces</h1>
           <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">Each workspace has its own leads, inbox, channels and team.</p>
+          <WorkspaceQuota quota={quota} className="mt-2" />
         </div>
         {can.create && status !== "error" && (
-          <button type="button" onClick={() => setEditor({ mode: "create" })} className={PRIMARY}>
+          <KyraButton onClick={() => setEditor({ mode: "create" })} disabled={quota.atLimit} title={quota.atLimit ? "Your plan's workspace limit is reached" : undefined}>
             <Plus className="size-4" aria-hidden /> Create workspace
-          </button>
+          </KyraButton>
         )}
       </div>
 
@@ -163,9 +139,9 @@ export default function WorkspacesSettingsPage() {
           </span>
           <p className="mt-4 text-base font-semibold text-[var(--ky-text)]">Couldn't load your workspaces</p>
           <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">Check your connection and try again.</p>
-          <button type="button" onClick={() => void load()} className={cn(OUTLINE, "mt-5")}>
+          <KyraButton variant="secondary" onClick={() => void load()} className="mt-5">
             Try again
-          </button>
+          </KyraButton>
         </div>
       ) : sorted.length === 0 ? (
         <div className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-[var(--ky-border-strong,var(--ky-border))] bg-[var(--ky-bg-surface)] px-6 py-12 text-center">
@@ -175,9 +151,9 @@ export default function WorkspacesSettingsPage() {
           <p className="mt-4 text-base font-semibold text-[var(--ky-text)]">No workspaces yet</p>
           <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">Create one to start capturing leads and conversations.</p>
           {can.create && (
-            <button type="button" onClick={() => setEditor({ mode: "create" })} className={cn(PRIMARY, "mt-5")}>
+            <KyraButton onClick={() => setEditor({ mode: "create" })} className="mt-5">
               <Plus className="size-4" aria-hidden /> Create workspace
-            </button>
+            </KyraButton>
           )}
         </div>
       ) : (
@@ -254,136 +230,6 @@ export default function WorkspacesSettingsPage() {
   );
 }
 
-function FieldError({ id, text }: { id: string; text?: string }) {
-  return text ? (
-    <p id={id} className="mt-1.5 text-xs text-[var(--ky-danger)]">
-      {text}
-    </p>
-  ) : null;
-}
-
-function WorkspaceEditor({ editor, onClose, onSaved }: { editor: TEditor | null; onClose: () => void; onSaved: (account: IAccount, created: boolean) => void }) {
-  const editing = editor?.mode === "edit" ? editor.account : null;
-  const [form, setForm] = useState<TForm>({ accountName: "", email: "" });
-  const [errors, setErrors] = useState<TErrors>({});
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!editor) return;
-    setForm({ accountName: editing?.accountName ?? "", email: editing?.email ?? "" });
-    setErrors({});
-  }, [editor, editing]);
-
-  const unchanged = !!editing && form.accountName.trim() === editing.accountName && form.email.trim().toLowerCase() === editing.email.toLowerCase();
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const found = validateWorkspace(form);
-    setErrors(found);
-    if (Object.keys(found).length) {
-      document.getElementById(found.accountName ? "workspace-name" : "workspace-email")?.focus();
-      return;
-    }
-    setSaving(true);
-    const body = { accountName: form.accountName.trim(), email: form.email.trim().toLowerCase() };
-    try {
-      if (editing) {
-        const res = await service.updateAccount(editing.id, body);
-        onSaved({ ...editing, ...body, ...((res?.data as { doc?: IAccount })?.doc ?? {}) }, false);
-      } else {
-        const res = await service.createAccount(body);
-        const doc = (res?.data as { doc?: Partial<IAccount> })?.doc ?? {};
-        onSaved({ status: "active", createdAt: new Date().toISOString(), ...body, ...doc, id: String(doc.id ?? "") } as IAccount, true);
-      }
-    } catch (error) {
-      setErrors(workspaceErrorFor(error as ApiError));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const set = (key: keyof TForm) => (value: string) => {
-    setForm((f) => ({ ...f, [key]: value }));
-    setErrors((e) => ({ ...e, [key]: undefined, form: undefined }));
-  };
-
-  return (
-    <Dialog open={!!editor} onOpenChange={(next) => !next && !saving && onClose()}>
-      <DialogContent className={DIALOG}>
-        <DialogHeader>
-          <DialogTitle>{editing ? "Edit workspace" : "Create workspace"}</DialogTitle>
-          <DialogDescription>{editing ? "Change the name or the contact email." : "A new workspace starts empty: its own leads, inbox and channels."}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} noValidate className="grid gap-4">
-          <div>
-            <label htmlFor="workspace-name" className="text-xs font-medium text-[var(--ky-text-secondary)]">
-              Workspace name
-            </label>
-            <input
-              id="workspace-name"
-              value={form.accountName}
-              onChange={(e) => set("accountName")(e.target.value)}
-              maxLength={NAME_MAX + 10}
-              autoFocus
-              placeholder="e.g. Northstar Sales"
-              aria-invalid={!!errors.accountName}
-              aria-describedby={errors.accountName ? "workspace-name-error" : undefined}
-              className={cn(kyraInputClass, "mt-1.5")}
-            />
-            <FieldError id="workspace-name-error" text={errors.accountName} />
-          </div>
-          <div>
-            <label htmlFor="workspace-email" className="text-xs font-medium text-[var(--ky-text-secondary)]">
-              Workspace email
-            </label>
-            <input
-              id="workspace-email"
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              value={form.email}
-              onChange={(e) => set("email")(e.target.value)}
-              placeholder="sales@company.com"
-              aria-invalid={!!errors.email}
-              aria-describedby={errors.email ? "workspace-email-error" : "workspace-email-hint"}
-              className={cn(kyraInputClass, "mt-1.5")}
-            />
-            {errors.email ? (
-              <FieldError id="workspace-email-error" text={errors.email} />
-            ) : (
-              <p id="workspace-email-hint" className="mt-1.5 text-xs text-[var(--ky-text-secondary)]">
-                Each workspace needs its own email.
-              </p>
-            )}
-          </div>
-          {errors.form && (
-            <div role="alert" className="rounded-xl bg-[var(--ky-danger-bg)] px-3 py-2.5 text-sm text-[var(--ky-danger)]">
-              {errors.form}
-              {/limit/i.test(errors.form) && (
-                <>
-                  {" "}
-                  <Link to={`${ROUTES.DASHBOARD}/settings/my-plan`} className="font-medium underline">
-                    See your plan
-                  </Link>
-                </>
-              )}
-            </div>
-          )}
-          <DialogFooter className="mt-1 gap-2">
-            <button type="button" onClick={onClose} disabled={saving} className={OUTLINE}>
-              Cancel
-            </button>
-            <button type="submit" disabled={saving || unchanged} className={PRIMARY}>
-              {saving && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {editing ? (saving ? "Saving…" : "Save changes") : saving ? "Creating…" : "Create workspace"}
-            </button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 function DeleteWorkspace({
   account,
   isCurrent,
@@ -434,9 +280,9 @@ function DeleteWorkspace({
         </DialogHeader>
         {blocked ? (
           <DialogFooter>
-            <button type="button" onClick={onClose} className={OUTLINE}>
+            <KyraButton variant="secondary" onClick={onClose}>
               Got it
-            </button>
+            </KyraButton>
           </DialogFooter>
         ) : (
           <form
@@ -458,13 +304,12 @@ function DeleteWorkspace({
               </p>
             )}
             <DialogFooter className="gap-2">
-              <button type="button" onClick={onClose} disabled={busy} className={OUTLINE}>
+              <KyraButton variant="secondary" onClick={onClose} disabled={busy}>
                 Keep workspace
-              </button>
-              <button type="submit" disabled={!matches || busy} className={DANGER}>
-                {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {busy ? "Deleting…" : "Delete workspace"}
-              </button>
+              </KyraButton>
+              <KyraButton type="submit" variant="danger-solid" disabled={!matches} loading={busy} loadingText="Deleting…">
+                Delete workspace
+              </KyraButton>
             </DialogFooter>
           </form>
         )}

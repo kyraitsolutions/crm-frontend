@@ -1,4 +1,5 @@
 // Kyra design-system components (ky-* tokens). Reusable on any page.
+export { KyraButton, kyraButtonClass, type TKyraButtonProps, type TKyraButtonVariant, type TKyraButtonSize } from "./kyra-button";
 export { KyraCheckbox, KyraCheckboxBox } from "./kyra-checkbox";
 export { KyraLogo } from "./kyra-logo";
 export { KyraRadioGroup } from "./kyra-radio-group";

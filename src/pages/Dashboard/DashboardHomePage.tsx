@@ -1,14 +1,19 @@
 import { ArrowRight, BarChart3, Building2, MessageSquareText, Plus, UserPlus, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
+import { KyraButton } from "@/components/kyra";
+import { WorkspaceEditor } from "@/components/workspace/workspace-editor";
+import { WorkspaceQuota, useWorkspaceQuota } from "@/components/workspace/workspace-quota";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COOKIES_STORAGE } from "@/constants";
-import { ACCOUNT_PATHS, ROUTES } from "@/constants/routes";
+import { ACCOUNT_PATHS } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { AccountService } from "@/services/account.service";
 import { AuthStoreManager, useAuthStore } from "@/stores";
-import { useAccountsStore } from "@/stores/accounts.store";
+import { AccountsStoreManager, useAccountsStore } from "@/stores/accounts.store";
+import { hasPermission } from "@/rbac";
+import { ToastMessageService } from "@/services";
 import type { IAccount } from "@/types/accounts.type";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
 import { WORKSPACE_TILES as TILES, initials, planBadgeClass, workspaceMeta, type TWorkspaceSummary } from "@/components/workspace/workspace-display";
@@ -33,6 +38,7 @@ const DashboardHomePage = () => {
   const accounts = useAccountsStore((state) => state.accounts) as IAccount[];
   const [summaries, setSummaries] = useState<Record<string, TWorkspaceSummary>>({});
   const [loaded, setLoaded] = useState(accounts.length > 0);
+  const [creating, setCreating] = useState(false);
   const firstName = user?.userProfile?.firstName || user?.firstName || "";
 
   // The list comes from the app layout; the card details (members, plan, activity) from one call.
@@ -69,14 +75,22 @@ const DashboardHomePage = () => {
     navigate(`${ACCOUNT_PATHS.byId(account.id)}${path}`);
   };
 
-  const createLink = (
-    <Link
-      to={`${ROUTES.DASHBOARD}/settings/workspace?create=1`}
-      className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--ky-border-strong,var(--ky-border))] bg-[var(--ky-bg-surface)] px-4 text-sm font-medium text-[var(--ky-text)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
-    >
-      <Plus className="size-4" aria-hidden /> Create workspace
-    </Link>
-  );
+  // Create opens a dialog right here: Settings isn't usable until a workspace is chosen.
+  const canCreate = hasPermission(user?.permissions, "accounts.create");
+  const quota = useWorkspaceQuota(accounts.length);
+  const created = (account: IAccount) => {
+    new AccountsStoreManager().setAccountTop(account);
+    new ToastMessageService().success(`${account.accountName} created`);
+    setCreating(false);
+  };
+  const createLink = canCreate ? (
+    <div className="flex flex-col items-start gap-2">
+      <KyraButton variant="secondary" onClick={() => setCreating(true)} disabled={quota.atLimit}>
+        <Plus aria-hidden /> Create workspace
+      </KyraButton>
+      <WorkspaceQuota quota={quota} />
+    </div>
+  ) : null;
 
   return (
     <div className="mx-auto w-full max-w-[1072px] px-6 py-10 sm:py-14">
@@ -166,6 +180,7 @@ const DashboardHomePage = () => {
           )}
         </>
       )}
+      <WorkspaceEditor editor={creating ? { mode: "create" } : null} onClose={() => setCreating(false)} onSaved={created} />
     </div>
   );
 };

@@ -28,12 +28,14 @@ import { RequirePermission } from "./route-access/RequirePermission";
 function Guard({
   permission,
   children,
+  orgLevel,
 }: {
   permission: string | string[];
   children: ReactNode;
+  orgLevel?: boolean;
 }) {
   return (
-    <RequirePermission permission={permission}>{children}</RequirePermission>
+    <RequirePermission permission={permission} orgLevel={orgLevel}>{children}</RequirePermission>
   );
 }
 
@@ -84,7 +86,7 @@ export const settingRoutes: RouteObject[] = [
           {
             path: "workspace",
             element: (
-              <Guard permission={PERMISSIONS.ACCOUNTS.VIEW}>{page(<WorkspacesSettingsPage />)}</Guard>
+              <Guard permission={PERMISSIONS.ACCOUNTS.VIEW} orgLevel>{page(<WorkspacesSettingsPage />)}</Guard>
             ),
           },
 

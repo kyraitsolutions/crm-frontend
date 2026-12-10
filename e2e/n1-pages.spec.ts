@@ -56,6 +56,27 @@ for (const size of SIZES) {
       await shoot(page, `picker-${size.name}`);
       await page.getByRole("button", { name: "Open Kyra Support" }).hover();
       await page.screenshot({ path: `test-results/n1-picker-hover-${size.name}-light.png` });
+
+      // Create workspace opens a dialog on the picker (it used to send you to Settings, which
+      // can't load before a workspace is chosen).
+      await page.getByRole("button", { name: "Create workspace" }).click();
+      await expect(page.getByRole("dialog", { name: "Create workspace" })).toBeVisible();
+      expect(page.url()).toMatch(/\/dashboard$/);
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `test-results/n1-picker-create-${size.name}-light.png` });
+    });
+
+    test("settings › workspaces opens before a workspace is chosen", async ({ page }) => {
+      await stubApp(page);
+      await page.context().clearCookies({ name: "_pre-app-account-xd-uid-pmn" });
+      // No workspace open → no workspace permissions (the old page waited for them forever).
+      await page.route(`${API}/api/account/*/access`, (route) => route.fulfill({ status: 404, json: { success: false } }));
+      await page.route(`${API}/api/account`, (route) =>
+        route.fulfill({ json: envelope({ docs: [{ id: "w1", accountName: "Northstar Realty", email: "sales@northstar.test", status: "active", createdAt: "2026-01-01T00:00:00.000Z" }] }) }),
+      );
+      await page.goto("/dashboard/settings/workspace");
+      await expect(page.getByRole("heading", { name: "Workspaces" })).toBeVisible();
+      await expect(page.getByText("Northstar Realty")).toBeVisible();
     });
 
     test("accept team invitation", async ({ page }) => {

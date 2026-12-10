@@ -39,6 +39,8 @@ export type TSettingsLink = {
   to: string;
   icon: LucideIcon;
   permission?: string | string[];
+  /** Checked against the user's organisation permissions too (shown before a workspace is open). */
+  orgLevel?: boolean;
   /** Opens in a new tab (live API docs). */
   external?: boolean;
   /** Paths under `to` that are not this settings page (full-screen tools). */
@@ -70,7 +72,7 @@ export const SETTINGS_GROUPS: TSettingsGroup[] = [
     label: "Workspace",
     links: [
       { id: "company", icon: Building2, label: "Company details", to: `${BASE}/company-details`, permission: PERMISSIONS.ORGANIZATION.VIEW },
-      { id: "workspaces", icon: FolderKanban, label: "Workspaces", to: `${BASE}/workspace`, permission: PERMISSIONS.ACCOUNTS.VIEW },
+      { id: "workspaces", icon: FolderKanban, label: "Workspaces", to: `${BASE}/workspace`, permission: PERMISSIONS.ACCOUNTS.VIEW, orgLevel: true },
       { id: "users", icon: Users, label: "Users", to: `${BASE}/users`, permission: PERMISSIONS.TEAMS.VIEW },
       { id: "roles", icon: ShieldCheck, label: "Roles & permissions", to: `${BASE}/roles`, permission: PERMISSIONS.ROLE.VIEW },
       { id: "configuration", icon: SlidersHorizontal, label: "Configuration", to: `${BASE}/configuration`, permission: PERMISSIONS.CONFIGURATION.VIEW },
@@ -112,10 +114,12 @@ export const SETTINGS_GROUPS: TSettingsGroup[] = [
   },
 ];
 
-export const settingsGroupsFor = (permissions: string[]) =>
+export const settingsGroupsFor = (permissions: string[], orgPermissions: string[] = []) =>
   SETTINGS_GROUPS.map((group) => ({
     ...group,
-    links: group.links.filter((link) => !link.permission || hasPermission(permissions, link.permission)),
+    links: group.links.filter(
+      (link) => !link.permission || hasPermission(link.orgLevel ? [...orgPermissions, ...permissions] : permissions, link.permission),
+    ),
   })).filter((group) => group.links.length > 0);
 
 const norm = (path: string) => path.replace(/\/+$/, "");

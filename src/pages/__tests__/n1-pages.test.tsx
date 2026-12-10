@@ -28,6 +28,9 @@ vi.mock("@/stores", async (orig) => ({
   },
 }));
 
+const sub = vi.hoisted(() => ({ value: { limits: { accounts: 5 }, usage: { accounts: 2 }, plan: { name: "Pro" }, loading: false } as Record<string, unknown> }));
+vi.mock("@/hooks/useSubscription", () => ({ useSubscription: () => sub.value }));
+
 const renderAt = (ui: ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 beforeEach(() => {
@@ -51,7 +54,7 @@ describe("workspace picker", () => {
   });
 
   it("lists workspaces with plan and members, and opens the most recent from a shortcut", async () => {
-    auth.user = { email: "a@x.com", firstName: "Asha" };
+    auth.user = { email: "a@x.com", firstName: "Asha", permissions: ["*"] } as never;
     useAccountsStore.setState({
       accounts: [
         { id: "a1", accountName: "Acme Sales", email: "a@x.com" },
@@ -72,13 +75,30 @@ describe("workspace picker", () => {
     expect(await screen.findByText("Pro")).toBeInTheDocument();
     expect(screen.getByText("Starter trial")).toBeInTheDocument();
     expect(screen.getByText(/4 members/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Create workspace/ })).toHaveAttribute("href", "/dashboard/settings/workspace?create=1");
+    // Create opens a dialog on the picker itself (Settings needs a workspace to be open).
+    expect(screen.getByText(/2 of 5 workspaces used on your Pro plan/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Create workspace/ }));
+    expect(await screen.findByRole("dialog", { name: "Create workspace" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("button", { name: /Inbox/ }));
     expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/a2.*\/live-chat$/));
 
     await userEvent.click(screen.getByRole("button", { name: "Open Acme Sales" }));
     expect(navigate).toHaveBeenLastCalledWith(expect.stringMatching(/a1$/));
+  });
+});
+
+describe("workspace picker plan limit", () => {
+  it("disables Create and offers an upgrade when the plan is full", async () => {
+    auth.user = { email: "a@x.com", permissions: ["*"] } as never;
+    sub.value = { limits: { accounts: 2 }, usage: { accounts: 2 }, plan: { name: "Starter" }, loading: false };
+    useAccountsStore.setState({ accounts: [{ id: "a1", accountName: "Acme", email: "a@x.com" }] } as never);
+    vi.spyOn(AccountService.prototype, "getWorkspaceSummaries").mockResolvedValue({ data: { docs: [] } } as never);
+    renderAt(<DashboardHomePage />);
+    expect(await screen.findByRole("button", { name: /Create workspace/ })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Upgrade to add more" })).toHaveAttribute("href", "/dashboard/settings/subscription");
+    sub.value = { limits: { accounts: 5 }, usage: { accounts: 2 }, plan: { name: "Pro" }, loading: false };
   });
 });
 

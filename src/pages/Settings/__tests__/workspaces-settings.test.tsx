@@ -23,6 +23,9 @@ vi.mock("@/stores", async (orig) => ({
 }));
 vi.mock("@/services", async (orig) => ({ ...(await orig<object>()), ToastMessageService: class { success = toastSuccess; error = vi.fn(); apiError = vi.fn(); } }));
 
+const sub = vi.hoisted(() => ({ value: { limits: { accounts: 5 }, usage: { accounts: 2 }, plan: { name: "Pro" }, loading: false } as Record<string, unknown> }));
+vi.mock("@/hooks/useSubscription", () => ({ useSubscription: () => sub.value }));
+
 const WORKSPACES = [
   { id: "w2", accountName: "Beta Support", email: "beta@x.com", status: "active", createdAt: "2026-01-01T00:00:00.000Z" },
   { id: "w1", accountName: "Acme Sales", email: "acme@x.com", status: "active", createdAt: "2026-01-01T00:00:00.000Z" },
@@ -142,6 +145,16 @@ describe("Settings › Workspaces", () => {
     expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Delete / })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows the plan limit and blocks Create when it's reached", async () => {
+    sub.value = { limits: { accounts: 2 }, usage: { accounts: 2 }, plan: { name: "Starter" }, loading: false };
+    renderPage("/dashboard/settings/workspace?create=1");
+    await screen.findByRole("list", { name: "Workspaces" });
+    expect(screen.getByText(/2 of 2 workspaces used on your Starter plan/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create workspace" })).toBeDisabled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    sub.value = { limits: { accounts: 5 }, usage: { accounts: 2 }, plan: { name: "Pro" }, loading: false };
   });
 
   it("offers a retry when the list fails", async () => {

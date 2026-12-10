@@ -2,6 +2,7 @@ import { CircleCheck, Loader2, Mail, MailX, TriangleAlert, type LucideIcon } fro
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { KyraButton } from "@/components/kyra";
 import { KyraBareFrame } from "@/components/shell/kyra-bare-frame";
 import { cn } from "@/lib/utils";
 import { clearSession } from "@/pages/Auth/utils/auth-session";
@@ -21,9 +22,6 @@ type TState =
   | { step: "declined"; invite: TInvitation };
 
 const service = new InvitationService();
-const BUTTON = "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:opacity-60";
-const OUTLINE = cn(BUTTON, "border border-[var(--ky-border-strong,var(--ky-border))] bg-[var(--ky-bg-surface)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)]");
-const PRIMARY = cn(BUTTON, "bg-[var(--ky-brand-solid)] text-[var(--ky-brand-on-solid)] hover:bg-[var(--ky-primary-hover)]");
 
 export function problemFor(error: ApiError | undefined) {
   if (error?.code === "INVITE_EXPIRED" || error?.status === 410)
@@ -101,15 +99,15 @@ export const AcceptInvitationPage = () => {
           <Card icon={Mail} eyebrow="Team invitation" title="Opening your invitation…" busy />
         ) : state.step === "problem" ? (
           <Card icon={TriangleAlert} tone="warning" title={state.title} text={state.text}>
-            <button type="button" onClick={() => navigate("/login")} className={cn(PRIMARY, "mt-6 w-full")}>
+            <KyraButton onClick={() => navigate("/login")} className="mt-6 w-full">
               Go to sign in
-            </button>
+            </KyraButton>
           </Card>
         ) : state.step === "joined" ? (
           <Card icon={CircleCheck} tone="success" eyebrow="Team invitation" title={`You're in ${state.invite.workspaceName}`} text={`Sign in as ${state.invite.email} to start.`}>
-            <button type="button" onClick={openKyra} className={cn(PRIMARY, "mt-6 w-full")}>
+            <KyraButton onClick={openKyra} className="mt-6 w-full">
               Open Kyra
-            </button>
+            </KyraButton>
           </Card>
         ) : state.step === "declined" ? (
           <Card icon={MailX} eyebrow="Team invitation" title="Invitation declined" text={`You won't join ${state.invite.workspaceName}. You can close this page.`} />
@@ -127,14 +125,12 @@ export const AcceptInvitationPage = () => {
               </div>
             )}
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <button type="button" disabled={Boolean(busy)} onClick={() => void decline(state.invite)} className={OUTLINE}>
-                {busy === "decline" && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {busy === "decline" ? "Declining…" : "Decline"}
-              </button>
-              <button type="button" disabled={Boolean(busy)} onClick={() => void accept(state.invite)} className={PRIMARY}>
-                {busy === "accept" && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {busy === "accept" ? "Accepting…" : "Accept"}
-              </button>
+              <KyraButton variant="secondary" disabled={busy === "accept"} loading={busy === "decline"} loadingText="Declining…" onClick={() => void decline(state.invite)}>
+                Decline
+              </KyraButton>
+              <KyraButton disabled={busy === "decline"} loading={busy === "accept"} loadingText="Accepting…" onClick={() => void accept(state.invite)}>
+                Accept
+              </KyraButton>
             </div>
           </Card>
         )}

@@ -5,6 +5,7 @@ import Header from "@/components/setting/Header";
 import { KyraSubnavPanel, KyraSubnavTabs } from "@/components/shell/kyra-subnav";
 import { activeSettingsLink, settingsGroupsFor } from "@/pages/Settings/settings-nav";
 import { useAccountAccessStore } from "@/stores/account-access.store";
+import { useAuthStore } from "@/stores";
 
 // Settings (Figma 12:7522). From 1024px the menu is a panel docked beside the main sidebar
 // (KyraSubnavPanel: foldable groups, icon rail, remembered on the device). Below 1024px: a
@@ -14,7 +15,8 @@ import { useAccountAccessStore } from "@/stores/account-access.store";
 
 function useSettingsGroups() {
   const permissions = useAccountAccessStore((state) => state.permissions);
-  return useMemo(() => settingsGroupsFor(permissions ?? []), [permissions]);
+  const userPermissions = useAuthStore((state) => state.user?.permissions);
+  return useMemo(() => settingsGroupsFor(permissions ?? [], userPermissions ?? []), [permissions, userPermissions]);
 }
 
 const SettingLayout = () => {
