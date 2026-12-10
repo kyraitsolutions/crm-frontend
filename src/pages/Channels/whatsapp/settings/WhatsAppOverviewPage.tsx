@@ -15,6 +15,7 @@ import {
   Inbox,
   Layers,
   LayoutDashboard,
+  Loader2,
   Mail,
   MapPin,
   Megaphone,
@@ -25,7 +26,8 @@ import {
   Send,
   ShieldCheck,
   Smartphone,
-  Webhook,
+  Star,
+  Zap,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -39,8 +41,13 @@ import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.
 import { cn } from "@/lib/utils";
 import { ChartCard, ChartEmpty } from "@/pages/Dashboard/home/components/chart-card";
 import { formatCount, shortDay } from "@/pages/Dashboard/home/dashboard-home.utils";
+import { hasPermission, PERMISSIONS } from "@/rbac";
+import { ToastMessageService } from "@/services";
 import { useAuthStore } from "@/stores";
+import { useAccountAccessStore } from "@/stores/account-access.store";
+import { timeAgo } from "@/utils/date.utils";
 
+import { AccountDetails, ACCOUNT_MODE, PlanCards, receivingState } from "./WhatsAppAccountDetails";
 import { WA_BUTTON, WA_CARD, WhatsAppPageHeader } from "./WhatsAppPageHeader";
 import { WHATSAPP_SETTINGS_BASE } from "./whatsapp-settings-nav";
 import { whatsappOverviewApi, type TOverviewPeriod, type TWhatsAppOverview } from "./whatsapp-overview.api";
@@ -51,6 +58,7 @@ import { whatsappOverviewApi, type TOverviewPeriod, type TWhatsAppOverview } fro
 
 const MUTED = "text-[var(--ky-text-secondary)]";
 const PERIODS: TOverviewPeriod[] = [7, 30, 90];
+const toast = new ToastMessageService();
 
 const QUALITY: Record<string, { label: string; tone: Tone; hint: string }> = {
   GREEN: { label: "High", tone: "good", hint: "Customers rate your messages well." },
@@ -113,7 +121,7 @@ function Tile({ icon: Icon, label, value, delta, hint }: { icon: LucideIcon; lab
   );
 }
 
-function HealthItem({ icon: Icon, label, value, tone, hint }: { icon: LucideIcon; label: string; value: string; tone: Tone; hint?: string }) {
+function HealthItem({ icon: Icon, label, value, tone, hint, action }: { icon: LucideIcon; label: string; value: string; tone: Tone; hint?: string; action?: ReactNode }) {
   const StateIcon = TONE[tone].icon;
   return (
     <div className="flex min-w-0 items-start gap-3 px-4 py-3.5 sm:px-5" title={hint}>
@@ -125,6 +133,7 @@ function HealthItem({ icon: Icon, label, value, tone, hint }: { icon: LucideIcon
           <span className="truncate">{value}</span>
         </p>
         {hint && <p className={cn("mt-0.5 text-xs", MUTED)}>{hint}</p>}
+        {action}
       </div>
     </div>
   );
@@ -250,13 +259,17 @@ export default function WhatsAppOverviewPage() {
   const [data, setData] = useState<TWhatsAppOverview | null>(null);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [checking, setChecking] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const permissions = useAccountAccessStore((state) => state.permissions);
+  const canEdit = hasPermission(permissions ?? [], [PERMISSIONS.WHATSAPP.UPDATE, PERMISSIONS.INTEGRATIONS.UPDATE]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (refresh = false) => {
     if (!accountId) return;
     setLoading(true);
     setError(null);
     try {
-      setData(await whatsappOverviewApi.fetchOverview(accountId, days));
+      setData(await whatsappOverviewApi.fetchOverview(accountId, days, refresh));
     } catch (err) {
       const e = err as { message?: string; status?: number };
       setError({ message: e?.message || "The overview couldn't be loaded.", status: e?.status });
@@ -269,14 +282,47 @@ export default function WhatsAppOverviewPage() {
     void load();
   }, [load]);
 
+  const checkNow = async () => {
+    setChecking(true);
+    await load(true);
+    setChecking(false);
+  };
+
+  const fixReceiving = async () => {
+    if (!accountId) return;
+    setFixing(true);
+    try {
+      await whatsappOverviewApi.resubscribeWebhook(accountId);
+      toast.success("Fixed. Customer messages will reach Kyra again.");
+      await load(true);
+    } catch (err) {
+      toast.error((err as { message?: string })?.message || "Couldn't fix it. Reconnect WhatsApp from Integrations.");
+    } finally {
+      setFixing(false);
+    }
+  };
+
   const health = useMemo(() => {
     if (!data) return [];
     const phone = data.account.phone;
     const q = phone.qualityRating ? QUALITY[phone.qualityRating] : null;
+    const receiving = receivingState(data.account);
+    const lastIn = data.account.lastInboundAt ? `Last customer message ${timeAgo(data.account.lastInboundAt)}` : undefined;
     return [
-      { icon: Smartphone, label: "Connection", value: data.account.webhookSubscribed ? "Connected · receiving messages" : "Connected · not receiving", tone: (data.account.webhookSubscribed ? "good" : "warn") as Tone, hint: data.account.webhookSubscribed ? undefined : "Incoming messages won't arrive. Reconnect WhatsApp from Integrations." },
-      { icon: ShieldCheck, label: "Quality rating", value: q?.label ?? "Not rated yet", tone: (q?.tone ?? "neutral") as Tone, hint: q?.hint },
+      receiving === "receiving"
+        ? { icon: Smartphone, label: "Messages in", value: "Receiving", tone: "good" as Tone, hint: lastIn }
+        : receiving === "unknown"
+          ? { icon: Smartphone, label: "Messages in", value: "Couldn't check", tone: "neutral" as Tone, hint: "WhatsApp didn't answer. Try Check now." }
+          : { icon: Smartphone, label: "Messages in", value: "Not receiving", tone: "warn" as Tone, hint: "Kyra isn't subscribed to your WhatsApp account, so customer messages don't arrive.", fix: true },
+      { icon: Star, label: "Quality rating", value: q?.label ?? "Not rated yet", tone: (q?.tone ?? "neutral") as Tone, hint: q?.hint },
       { icon: Gauge, label: "Messaging limit", value: tier(phone.messagingLimitTier) ?? "Not set yet", tone: "neutral" as Tone, hint: "New customers you can start chats with in 24 hours." },
+      {
+        icon: ShieldCheck,
+        label: "Account mode",
+        value: phone.accountMode ? ACCOUNT_MODE[phone.accountMode] ?? phone.accountMode : "—",
+        tone: (phone.accountMode === "LIVE" ? "good" : phone.accountMode ? "warn" : "neutral") as Tone,
+        hint: phone.accountMode && phone.accountMode !== "LIVE" ? "Test numbers can only message a few verified phones." : undefined,
+      },
       {
         icon: BadgeCheck,
         label: "Display name",
@@ -313,6 +359,9 @@ export default function WhatsAppOverviewPage() {
                 </button>
               ))}
             </div>
+            <button type="button" onClick={() => void checkNow()} disabled={checking || loading} className={WA_BUTTON} title={data?.account.live.checkedAt ? `Checked with WhatsApp ${timeAgo(data.account.live.checkedAt)}` : undefined}>
+              <RefreshCw className={cn("size-4", checking && "animate-spin")} aria-hidden /> {checking ? "Checking…" : "Check now"}
+            </button>
             <Link to={LIVE_CHAT_PATHS.getInbox(String(accountId || ""), "whatsapp")} className={WA_BUTTON}>
               <Inbox className="size-4" aria-hidden /> Open inbox
             </Link>
@@ -338,6 +387,16 @@ export default function WhatsAppOverviewPage() {
         </div>
       ) : data ? (
         <div className={cn("space-y-5 transition-opacity", loading && "opacity-60")}>
+          {data.account.live.error && (
+            <p role="status" className="flex items-start gap-2 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-warning-bg)] px-4 py-3 text-sm text-[var(--ky-warning)]">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                {data.account.live.error}
+                {data.account.live.checkedAt && <span className={MUTED}> Last checked {timeAgo(data.account.live.checkedAt)}.</span>}
+              </span>
+            </p>
+          )}
+
           {/* Account health */}
           <section aria-labelledby="wa-health" className={WA_CARD}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ky-border)] px-4 py-3 sm:px-5">
@@ -346,11 +405,23 @@ export default function WhatsAppOverviewPage() {
               </h2>
               <p className={cn("text-xs", MUTED)}>
                 {data.account.phone.display} · {data.account.business.name || data.account.waba.name}
+                {data.account.live.checkedAt && ` · checked with WhatsApp ${timeAgo(data.account.live.checkedAt)}`}
               </p>
             </div>
-            <div className="grid divide-y divide-[var(--ky-border)] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
-              {health.map((item) => (
-                <HealthItem key={item.label} {...item} />
+            <div className="grid gap-px bg-[var(--ky-border)] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*]:bg-[var(--ky-bg-surface)] [&>*:last-child]:rounded-b-2xl">
+              {health.map(({ fix, ...item }: (typeof health)[number] & { fix?: boolean }) => (
+                <HealthItem
+                  key={item.label}
+                  {...item}
+                  action={
+                    fix && canEdit ? (
+                      <button type="button" onClick={() => void fixReceiving()} disabled={fixing} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ky-primary-text)] hover:underline disabled:opacity-60">
+                        {fixing ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Zap className="size-3" aria-hidden />}
+                        {fixing ? "Fixing…" : "Fix now"}
+                      </button>
+                    ) : undefined
+                  }
+                />
               ))}
             </div>
           </section>
@@ -392,7 +463,10 @@ export default function WhatsAppOverviewPage() {
             </section>
           </div>
 
-          {/* Profile + connection */}
+          {/* Account details (from the old WhatsApp screen) */}
+          <AccountDetails data={data} onFix={() => void fixReceiving()} fixing={fixing} canEdit={canEdit} />
+
+          {/* Profile + plan */}
           <div className="grid gap-5 lg:grid-cols-2">
             <section aria-labelledby="wa-profile" className={cn(WA_CARD, "p-5")}>
               <div className="flex items-center gap-3">
@@ -430,33 +504,7 @@ export default function WhatsAppOverviewPage() {
               </dl>
             </section>
 
-            <section aria-labelledby="wa-connection" className={cn(WA_CARD, "p-5")}>
-              <h2 id="wa-connection" className="text-[15px] font-semibold text-[var(--ky-text)]">
-                Connection
-              </h2>
-              <dl className="mt-2 divide-y divide-[var(--ky-border)]">
-                <Row icon={Smartphone} label="Number">{data.account.phone.display || "—"}</Row>
-                <Row icon={Building2} label="Business">{data.account.business.name || "—"}</Row>
-                <Row icon={ShieldCheck} label="WhatsApp account">{data.account.waba.name || "—"}</Row>
-                <Row icon={Webhook} label="Messages in">
-                  {data.account.webhookSubscribed ? (
-                    <span className="inline-flex items-center gap-1.5 text-[var(--ky-success)]">
-                      <CheckCircle2 className="size-3.5" aria-hidden /> Receiving
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 text-[var(--ky-warning)]">
-                      <AlertTriangle className="size-3.5" aria-hidden /> Not receiving: reconnect from Integrations
-                    </span>
-                  )}
-                </Row>
-                <Row icon={CheckCircle2} label="Connected">
-                  {data.account.connectedAt ? new Date(data.account.connectedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—"}
-                </Row>
-              </dl>
-              <Link to={`${WHATSAPP_SETTINGS_BASE}/setting`} className={cn(WA_BUTTON, "mt-4")}>
-                Number & connection settings <ChevronRight className="size-4" aria-hidden />
-              </Link>
-            </section>
+            <PlanCards />
           </div>
 
           {/* Campaigns */}

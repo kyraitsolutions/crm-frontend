@@ -191,7 +191,9 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
       ).trim();
       const caption = [leftover, resolved].filter(Boolean).join("\n\n");
 
-      composer.setMessage("");
+      // Audio can't carry text on WhatsApp: keep the text in the box to send on its own.
+      const isAudio = canned.type === "audio";
+      composer.setMessage(isAudio ? caption : "");
       composer.handleCannedMedia(
         {
           url: canned.media.url,
@@ -200,7 +202,7 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
           size: canned.media.size,
           type: canned.type as AttachmentType,
         },
-        caption,
+        isAudio ? "" : caption,
       );
     } else {
       const next = token

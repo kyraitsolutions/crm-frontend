@@ -21,7 +21,12 @@ export type TWhatsAppOverview = {
   account: {
     integrationId: string;
     connectedAt: string | null;
+    isConnected: boolean;
     webhookSubscribed: boolean;
+    /** Newest customer message on WhatsApp, any time. */
+    lastInboundAt: string | null;
+    /** Kyra asks Meta at most every 5 minutes (or on "Check now"); `error` when a call failed. */
+    live: { checkedAt: string | null; ok: boolean; error: string | null };
     onboardingCompleted: boolean;
     lastProfileSyncAt: string | null;
     phone: {
@@ -33,11 +38,15 @@ export type TWhatsAppOverview = {
       accountMode: string | null;
       nameStatus: string | null;
       codeVerificationStatus: string | null;
+      newNameStatus: string | null;
+      platformType: string | null;
+      status: string | null;
+      throughputLevel: string | null;
       isOfficialBusinessAccount: boolean;
       isOnBizApp: boolean;
     };
     business: { id: string | null; name: string | null };
-    waba: { id: string | null; name: string | null; timezone: string | null };
+    waba: { id: string | null; name: string | null; timezone: string | null; marketingMessagesStatus: string | null };
     profile: { about: string; description: string; email: string; address: string; websites: string[]; vertical: string; profilePictureUrl: string };
   };
   messages: { current: TCounts; previous: TCounts; trend: { date: string; sent: number; received: number }[] };
@@ -48,10 +57,16 @@ export type TWhatsAppOverview = {
 };
 
 class WhatsAppOverviewApi extends ApiService {
-  async fetchOverview(accountId: string, days: TOverviewPeriod) {
+  async fetchOverview(accountId: string, days: TOverviewPeriod, refresh = false) {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    const res = await this.request("GET", `/whatsapp/account/${accountId}/overview`, { days, tz });
+    const res = await this.request("GET", `/whatsapp/account/${accountId}/overview`, { days, tz, ...(refresh ? { refresh: 1 } : {}) });
     return ((res.data as { doc?: TWhatsAppOverview })?.doc ?? null) as TWhatsAppOverview | null;
+  }
+
+  /** Re-subscribe Kyra to the WABA so customer messages arrive again. */
+  async resubscribeWebhook(accountId: string) {
+    const res = await this.request("POST", `/whatsapp/account/${accountId}/webhook/subscribe`, {});
+    return (res.data as { doc?: { webhookSubscribed: boolean } })?.doc ?? null;
   }
 }
 

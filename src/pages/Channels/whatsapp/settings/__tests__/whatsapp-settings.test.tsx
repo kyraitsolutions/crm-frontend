@@ -10,8 +10,16 @@ import type { TWhatsAppOverview } from "../whatsapp-overview.api";
 import { activeWhatsAppLink, whatsappGroupsFor, WHATSAPP_SETTINGS_BASE } from "../whatsapp-settings-nav";
 
 const fetchOverview = vi.fn();
-vi.mock("../whatsapp-overview.api", () => ({ whatsappOverviewApi: { fetchOverview: (...args: unknown[]) => fetchOverview(...args) } }));
+const resubscribeWebhook = vi.fn();
+vi.mock("../whatsapp-overview.api", () => ({
+  whatsappOverviewApi: { fetchOverview: (...args: unknown[]) => fetchOverview(...args), resubscribeWebhook: (...args: unknown[]) => resubscribeWebhook(...args) },
+}));
 vi.mock("@/stores", () => ({ useAuthStore: (pick: (s: { accountId: string }) => unknown) => pick({ accountId: "acc1" }) }));
+vi.mock("@/stores/account-access.store", () => ({ useAccountAccessStore: (pick: (s: { permissions: string[] }) => unknown) => pick({ permissions: ["whatsapp.view", "whatsapp.edit"] }) }));
+const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
+vi.mock("@/services", async (orig) => ({ ...(await orig<object>()), ToastMessageService: class { success = toastSuccess; error = vi.fn(); apiError = vi.fn(); } }));
+vi.mock("@/hooks/useSubscription", () => ({ useSubscription: () => ({ canAccessFeature: () => true, isTrial: false, usage: {}, limits: {}, isExpired: false }) }));
+vi.mock("@/components/subscription/FeatureGate", () => ({ FeatureGate: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 // recharts needs a real layout box; the chart itself isn't under test.
 vi.mock("recharts", async (orig) => {
   const mod = await orig<typeof import("recharts")>();
@@ -36,7 +44,10 @@ const overview = (over: Partial<TWhatsAppOverview> = {}): TWhatsAppOverview => (
   account: {
     integrationId: "int1",
     connectedAt: "2026-01-05T00:00:00.000Z",
+    isConnected: true,
     webhookSubscribed: true,
+    lastInboundAt: "2026-12-10T08:00:00.000Z",
+    live: { checkedAt: "2026-12-10T10:00:00.000Z", ok: true, error: null },
     onboardingCompleted: true,
     lastProfileSyncAt: null,
     phone: {
@@ -48,11 +59,15 @@ const overview = (over: Partial<TWhatsAppOverview> = {}): TWhatsAppOverview => (
       accountMode: "LIVE",
       nameStatus: "APPROVED",
       codeVerificationStatus: "VERIFIED",
+      newNameStatus: null,
+      platformType: "CLOUD_API",
+      status: "CONNECTED",
+      throughputLevel: "STANDARD",
       isOfficialBusinessAccount: false,
       isOnBizApp: false,
     },
     business: { id: "b1", name: "Kyra Pvt Ltd" },
-    waba: { id: "w1", name: "Kyra WABA", timezone: null },
+    waba: { id: "w1", name: "Kyra WABA", timezone: "71", marketingMessagesStatus: null },
     profile: { about: "We sell plants", description: "", email: "", address: "", websites: [], vertical: "", profilePictureUrl: "" },
   },
   messages: { current: counts(), previous: counts({ sent: 100, deliveredRate: 90 }), trend: [{ date: "2026-12-09", sent: 5, received: 2 }] },
@@ -82,7 +97,7 @@ describe("WhatsApp settings menu", () => {
     const ids = (perms: string[]) => whatsappGroupsFor(perms).flatMap((g) => g.links.map((l) => l.id));
     expect(ids([PERMISSIONS.WHATSAPP.VIEW])).toContain("live-chat");
     expect(ids([])).not.toContain("live-chat");
-    expect(whatsappGroupsFor([]).map((g) => g.id)).not.toContain("inbox");
+    expect(ids([])).toContain("ai-agent");
   });
 });
 
@@ -95,16 +110,60 @@ describe("WhatsApp overview page", () => {
     fetchOverview.mockResolvedValue(overview());
     renderPage();
     expect(await screen.findByRole("heading", { name: "Account health" })).toBeInTheDocument();
-    expect(fetchOverview).toHaveBeenCalledWith("acc1", 30);
+    expect(fetchOverview).toHaveBeenCalledWith("acc1", 30, false);
 
-    expect(screen.getByText("Medium")).toBeInTheDocument();
-    expect(screen.getByText("1,000 customers / day")).toBeInTheDocument();
+    expect(screen.getAllByText("Medium").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1,000 customers / day").length).toBeGreaterThan(0);
     const figures = screen.getByRole("region", { name: "Message figures" });
     expect(within(figures).getByText("120")).toBeInTheDocument();
     expect(within(figures).getByText("20%")).toBeInTheDocument(); // sent 100 → 120
     expect(within(figures).getByText("1.7 pts")).toBeInTheDocument(); // delivered 90 → 91.7
     expect(screen.getByText("1 rejected: fix and resubmit")).toBeInTheDocument();
     expect(screen.getByText(/No campaigns yet/)).toBeInTheDocument();
+
+    // Details from the old screen
+    expect(screen.getByRole("heading", { name: "Connection status" })).toBeInTheDocument();
+    expect(screen.getAllByText("Live").length).toBeGreaterThan(0); // account mode
+    expect(screen.getByText("p1")).toBeInTheDocument(); // phone number ID
+    expect(screen.getByText("Registered (Cloud API)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy WhatsApp Business Account ID" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Set up AI agent/ })).toHaveAttribute("href", `${WHATSAPP_SETTINGS_BASE}/ai-agent`);
+    expect(screen.queryByText(/Fix now/)).not.toBeInTheDocument();
+  });
+
+  it("fixes 'not receiving' in one click, then checks again with WhatsApp", async () => {
+    const off = overview();
+    off.account.webhookSubscribed = false;
+    fetchOverview.mockResolvedValueOnce(off).mockResolvedValue(overview());
+    resubscribeWebhook.mockResolvedValue({ webhookSubscribed: true });
+    const user = userEvent.setup();
+    renderPage();
+    const fix = await screen.findAllByRole("button", { name: "Fix now" });
+    expect(screen.getAllByText("Not receiving").length).toBeGreaterThan(0);
+    await user.click(fix[0]);
+    expect(resubscribeWebhook).toHaveBeenCalledWith("acc1");
+    expect(toastSuccess).toHaveBeenCalled();
+    expect(fetchOverview).toHaveBeenLastCalledWith("acc1", 30, true);
+    expect(await screen.findAllByText("Receiving")).not.toHaveLength(0);
+  });
+
+  it("doesn't raise a false alarm when WhatsApp couldn't be asked", async () => {
+    const unknown = overview();
+    unknown.account.webhookSubscribed = false;
+    unknown.account.live = { checkedAt: null, ok: false, error: "Couldn't reach WhatsApp. Showing the last saved details." };
+    fetchOverview.mockResolvedValue(unknown);
+    renderPage();
+    expect(await screen.findByText(/Couldn't reach WhatsApp/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fix now" })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Couldn't check").length).toBeGreaterThan(0);
+  });
+
+  it("checks with WhatsApp on demand", async () => {
+    fetchOverview.mockResolvedValue(overview());
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: /Check now/ }));
+    expect(fetchOverview).toHaveBeenLastCalledWith("acc1", 30, true);
   });
 
   it("reloads for a new period", async () => {
@@ -113,7 +172,7 @@ describe("WhatsApp overview page", () => {
     renderPage();
     await screen.findByRole("heading", { name: "Account health" });
     await user.click(screen.getByRole("radio", { name: "7 days" }));
-    expect(fetchOverview).toHaveBeenLastCalledWith("acc1", 7);
+    expect(fetchOverview).toHaveBeenLastCalledWith("acc1", 7, false);
     expect(screen.getByRole("radio", { name: "7 days" })).toHaveAttribute("aria-checked", "true");
   });
 

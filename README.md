@@ -365,6 +365,10 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - Live chat rules: new header and tokens
 - Tests: `settings/__tests__/whatsapp-settings.test.tsx` (8: menu, overview figures / period / empty / not connected / retry, keyword cleaning)
 
+- [x] **Overview, round 2:** everything the old screen showed is back. **Connection status** (connected, receiving messages with **Fix now**, number registered, onboarding, official business account); **Phone number** (ID with copy, number, display name, name status, quality, messaging limit, **account mode**, number status, throughput); **Business** (business ID / name, WABA ID / name, time zone, marketing messages); **plan** (WhatsApp messaging included, AI agent). "Not receiving" is checked live with WhatsApp (it was a stale flag); when WhatsApp can't be reached it says "Couldn't check" instead of a false alarm. **Check now** re-asks WhatsApp. AI agent page is back in the menu (it was linked but switched off; not restyled yet)
+- [x] **Saved replies:** every media type WhatsApp sends (image, video, **audio**, document), with its formats and size limits checked before upload (`utils/canned-media.ts`). Picking a file shows a preview (picture, playable video / audio, **PDF pages**, document card) and asks **Upload this…?** first; Replace / Remove ask first too. New **edit page** (`…/canned-messages/:id/edit`), shortcut field with clash check, live WhatsApp-style preview, **Preview** dialog in the list. In the inbox, audio replies leave any text in the box to send separately
+- Tests: `settings/__tests__/whatsapp-settings.test.tsx` (now 11), `components/canned/__tests__/canned-media.test.tsx` (6)
+
 ### On `fix/integrations`: Settings › Integrations (Figma N9 "Integrations")
 
 - [x] **Real status, no fake directory.** The old page was a hard-coded list (Zoho, Bigin, SMS gateways, Salesforce…) with nothing behind it. Now `pages/Integration/integrations.model.ts` lists only what this CRM uses:

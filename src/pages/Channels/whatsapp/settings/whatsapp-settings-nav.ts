@@ -1,4 +1,4 @@
-import { CheckSquare, LayoutDashboard, Layers, MessageCircleMore, MessageSquareText, MessagesSquare, Radio, Settings2, type LucideIcon } from "lucide-react";
+import { Bot, CheckSquare, LayoutDashboard, Layers, MessageCircleMore, MessageSquareText, MessagesSquare, Radio, Settings2, type LucideIcon } from "lucide-react";
 
 import { ROUTES } from "@/constants/routes";
 import { hasPermission, PERMISSIONS } from "@/rbac";
@@ -44,7 +44,10 @@ export const WHATSAPP_SETTINGS_GROUPS: TWhatsAppGroup[] = [
     id: "inbox",
     label: "Inbox",
     icon: MessageCircleMore,
-    links: [{ id: "live-chat", label: "Live chat rules", icon: MessageCircleMore, to: `${BASE}/chat-setting`, permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.LIVE_CHAT.VIEW] }],
+    links: [
+      { id: "live-chat", label: "Live chat rules", icon: MessageCircleMore, to: `${BASE}/chat-setting`, permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.LIVE_CHAT.VIEW] },
+      { id: "ai-agent", label: "AI agent", icon: Bot, to: `${BASE}/ai-agent` },
+    ],
   },
 ];
 
