@@ -49,7 +49,7 @@ export const TemplateBuilder: React.FC = () => {
         const message = response?.message || "Template created successfully";
         taostService.success(message);
 
-        navigate(`${ROUTES.DASHBOARD}/settings/whatsapp/overview`);
+        navigate(`${ROUTES.DASHBOARD}/settings/whatsapp/template-messages`);
       }
     } catch (err) {
       const error = err as ApiError;

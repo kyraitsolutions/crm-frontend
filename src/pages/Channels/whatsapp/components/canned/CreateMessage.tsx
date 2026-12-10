@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Image as ImageIcon, Loader2, MessageSquareText, Mic, Save, Type, Video, type LucideIcon } from "lucide-react";
+import { AlignLeft, CircleAlert, FileText, Image as ImageIcon, Info, Loader2, Lock, MessageSquare, MessageSquareText, Mic, Video, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import type { ApiError } from "@/types";
 import { formatWhatsappMessage } from "@/utils/textFormat";
 import { WHATSAPP_SETTINGS_BASE } from "../../settings/whatsapp-settings-nav";
 import { WA_BUTTON, WA_CARD, WA_PRIMARY, WhatsAppPageHeader } from "../../settings/WhatsAppPageHeader";
+import { WhatsAppChatCanvas, WhatsAppOutgoingBubble } from "../../settings/WhatsAppChat";
 import { whatsappCannedMessageService } from "../../services/whatsapp-canned.service";
 import { useCannedMessageStore } from "../../store/canned-message.store";
 import type { CannedMessageMedia, CannedMessageType } from "../../types/canned-message.type";
@@ -17,7 +18,7 @@ import { CannedMediaPreview } from "./CannedMediaPreview";
 import CannedMediaUploader from "./CannedMediaUploader";
 
 const TYPES: { id: CannedMessageType; label: string; icon: LucideIcon }[] = [
-  { id: "text", label: "Text", icon: Type },
+  { id: "text", label: "Text", icon: AlignLeft },
   { id: "image", label: "Image", icon: ImageIcon },
   { id: "video", label: "Video", icon: Video },
   { id: "audio", label: "Audio", icon: Mic },
@@ -85,7 +86,7 @@ const CreateMessage = () => {
   const clash = useMemo(() => messages.some((m) => m.id !== messageId && m.shortcut === effectiveShortcut), [messages, messageId, effectiveShortcut]);
 
   const problem = !name.trim()
-    ? "Give the reply a name"
+    ? "Enter a name"
     : !effectiveShortcut
       ? "The shortcut needs at least one letter or number"
       : clash
@@ -136,37 +137,47 @@ const CreateMessage = () => {
     );
   }
 
+  const typeLabel = type === "audio" ? "audio file" : type;
+  const heading = editing ? "Edit saved reply" : "New saved reply";
+
   return (
     <div className="w-full">
-      <WhatsAppPageHeader
-        icon={MessageSquareText}
-        title={editing ? "Edit saved reply" : "New saved reply"}
-        description="Agents insert it in a chat by typing / and the shortcut."
-        actions={
-          <Link to={LIST} className={WA_BUTTON}>
-            <ArrowLeft className="size-4" aria-hidden /> Saved replies
-          </Link>
-        }
-      />
+      <WhatsAppPageHeader icon={MessageSquareText} title={heading} back={{ to: LIST, label: "Saved replies" }} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <form
-          className={cn(WA_CARD, "space-y-6 p-5 sm:p-6")}
+          aria-labelledby="canned-details"
+          className={cn(WA_CARD, "overflow-hidden")}
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-6 p-5 sm:p-6">
+            <div>
+              <h2 id="canned-details" className="text-base font-semibold text-[var(--ky-text)]">
+                Reply details
+              </h2>
+              <p className="mt-1 text-[13px] text-[var(--ky-text-secondary)]">Set up a shortcut and the message it inserts.</p>
+            </div>
+
             <label className="block">
               <span className="text-sm font-medium text-[var(--ky-text)]">Name</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Order confirmation" className={cn(FIELD, "mt-1.5 h-10")} />
-              <span className="mt-1 block text-xs text-[var(--ky-text-secondary)]">For your team; customers don't see it.</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Price list" className={cn(FIELD, "mt-2 h-11")} />
+              <span className="mt-2 block text-[13px] text-[var(--ky-text-secondary)]">For your team; customers don't see it.</span>
             </label>
+
             <label className="block">
               <span className="text-sm font-medium text-[var(--ky-text)]">Shortcut</span>
-              <span className="relative mt-1.5 block">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[var(--ky-text-secondary)]">/</span>
+              <span
+                className={cn(
+                  "mt-2 flex h-11 overflow-hidden rounded-xl border bg-[var(--ky-bg-surface)] focus-within:ring-2 focus-within:ring-[var(--ky-ring)]",
+                  clash ? "border-[var(--ky-danger)]" : "border-[var(--ky-border)]",
+                )}
+              >
+                <span className="grid w-11 shrink-0 place-items-center border-r border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] text-sm text-[var(--ky-text-secondary)]" aria-hidden>
+                  /
+                </span>
                 <input
                   value={effectiveShortcut}
                   onChange={(e) => {
@@ -175,96 +186,136 @@ const CreateMessage = () => {
                   }}
                   maxLength={40}
                   aria-invalid={clash}
-                  placeholder="order_confirmation"
-                  className={cn(FIELD, "h-10 pl-6", clash && "border-[var(--ky-danger)]")}
+                  aria-describedby="canned-shortcut-help"
+                  placeholder="price_list"
+                  className="min-w-0 flex-1 bg-transparent px-3 font-[family-name:var(--ky-font-mono)] text-sm text-[var(--ky-text)] outline-none placeholder:text-[var(--ky-text-secondary)]"
                 />
               </span>
-              <span className={cn("mt-1 block text-xs", clash ? "text-[var(--ky-danger)]" : "text-[var(--ky-text-secondary)]")}>
+              <span id="canned-shortcut-help" className={cn("mt-2 flex items-center gap-1.5 text-[13px]", clash ? "text-[var(--ky-danger)]" : "text-[var(--ky-text-secondary)]")}>
+                {clash && <CircleAlert className="size-3.5" aria-hidden />}
                 {clash ? "Another reply uses this shortcut." : "Lowercase letters, numbers and _."}
               </span>
             </label>
+
+            <fieldset className="@container">
+              <legend className="text-sm font-medium text-[var(--ky-text)]">Type</legend>
+              {/* Five across when the labels fit, otherwise 3 + 2. */}
+              <div role="radiogroup" aria-label="Reply type" className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-[var(--ky-bg-surface-sunken)] p-1 @[560px]:grid-cols-5">
+                {TYPES.map((t) => {
+                  const locked = !isText && Boolean(media?.url) && t.id !== type;
+                  const selected = type === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={locked || uploading}
+                      title={locked ? "Remove the file first to change the type" : undefined}
+                      onClick={() => setType(t.id)}
+                      className={cn(
+                        "inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-lg px-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:cursor-not-allowed disabled:opacity-50",
+                        selected
+                          ? "border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] font-medium text-[var(--ky-text)] shadow-[var(--ky-shadow-xs)]"
+                          : "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
+                      )}
+                    >
+                      <t.icon className={cn("size-4 shrink-0", selected && "text-[var(--ky-primary-text)]")} aria-hidden />
+                      <span className="truncate">{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!isText && media?.url && (
+                <p className="mt-2 flex items-center gap-1.5 text-[13px] text-[var(--ky-text-secondary)]">
+                  <Lock className="size-3.5" aria-hidden /> To change the type, remove the file first.
+                </p>
+              )}
+            </fieldset>
+
+            {!isText && (
+              <div>
+                <p className="mb-2 text-sm font-medium text-[var(--ky-text)]">{type === "audio" ? "Audio file" : type.charAt(0).toUpperCase() + type.slice(1)}</p>
+                <CannedMediaUploader key={type} type={type} media={media} onChange={setMedia} onBusyChange={setUploading} />
+              </div>
+            )}
+
+            {type !== "audio" && (
+              <label className="block">
+                <span className="text-sm font-medium text-[var(--ky-text)]">{isText ? "Message" : "Caption (optional)"}</span>
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  maxLength={maxText}
+                  rows={isText ? 5 : 3}
+                  placeholder={isText ? "Type your message…" : "Add a caption"}
+                  className={cn(FIELD, "mt-2 resize-y py-3")}
+                />
+                <span className="mt-2 flex items-center justify-between gap-3 text-[13px] text-[var(--ky-text-secondary)]">
+                  <span>*bold*, _italic_, ~strike~ work like in WhatsApp.</span>
+                  <span className="tabular-nums">
+                    {text.length}/{maxText}
+                  </span>
+                </span>
+              </label>
+            )}
           </div>
 
-          <fieldset>
-            <legend className="text-sm font-medium text-[var(--ky-text)]">Type</legend>
-            <div role="radiogroup" aria-label="Reply type" className="mt-1.5 flex flex-wrap gap-2">
-              {TYPES.map((t) => {
-                const locked = !isText && Boolean(media?.url) && t.id !== type;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={type === t.id}
-                    disabled={locked || uploading}
-                    title={locked ? "Remove the file first to change the type" : undefined}
-                    onClick={() => setType(t.id)}
-                    className={cn(
-                      "inline-flex h-9 items-center gap-2 rounded-xl border px-3.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:cursor-not-allowed disabled:opacity-50",
-                      type === t.id ? "border-[var(--ky-primary-subtle-border)] bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)]",
-                    )}
-                  >
-                    <t.icon className="size-4" aria-hidden /> {t.label}
-                  </button>
-                );
-              })}
-            </div>
-            {!isText && media?.url && <p className="mt-1.5 text-xs text-[var(--ky-text-secondary)]">To change the type, remove the file first.</p>}
-          </fieldset>
-
-          {!isText && (
-            <div>
-              <p className="mb-1.5 text-sm font-medium text-[var(--ky-text)]">{type === "audio" ? "Audio file" : type.charAt(0).toUpperCase() + type.slice(1)}</p>
-              <CannedMediaUploader key={type} type={type} media={media} onChange={setMedia} onBusyChange={setUploading} />
-            </div>
-          )}
-
-          {type !== "audio" && (
-            <label className="block">
-              <span className="text-sm font-medium text-[var(--ky-text)]">{isText ? "Message" : "Caption (optional)"}</span>
-              <span className="relative mt-1.5 block">
-                <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={maxText} rows={isText ? 7 : 3} placeholder={isText ? "Hi! Your order is confirmed…" : "Add a caption"} className={cn(FIELD, "resize-y py-3 pb-7")} />
-                <span className="pointer-events-none absolute bottom-2.5 right-3 text-xs tabular-nums text-[var(--ky-text-secondary)]">
-                  {text.length}/{maxText}
-                </span>
-              </span>
-              <span className="mt-1 block text-xs text-[var(--ky-text-secondary)]">
-                *bold*, _italic_, ~strike~ work like in WhatsApp.
-              </span>
-            </label>
-          )}
-
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--ky-border)] pt-5">
-            {problem && <p className="mr-auto text-sm text-[var(--ky-text-secondary)]">{problem}</p>}
-            <Link to={LIST} className={WA_BUTTON}>
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--ky-border)] px-5 py-4 sm:px-6">
+            {problem && (
+              <p className="mr-auto flex items-center gap-1.5 text-[13px] text-[var(--ky-text-secondary)]">
+                <Info className="size-3.5 shrink-0" aria-hidden /> {problem}
+              </p>
+            )}
+            <Link to={LIST} className={cn(WA_BUTTON, "h-10 px-5")}>
               Cancel
             </Link>
-            <button type="submit" disabled={Boolean(problem) || submitting || uploading} className={WA_PRIMARY}>
-              {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
+            <button type="submit" disabled={Boolean(problem) || submitting || uploading} className={cn(WA_PRIMARY, "h-10 px-5 disabled:bg-[var(--ky-bg-surface-sunken)] disabled:text-[var(--ky-text-disabled)] disabled:opacity-100")}>
+              {submitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {submitting ? "Saving…" : editing ? "Save changes" : "Create reply"}
             </button>
           </div>
         </form>
 
         {/* What the customer will see */}
-        <aside aria-labelledby="canned-preview" className={cn(WA_CARD, "h-fit p-5 lg:sticky lg:top-4")}>
-          <h2 id="canned-preview" className="text-[15px] font-semibold text-[var(--ky-text)]">
-            Preview
+        <aside aria-labelledby="canned-preview" className={cn(WA_CARD, "p-5 xl:sticky xl:top-4")}>
+          <h2 id="canned-preview" className="text-base font-semibold text-[var(--ky-text)]">
+            Preview · How the customer sees it
           </h2>
-          <p className="text-xs text-[var(--ky-text-secondary)]">How the customer sees it</p>
-          <div className="mt-4 rounded-2xl bg-[color-mix(in_oklab,var(--ky-success)_8%,var(--ky-bg-surface-sunken))] p-4">
-            <div className="ml-auto max-w-[92%] space-y-2 rounded-2xl rounded-tr-sm bg-[color-mix(in_oklab,var(--ky-success)_18%,var(--ky-bg-surface))] p-2.5 shadow-sm">
-              {!isText && media?.url && <CannedMediaPreview compact kind={type as Exclude<CannedMessageType, "text">} url={media.url} fileName={media.fileName} mimeType={media.mimeType} size={media.size} />}
-              {!isText && !media?.url && <p className="rounded-xl border border-dashed border-[var(--ky-border)] px-3 py-6 text-center text-xs text-[var(--ky-text-secondary)]">Your {type === "audio" ? "audio" : type} shows here</p>}
-              {text.trim() ? (
-                <p className="whitespace-pre-wrap break-words px-1 text-sm leading-5 text-[var(--ky-text)]" dangerouslySetInnerHTML={{ __html: formatWhatsappMessage(text) }} />
-              ) : isText ? (
-                <p className="px-1 text-sm text-[var(--ky-text-secondary)]">Your message shows here</p>
-              ) : null}
-            </div>
+          <div className="mt-4 overflow-hidden rounded-xl">
+            <p className="flex items-center gap-2 bg-[#075e54] px-4 py-3 text-sm font-medium text-white">
+              <MessageSquare className="size-4" aria-hidden /> WhatsApp
+            </p>
+            <WhatsAppChatCanvas className="min-h-[200px] rounded-none">
+              <WhatsAppOutgoingBubble>
+                {!isText && media?.url && (
+                  <CannedMediaPreview compact kind={type as Exclude<CannedMessageType, "text">} url={media.url} fileName={media.fileName} mimeType={media.mimeType} size={media.size} />
+                )}
+                {!isText && !media?.url && (
+                  <div className="flex items-center gap-3 rounded-lg bg-white/80 p-2.5">
+                    <span className="grid size-8 place-items-center rounded-md bg-[#f0f2f5] text-[#54656f]" aria-hidden>
+                      {(() => {
+                        const Icon = TYPES.find((t) => t.id === type)?.icon ?? FileText;
+                        return <Icon className="size-4" />;
+                      })()}
+                    </span>
+                    <span className="min-w-0 leading-tight">
+                      <span className="block text-sm font-medium">Your {typeLabel}</span>
+                      <span className="block text-xs text-[#667781]">No file selected</span>
+                    </span>
+                  </div>
+                )}
+                {text.trim() && type !== "audio" ? (
+                  <p className="whitespace-pre-wrap break-words px-0.5 text-[13px] leading-5" dangerouslySetInnerHTML={{ __html: formatWhatsappMessage(text) }} />
+                ) : isText ? (
+                  <p className="px-0.5 text-[13px]">Your message will appear here.</p>
+                ) : null}
+              </WhatsAppOutgoingBubble>
+            </WhatsAppChatCanvas>
           </div>
-          <p className="mt-3 text-xs text-[var(--ky-text-secondary)]">
-            In a chat: type <code className="rounded bg-[var(--ky-bg-surface-sunken)] px-1">/{effectiveShortcut || "shortcut"}</code>
+          <p className="mt-4 flex items-center gap-2 text-[13px] text-[var(--ky-text-secondary)]">
+            In a chat: type
+            <code className="rounded-md bg-[var(--ky-bg-surface-sunken)] px-2 py-1 font-[family-name:var(--ky-font-mono)] text-[13px] text-[var(--ky-text)]">/{effectiveShortcut || "shortcut"}</code>
           </p>
         </aside>
       </div>

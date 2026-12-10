@@ -65,6 +65,12 @@ const CANNED = [
   { id: "r2", name: "Greeting", shortcut: "hi", type: "text", text: "Hi! How can we help?", status: "PUBLISHED", favourite: false, createdByName: "Asha", createdAt: "2026-11-02T00:00:00.000Z", media: null },
 ];
 
+const TEMPLATES = [
+  { id: "t1", name: "order_update", category: "UTILITY", status: "APPROVED", language: "en_IN", isFavourite: true, lastUsedAt: null, createdAt: "2026-12-08T00:00:00.000Z", components: [{ type: "BODY", text: "Hi {{1}}, your order {{2}} has shipped." }, { type: "BUTTONS", buttons: [{ type: "URL", text: "Track order" }] }] },
+  { id: "t2", name: "diwali_offer", category: "MARKETING", status: "PENDING", language: "hi", isFavourite: false, lastUsedAt: null, createdAt: "2026-12-08T00:00:00.000Z", components: [{ type: "HEADER", format: "IMAGE" }, { type: "BODY", text: "शुभ दीपावली, {{1}}!" }] },
+  { id: "t3", name: "otp_login", category: "AUTHENTICATION", status: "REJECTED", rejectedReason: "INVALID_FORMAT", language: "en_IN", isFavourite: false, lastUsedAt: null, createdAt: "2026-12-08T00:00:00.000Z", components: [{ type: "BODY", text: "{{1}} is your verification code." }, { type: "BUTTONS", buttons: [{ type: "OTP", text: "Copy code" }] }] },
+];
+
 async function stub(page: Page) {
   await stubApp(page);
   await page.route(`${API}/api/integration/${ACCOUNT}/whatsapp`, (r) =>
@@ -72,6 +78,9 @@ async function stub(page: Page) {
   );
   await page.route(`${API}/api/whatsapp/account/${ACCOUNT}/overview**`, (r) => r.fulfill({ json: envelope({ doc: OVERVIEW }) }));
   await page.route(`${API}/api/whatsapp/account/${ACCOUNT}/canned-messages**`, (r) => r.fulfill({ json: envelope({ docs: CANNED }) }));
+  await page.route(`${API}/api/whatsapp/account/${ACCOUNT}/templates**`, (r) =>
+    r.fulfill({ json: envelope({ docs: TEMPLATES, counts: { all: 3, draft: 0, pending: 1, approved: 1, actionRequired: 1 }, pagination: { page: 1, limit: 20, totalDocs: 3, totalPages: 1 } }) }),
+  );
 }
 
 async function shoot(page: Page, name: string, width: number) {
@@ -141,7 +150,16 @@ for (const size of [
     await page.setViewportSize(size);
     await page.goto(`${BASE}/template-messages`);
     await expect(page.getByRole("heading", { name: "Templates" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("otp_login")).toBeVisible({ timeout: 30_000 });
     expect.soft(await clippedContent(page)).toEqual([]);
+    await shoot(page, `templates-${size.name}`, size.width);
+    await page.getByRole("button", { name: "Preview otp_login" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Rejection reason");
+    await page.waitForTimeout(700); // let the sheet finish sliding in
+    await page.screenshot({ path: `test-results/whatsapp-template-preview-${size.name}.png` });
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize(size);
 
     await page.goto(`${BASE}/setting`);
     await expect(page.getByRole("heading", { name: "Number & connection" })).toBeVisible({ timeout: 30_000 });

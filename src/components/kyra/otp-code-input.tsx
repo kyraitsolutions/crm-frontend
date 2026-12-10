@@ -10,6 +10,10 @@ export const OtpCodeInput = ({
   invalid,
   disabled,
   autoFocus,
+  mask,
+  compact,
+  label = "Sign-in code",
+  id,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -17,6 +21,13 @@ export const OtpCodeInput = ({
   invalid?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** Hide the digits (PINs). */
+  mask?: boolean;
+  /** Fixed 44–48px boxes instead of stretching to the row (WhatsApp PIN). */
+  compact?: boolean;
+  label?: string;
+  /** Put on the first box, so a <label htmlFor> focuses it. */
+  id?: string;
 }) => {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? "");
@@ -61,10 +72,12 @@ export const OtpCodeInput = ({
   };
 
   return (
-    <div className="flex items-center gap-2" role="group" aria-label="Sign-in code">
+    <div className="flex items-center gap-2" role="group" aria-label={label}>
       {digits.map((digit, index) => (
         <input
           key={index}
+          id={index === 0 ? id : undefined}
+          type={mask ? "password" : "text"}
           ref={(el) => {
             refs.current[index] = el;
           }}
@@ -74,15 +87,16 @@ export const OtpCodeInput = ({
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
           inputMode="numeric"
-          autoComplete={index === 0 ? "one-time-code" : "off"}
+          autoComplete={mask ? "off" : index === 0 ? "one-time-code" : "off"}
           autoFocus={autoFocus && index === 0}
           disabled={disabled}
           maxLength={length}
-          placeholder="–"
+          placeholder={mask ? "•" : "–"}
           aria-label={`Digit ${index + 1}`}
           aria-invalid={invalid || undefined}
           className={cn(
-            "h-[52px] w-full min-w-0 flex-1 rounded-[10px] border bg-ky-bg-surface text-center font-ky-heading text-xl font-semibold leading-7 outline-none transition-colors",
+            compact ? "size-11 shrink-0 sm:size-12" : "h-[52px] w-full min-w-0 flex-1",
+            "rounded-[10px] border bg-ky-bg-surface text-center font-ky-heading text-xl font-semibold leading-7 outline-none transition-colors",
             "placeholder:text-ky-text-secondary focus:border-ky-primary disabled:cursor-not-allowed disabled:opacity-60",
             invalid ? "border-ky-danger text-ky-danger" : "border-ky-border-strong text-ky-text",
           )}

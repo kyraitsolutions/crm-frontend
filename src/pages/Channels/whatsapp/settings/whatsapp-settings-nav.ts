@@ -1,4 +1,4 @@
-import { CheckSquare, LayoutDashboard, Layers, MessageCircleMore, MessageSquareText, MessagesSquare, Radio, Settings2, type LucideIcon } from "lucide-react";
+import { FileText, LayoutGrid, MessageCircleMore, MessageSquare, MessageSquareText, MessagesSquare, Phone, Radio, ShieldCheck, type LucideIcon } from "lucide-react";
 
 import { ROUTES } from "@/constants/routes";
 import { hasPermission, PERMISSIONS } from "@/rbac";
@@ -26,8 +26,8 @@ export const WHATSAPP_SETTINGS_GROUPS: TWhatsAppGroup[] = [
     label: "Channel",
     icon: Radio,
     links: [
-      { id: "overview", label: "Overview", icon: LayoutDashboard, to: `${BASE}/overview` },
-      { id: "number", label: "Number & connection", icon: Settings2, to: `${BASE}/setting` },
+      { id: "overview", label: "Overview", icon: LayoutGrid, to: `${BASE}/overview` },
+      { id: "number", label: "Number & connection", icon: Phone, to: `${BASE}/setting` },
     ],
   },
   {
@@ -35,16 +35,16 @@ export const WHATSAPP_SETTINGS_GROUPS: TWhatsAppGroup[] = [
     label: "Messaging",
     icon: MessagesSquare,
     links: [
-      { id: "templates", label: "Templates", icon: Layers, to: `${BASE}/template-messages`, prefix: `${BASE}/template-messages` },
+      { id: "templates", label: "Templates", icon: FileText, to: `${BASE}/template-messages`, prefix: `${BASE}/template-messages` },
       { id: "canned", label: "Saved replies", icon: MessageSquareText, to: `${BASE}/canned-messages`, prefix: `${BASE}/canned-messages` },
-      { id: "optin", label: "Opt-in & opt-out", icon: CheckSquare, to: `${BASE}/optin` },
+      { id: "optin", label: "Opt-in & opt-out", icon: ShieldCheck, to: `${BASE}/optin` },
     ],
   },
   {
     id: "inbox",
     label: "Inbox",
     icon: MessageCircleMore,
-    links: [{ id: "live-chat", label: "Live chat rules", icon: MessageCircleMore, to: `${BASE}/chat-setting`, permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.LIVE_CHAT.VIEW] }],
+    links: [{ id: "live-chat", label: "Live chat rules", icon: MessageSquare, to: `${BASE}/chat-setting`, permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.LIVE_CHAT.VIEW] }],
   },
 ];
 
