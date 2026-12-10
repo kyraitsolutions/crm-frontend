@@ -17,6 +17,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import ContactPopup from "@/pages/Contact/components/ContactPopup";
 import { KyraBareFrame } from "@/components/shell/kyra-bare-frame";
 import { ROUTES } from "@/constants/routes";
+import { EmailComposeWindow } from "@/components/email/compose/EmailComposeWindow";
 
 export function AppLayout() {
   const accountStoreManager = new AccountsStoreManager();
@@ -106,6 +107,8 @@ export function AppLayout() {
       </div>
       <ContactPopup />
       <NotificationPopups />
+      {/* Gmail-style compose window: opened from anywhere with useEmailCompose().openCompose(). */}
+      <EmailComposeWindow />
     </SocketProvider>
   );
 }

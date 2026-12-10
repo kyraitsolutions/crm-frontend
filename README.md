@@ -451,6 +451,24 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - The WhatsApp settings button constants, the workspace pages, the picker and the invitation page use it. **Use it for every new button**
 - Tests: `pages/Settings/__tests__/workspaces-settings.test.tsx` (11), `components/kyra/__tests__/kyra-button.test.tsx` (5), picker limit and dialog in `pages/__tests__/n1-pages.test.tsx`; e2e repeats the reported steps (no workspace → Create → dialog; Settings › Workspaces opens). Screenshots: `e2e/settings-workspaces.spec.ts` (`test-results/workspaces-*.png`: desktop / tablet / phone, light + dark)
 
+### On `fix/email`: Gmail-style compose window (part 1 of the N8 email work)
+
+- [x] **New compose window** (`components/email/compose/EmailComposeWindow.tsx`). It replaces the old lead `EmailEditor`, which is removed. That editor called a missing AI endpoint, used `alert()`, had a hard-coded sender name, and its Attach / Schedule / Template buttons did nothing
+  - Opens from anywhere with `useEmailCompose().openCompose({ leadId, title, to })` (`compose.store.ts`). It is mounted once in `AppLayout`. The lead page's Email buttons use it
+  - Docked bottom-right like Gmail. It can be minimised to a bar, made full screen (with a backdrop), or closed (the draft is kept). On phones it fills the screen
+  - **From** line shows "Name · Workspace" and where replies go (your own address)
+  - **To / Cc / Bcc** chips (`recipient-field.tsx`): paste a list (`Name <a@b.com>, …`), Enter / comma / Tab to add, Backspace to remove. Bad addresses turn red; duplicates are skipped (case-insensitive)
+  - **Attachments:** paperclip or drag-and-drop onto the window. Files upload straight to S3 with a progress bar and get a file-type icon. 7 MB total, allowed types only
+  - **Write with AI** (`ai-assist.tsx`): describe the email, or one tap to rewrite / shorten / elaborate / make formal / friendly / fix grammar. Shows a preview first, then Insert or Try again
+  - **Templates:** pick from Email marketing templates; asks before replacing text you've written
+  - **Send** with **Undo** (5 s). If sending fails, the message comes back into the window. **Schedule send** (`schedule-menu.tsx`): tomorrow morning / afternoon / Monday, or pick a date and time (`KyraDateTimePicker`). A scheduled email can be cancelled from the toast and comes back for editing
+  - Formatting bar (toggle with the **T** button) sits under the text. Ctrl/⌘ + Enter sends; Esc minimises
+  - Drafts autosave on this device per workspace + lead, and come back with "Start over"
+  - Says what's missing before sending (recipient, subject, message, uploads still running)
+- [x] **Security:** stored email HTML was rendered as-is (stored XSS). Lead emails, template previews and campaign previews now go through `utils/sanitize-html.ts` (same rules as the server)
+- Tests: `components/email/compose/__tests__/compose.test.tsx` (12: parsing, checks, undo, failed send, minimise, draft restore, sanitizer). Screenshots: `e2e/email-compose.spec.ts` (`test-results/email-compose-*.png`: phone / tablet / desktop, light + dark, with AI, templates, full screen and minimised)
+- [ ] Part 2: the N8 screens (Email overview, campaign create / report, recipient timeline, deliverability, automation builder)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

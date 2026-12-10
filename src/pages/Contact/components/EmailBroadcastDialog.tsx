@@ -1,3 +1,4 @@
+import { sanitizeHtml } from "@/utils/sanitize-html";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -206,7 +207,7 @@ export function EmailBroadcastDialog({
                 {selectedTemplate && (
                   <div className="border rounded bg-white p-3 max-h-40 overflow-auto">
                     <p className="text-xs text-muted-foreground">{selectedTemplate.subject}</p>
-                    <div dangerouslySetInnerHTML={{ __html: selectedTemplate.html }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedTemplate.html ?? "") }} />
                   </div>
                 )}
               </div>

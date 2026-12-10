@@ -1,3 +1,4 @@
+import { sanitizeHtml } from "@/utils/sanitize-html";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { FEATURE } from "@/constants/subscription.constant";
 import { EMAIL_MARKETING_PATHS } from "@/constants/routes";
@@ -855,9 +856,7 @@ const CreateCampaignPage = () => {
                           <div
                             className="text-sm"
                             dangerouslySetInnerHTML={{
-                              __html:
-                                selectedTemplate.html ||
-                                "",
+                               __html: sanitizeHtml(selectedTemplate.html || ""),
                             }}
                           />
                         </div>

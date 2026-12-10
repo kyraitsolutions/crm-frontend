@@ -16,7 +16,7 @@ import type { ApiError } from "@/types";
 
 import { useLeadsStore } from "../../store/lead.store";
 import type { ILead } from "../../types/lead.type";
-import EmailEditor from "./EmailEditor";
+import { useEmailCompose } from "@/components/email/compose/compose.store";
 import { useLeadChats } from "./LeadEngagementCards";
 import LeadActivityPanel, { type ActivityTab } from "./LeadActivityPanel";
 import LeadContactCard from "./LeadContactCard";
@@ -130,7 +130,11 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
   const updateLeadField = useLeadsStore((state) => state.updateLeadField);
 
   const [tab, setTab] = useState<ActivityTab>("activity");
-  const [emailOpen, setEmailOpen] = useState(false);
+  const openCompose = useEmailCompose((s) => s.openCompose);
+  const composeEmail = () => {
+    if (!lead.email) return;
+    openCompose({ leadId: String(lead.id), title: `Email to ${lead.name}`, to: [{ email: lead.email, name: lead.name }] });
+  };
   const [savingStage, setSavingStage] = useState(false);
 
   const canEdit = hasPermission(permissions, PERMISSIONS.LEADS.UPDATE);
@@ -194,7 +198,7 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
             </div>
           </div>
 
-          <QuickActions lead={lead} label="Lead actions" className="hidden flex-wrap items-center gap-2 sm:flex" onEmail={() => setEmailOpen(true)} chatPath={chatPath} />
+          <QuickActions lead={lead} label="Lead actions" className="hidden flex-wrap items-center gap-2 sm:flex" onEmail={() => composeEmail()} chatPath={chatPath} />
         </div>
 
         {stages.length > 0 && (
@@ -228,7 +232,7 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
             tab={tab}
             onTabChange={setTab}
             onAddNote={addNote}
-            onCompose={() => setEmailOpen(true)}
+            onCompose={() => composeEmail()}
           />
         </div>
 
@@ -242,11 +246,10 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
         lead={lead}
         label="Quick actions"
         className="sticky bottom-0 z-10 -mx-4 -mb-5 mt-5 grid grid-cols-4 gap-2 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 py-2 sm:hidden [&>*]:h-12 [&>*]:flex-col [&>*]:gap-1 [&>*]:px-1 [&>*]:text-xs"
-        onEmail={() => setEmailOpen(true)}
+        onEmail={() => composeEmail()}
         chatPath={chatPath}
       />
 
-      <EmailEditor lead={lead} isOpen={emailOpen} onClose={() => setEmailOpen(false)} />
     </div>
   );
 };

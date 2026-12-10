@@ -1,3 +1,4 @@
+import { sanitizeHtml } from "@/utils/sanitize-html";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { FEATURE } from "@/constants/subscription.constant";
 import { useAuthStore } from "@/stores";
@@ -227,7 +228,7 @@ const TemplatesPage = () => {
               <div
                 className="p-5"
                 dangerouslySetInnerHTML={{
-                  __html: viewing?.html || "",
+                  __html: sanitizeHtml(viewing?.html || ""),
                 }}
               />
             </div>
@@ -272,7 +273,7 @@ const TemplateCard = ({
             <div
               className="pointer-events-none origin-top scale-[0.82] text-xs"
               dangerouslySetInnerHTML={{
-                __html: template.html || "",
+                __html: sanitizeHtml(template.html || ""),
               }}
             />
           </div>

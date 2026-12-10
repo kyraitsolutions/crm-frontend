@@ -1,3 +1,4 @@
+import { sanitizeHtml } from "@/utils/sanitize-html";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -148,7 +149,7 @@ export default function Index() {
                   {/* <p className="text-muted-foreground text-sm">{t.html}</p> */}
                   <p
                     className="text-muted-foreground text-sm"
-                    dangerouslySetInnerHTML={{ __html: t.html }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(t.html ?? "") }}
                   />
                 </div>
                 <div className="flex items-center justify-between">
@@ -188,7 +189,7 @@ export default function Index() {
                   {/* <p className="text-muted-foreground text-sm">{t.html}</p> */}
                   <p
                     className="text-muted-foreground text-sm"
-                    dangerouslySetInnerHTML={{ __html: t.html }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(t.html ?? "") }}
                   />
                 </div>
                 <div className="flex items-center justify-between">
