@@ -96,7 +96,7 @@ const OptinPage = () => {
   };
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full">
       <WhatsAppPageHeader
         icon={CheckSquare}
         title="Opt-in & opt-out"

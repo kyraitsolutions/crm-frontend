@@ -1,3 +1,4 @@
+import { cannedMediaText } from "./utils/cannedMediaText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { ChevronDown, FileText, Mic, Paperclip, SendHorizontal, Slash, Smile } from "lucide-react";
@@ -189,11 +190,8 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
           ? replaceSlashToken(sourceText, token.start, token.end, "")
           : sourceText
       ).trim();
-      const caption = [leftover, resolved].filter(Boolean).join("\n\n");
-
-      // Audio can't carry text on WhatsApp: keep the text in the box to send on its own.
-      const isAudio = canned.type === "audio";
-      composer.setMessage(isAudio ? caption : "");
+      const { caption, boxText } = cannedMediaText(canned.type, leftover, resolved);
+      composer.setMessage(boxText);
       composer.handleCannedMedia(
         {
           url: canned.media.url,
@@ -202,7 +200,7 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
           size: canned.media.size,
           type: canned.type as AttachmentType,
         },
-        isAudio ? "" : caption,
+        caption,
       );
     } else {
       const next = token

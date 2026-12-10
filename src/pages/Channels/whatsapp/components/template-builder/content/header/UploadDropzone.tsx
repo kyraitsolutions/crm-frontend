@@ -35,8 +35,8 @@ export function UploadDropzone({ accept, onFileSelect }: IUploadDropzoneProps) {
         }}
         className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 transition-all
         ${isDragging
-            ? "border-green-500 bg-green-50"
-            : "border-gray-300 hover:border-green-400 hover:bg-gray-50"
+            ? "border-[var(--ky-brand-solid)] bg-[var(--ky-primary-subtle)]"
+            : "border-[var(--ky-border)] hover:border-[var(--ky-primary-subtle-border)] hover:bg-[var(--ky-bg-surface-sunken)]"
           }`}
       >
         <UploadCloud size={42} className="mb-3 text-muted-foreground" />

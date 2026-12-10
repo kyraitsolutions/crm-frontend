@@ -182,3 +182,30 @@
 .dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="text-[#37322F]"], [class~="text-[#37322f]"], [class~="text-[#111827]"], [class~="text-[#1f2937]"], [class~="text-[#1F2937]"], [class~="text-[#1e293b]"], [class~="text-[#0f172a]"]) { color: var(--kyra-dark-10); }
 .dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="text-[#4B5563]"], [class~="text-[#4b5563]"], [class~="text-[#475569]"], [class~="text-[#6b7280]"], [class~="text-[#6B7280]"], [class~="text-[#605A57]"], [class~="text-[#605a57]"]) { color: var(--kyra-dark-7); }
 .dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is([class~="border-[#E5E7EB]"], [class~="border-[#e5e7eb]"], [class~="border-[#e0dedb]"], [class~="border-[#E0DEDB]"], [class~="border-[#d8deeb]"], [class~="border-[#d7d9f1]"], [class~="border-[#E9E9E9]"]) { border-color: var(--kyra-dark-3); }
+
+/* WhatsApp phone previews (template builder, template viewer) always look like WhatsApp's own
+   light chat, in either mode: put the light grey ramp and white back inside them. */
+.dark [data-wa-phone] {
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  color: #111827;
+}
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) [data-wa-phone] :is(.bg-white, .hover\:bg-white:hover) {
+  background-color: #ffffff;
+}
+.dark :is([data-kyra-content], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) [data-wa-phone] .text-black {
+  color: #111827;
+}

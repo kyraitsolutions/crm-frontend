@@ -1,3 +1,4 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,13 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { WHATSAPP_PATHS } from "@/constants/routes/whatsapp.path";
 import { Link } from "react-router-dom";
@@ -99,9 +93,7 @@ const AutoReplyConfigureDialog = ({
             <div className="space-y-2">
               <Label>Approved template</Label>
               {templates.length ? (
-                <Select
-                  value={selected?.id || ""}
-                  onValueChange={(templateId) => {
+                <KyraCombobox value={selected?.id || ""} onValueChange={(templateId) => {
                     const template = templates.find((item) => item.id === templateId);
                     onChange({
                       ...value,
@@ -109,24 +101,12 @@ const AutoReplyConfigureDialog = ({
                       templateName: template?.name || "",
                       language: template?.language || "en",
                     });
-                  }}
-                >
-                  <SelectTrigger className="rounded-xl w-full">
-                    <SelectValue placeholder="Select a template" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {templates.map((template) => (
-                      <SelectItem key={template.id} value={template.id}>
-                        {template.name} ({template.language})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  }} options={templates.map((template) => ({ value: String(template.id), label: `${template.name} (${template.language})` }))} aria-label="Template" placeholder="Select a template" />
               ) : (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-[var(--ky-text-secondary)]">
                   No approved templates yet.{" "}
                   <Link
-                    className="text-teal-800 underline"
+                    className="text-[var(--ky-primary-text)] underline"
                     to={WHATSAPP_PATHS.createTemplates()}
                   >
                     Create a template
@@ -142,7 +122,7 @@ const AutoReplyConfigureDialog = ({
             Cancel
           </Button>
           <Button
-            className="rounded-xl bg-teal-900 hover:bg-teal-900/80"
+            className="rounded-xl bg-[var(--ky-brand-solid)] hover:bg-[var(--ky-primary-hover)]"
             disabled={saving}
             onClick={onSave}
           >

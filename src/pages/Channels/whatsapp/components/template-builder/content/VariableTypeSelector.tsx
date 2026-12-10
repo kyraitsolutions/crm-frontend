@@ -1,12 +1,6 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { CircleHelp } from "lucide-react";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Controller, useFormContext } from "react-hook-form";
 import { VARIABLE_TYPES } from "../../../constants/template.constants";
 import type { TemplateForm } from "../../../validations/template.schema";
@@ -36,19 +30,7 @@ export function VariableTypeSelector() {
           control={control}
           name="variableType"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger className="input-field">
-                <SelectValue />
-              </SelectTrigger>
-
-              <SelectContent>
-                {VARIABLE_TYPES.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <KyraCombobox value={field.value} onValueChange={field.onChange} options={VARIABLE_TYPES.map((type) => ({ value: String(type.value), label: String(type.label) }))} aria-label="Type of variable" />
           )}
         />
 

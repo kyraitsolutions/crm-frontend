@@ -113,6 +113,7 @@ for (const size of [
   });
 
   test(`whatsapp sub-pages (${size.name})`, async ({ page }) => {
+    test.setTimeout(120_000); // five pages in one test
     await page.setViewportSize(size);
     await stub(page);
 
@@ -150,3 +151,32 @@ for (const size of [
     await shoot(page, `number-${size.name}`, size.width);
   });
 }
+
+test("whatsapp live chat rules and template builder render (desktop)", async ({ page }) => {
+  const size = { width: 1440, height: 900 };
+  for (const [path, heading, name] of [
+    ["chat-setting", "Live chat rules", "live-chat"],
+    ["template-messages/create", "New template", "template-create"],
+  ] as const) {
+    await page.setViewportSize(size);
+    await stub(page);
+    await page.goto(`${BASE}/${path}`);
+    await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(800);
+    expect.soft(await clippedContent(page)).toEqual([]);
+    await shoot(page, `${name}-desktop`, size.width);
+  }
+});
+
+test("whatsapp template builder edit step (desktop)", async ({ page }) => {
+  const size = { width: 1440, height: 900 };
+  await page.setViewportSize(size);
+  await stub(page);
+  await page.goto(`${BASE}/template-messages/create`);
+  await page.getByRole("button", { name: "Marketing", exact: true }).last().click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText(/Body/i).first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(600);
+  expect.soft(await clippedContent(page)).toEqual([]);
+  await shoot(page, "template-edit-desktop", size.width);
+});

@@ -129,6 +129,7 @@ const GlobalTemplatePreview = ({
           <div className="px-3">
             {/* Phone mockup */}
             <div
+              data-wa-phone
               className={`mx-auto overflow-hidden rounded-2xl bg-[#ECE5DD] shadow-lg ${
                 isMobile ? "max-w-65" : "max-w-full"
               }`}

@@ -12,7 +12,8 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer border-input dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+        // Same look as KyraCheckbox (components/kyra/kyra-checkbox.tsx): 18px, brand fill + white tick.
+        "peer size-[18px] shrink-0 rounded-[5px] border border-ky-border-strong bg-ky-bg-surface outline-none transition-[background-color,border-color] duration-150 hover:border-ky-primary focus-visible:ring-[3px] focus-visible:ring-ky-ring data-[state=checked]:border-ky-primary data-[state=checked]:bg-ky-primary data-[state=checked]:text-ky-primary-foreground aria-invalid:border-ky-danger disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -21,7 +22,7 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className="flex items-center justify-center text-current transition-none"
       >
-        <CheckIcon className="size-3.5" />
+        <CheckIcon strokeWidth={3} className="size-3" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

@@ -30,15 +30,15 @@ const WorkingHours = ({
 
   return (
     <div>
-      <div className="flex flex-col gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[var(--ky-border)] pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-gray-900">Working Hours</h2>
-          <p className="mt-1 text-sm text-gray-500">
+          <h2 className="text-sm font-semibold text-[var(--ky-text)]">Working Hours</h2>
+          <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">
             Configure day-wise hours for automated replies and auto resolve.
           </p>
         </div>
         <Button
-          className="rounded-xl! bg-teal-900 hover:bg-teal-900/80 shrink-0"
+          className="rounded-xl! bg-[var(--ky-brand-solid)] hover:bg-[var(--ky-primary-hover)] shrink-0"
           disabled={saving}
           onClick={onSave}
         >

@@ -131,7 +131,7 @@ const TemplateJourneyModal: React.FC<TemplateJourneyModalProps> = ({
             </div>
 
             {/* WhatsApp Preview */}
-            <div className="w-full max-w-100 overflow-hidden rounded-xl border border-gray-200 shadow-sm">
+            <div data-wa-phone className="w-full max-w-100 overflow-hidden rounded-xl border border-gray-200 shadow-sm">
               {/* WhatsApp header bar */}
               <div className="flex items-center gap-2 bg-[#075E54] px-3 py-2">
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-300 text-xs font-bold text-green-800">

@@ -41,3 +41,7 @@ export const KyraRadioGroup = <T extends string>({ label, value, onValueChange, 
     })}
   </div>
 );
+
+/** For a native <input type="radio"> inside a clickable card: the same 18px ring + dot as KyraRadioGroup. */
+export const KY_NATIVE_RADIO =
+  "size-[18px] shrink-0 cursor-pointer appearance-none rounded-full border border-ky-border-strong bg-ky-bg-surface outline-none transition-colors duration-150 hover:border-ky-primary focus-visible:ring-[3px] focus-visible:ring-ky-ring checked:border-ky-primary checked:bg-ky-primary checked:shadow-[inset_0_0_0_4px_var(--ky-bg-surface)] disabled:cursor-not-allowed disabled:opacity-50";

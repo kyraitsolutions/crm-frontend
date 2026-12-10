@@ -214,7 +214,7 @@ const LiveChatSetting = () => {
           : "—";
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
+    <div className="w-full space-y-5">
       <WhatsAppPageHeader
         icon={MessagesSquare}
         title="Live chat rules"

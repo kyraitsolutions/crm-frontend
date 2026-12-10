@@ -1,11 +1,5 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { TTemplateButton } from "@/pages/Channels/whatsapp/types/templates";
 import { ButtonCard } from "../ButtonCard";
 import { useTemplateButtons } from "../buttons-field.context";
@@ -23,18 +17,7 @@ export function QuickReplyButtonEditor({ button }: IQuickReplyButtonProps) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-foreground">Type</label>
 
-          <Select value="CUSTOM" onValueChange={() => {}}>
-            <SelectTrigger className="input-field w-full rounded-xl!">
-              <SelectValue />
-            </SelectTrigger>
-
-            <SelectContent className="rounded-xl!">
-              <SelectItem value="CUSTOM">Custom</SelectItem>
-              <SelectItem value="PRE_CONFIGURED">
-                Pre-configured response
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <KyraCombobox value="CUSTOM" onValueChange={() => {}} options={[{ value: "CUSTOM", label: "Custom" }, { value: "PRE_CONFIGURED", label: "Pre-configured response" }]} aria-label="Quick reply type" disabled />
         </div>
 
         <div className="space-y-2">

@@ -56,7 +56,7 @@ export function ButtonRow({ button }: IButtonRowProps) {
 //   children: React.ReactNode;
 // }) => (
 //   <div>
-//     <label className="text-xs font-medium text-gray-600 block mb-1">
+//     <label className="text-xs font-medium text-[var(--ky-text-secondary)] block mb-1">
 //       {label}
 //     </label>
 //     {children}
@@ -120,7 +120,7 @@ export function ButtonRow({ button }: IButtonRowProps) {
 //                 placeholder="https://example.com"
 //               />
 //             </FieldGroup>
-//             <label className="flex items-center gap-2 text-xs text-gray-600">
+//             <label className="flex items-center gap-2 text-xs text-[var(--ky-text-secondary)]">
 //               <Checkbox
 //                 checked={button.trackConversions ?? false}
 //                 onCheckedChange={(v) =>
@@ -207,15 +207,15 @@ export function ButtonRow({ button }: IButtonRowProps) {
 //                 </Select>
 //               </FieldGroup>
 //             </div>
-//             <div className="flex gap-2 rounded-lg bg-blue-50 p-3 text-xs text-gray-600">
-//               <Info size={14} className="shrink-0 mt-0.5 text-blue-500" />
+//             <div className="flex gap-2 rounded-lg bg-[var(--ky-primary-subtle)] p-3 text-xs text-[var(--ky-text-secondary)]">
+//               <Info size={14} className="shrink-0 mt-0.5 text-[var(--ky-primary-text)]" />
 //               <p>
 //                 Turn on calling in the{" "}
-//                 <a href="#" className="text-blue-600 underline">
+//                 <a href="#" className="text-[var(--ky-primary-text)] underline">
 //                   WhatsApp Manager portal
 //                 </a>
 //                 . Alternatively, you can use the Phone Number Settings API.{" "}
-//                 <a href="#" className="text-blue-600 underline block mt-1">
+//                 <a href="#" className="text-[var(--ky-primary-text)] underline block mt-1">
 //                   About calling on WhatsApp
 //                 </a>
 //               </p>
@@ -257,7 +257,7 @@ export function ButtonRow({ button }: IButtonRowProps) {
 //   };
 
 //   return (
-//     <div className="border border-gray-200 rounded-lg p-3 space-y-3">
+//     <div className="border border-[var(--ky-border)] rounded-lg p-3 space-y-3">
 //       <div className="flex items-start justify-between gap-3">
 //         <div className="flex-1 space-y-3">
 //           <FieldGroup label="Type of action">
@@ -283,7 +283,7 @@ export function ButtonRow({ button }: IButtonRowProps) {
 
 //         <button
 //           onClick={() => onRemove(button.id)}
-//           className="text-gray-400 hover:text-red-500 mt-6"
+//           className="text-[var(--ky-text-secondary)] hover:text-red-500 mt-6"
 //         >
 //           <X size={16} />
 //         </button>
@@ -330,12 +330,12 @@ export function ButtonRow({ button }: IButtonRowProps) {
 //   onRemove,
 // }: ButtonRowProps) => {
 //   return (
-//     <div className="flex items-center gap-2 py-2 border-b border-gray-100 last:border-0">
-//       {/* <GripVertical size={14} className="text-gray-300 cursor-grab shrink-0" /> */}
+//     <div className="flex items-center gap-2 py-2 border-b border-[var(--ky-border)] last:border-0">
+//       {/* <GripVertical size={14} className="text-[var(--ky-text-secondary)] cursor-grab shrink-0" /> */}
 //       <select
 //         value={type}
 //         onChange={(e) => onUpdate(id, "type", e.target.value)}
-//         className="border border-gray-200 rounded px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-green-500"
+//         className="border border-[var(--ky-border)] rounded px-2 py-1.5 text-xs bg-[var(--ky-bg-surface)] focus:outline-none focus:ring-1 focus:ring-[var(--ky-ring)]"
 //       >
 //         {BUTTON_TYPES.map((t) => (
 //           <option key={t} value={t}>
@@ -347,7 +347,7 @@ export function ButtonRow({ button }: IButtonRowProps) {
 //         value={label}
 //         onChange={(e) => onUpdate(id, "label", e.target.value)}
 //         placeholder="Button label"
-//         className="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-green-500"
+//         className="flex-1 border border-[var(--ky-border)] rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[var(--ky-ring)]"
 //       />
 //       <input
 //         value={value}
@@ -359,12 +359,12 @@ export function ButtonRow({ button }: IButtonRowProps) {
 //               ? "+91..."
 //               : "PAYLOAD"
 //         }
-//         className="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-green-500"
+//         className="flex-1 border border-[var(--ky-border)] rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[var(--ky-ring)]"
 //       />
 //       <div className="flex gap-1 shrink-0">
 //         <Button
 //           onClick={() => onRemove(id)}
-//           className="text-gray-400 hover:text-red-500 transition-colors bg-transparent! h-4! px-0!"
+//           className="text-[var(--ky-text-secondary)] hover:text-red-500 transition-colors bg-transparent! h-4! px-0!"
 //         >
 //           <Trash2 size={13} />
 //         </Button>

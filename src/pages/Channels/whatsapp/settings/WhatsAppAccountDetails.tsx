@@ -28,6 +28,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { FeatureGate } from "@/components/subscription/FeatureGate";
+import { ROUTES } from "@/constants";
 import { FEATURE } from "@/constants/subscription.constant";
 import { useSubscription } from "@/hooks/useSubscription";
 import { cn } from "@/lib/utils";
@@ -608,7 +609,7 @@ export function PlanCards() {
             }
           >
             <Link
-              to={`${WHATSAPP_SETTINGS_BASE}/ai-agent`}
+              to={`${ROUTES.DASHBOARD}/settings/ai-agent`} // the one AI agent (Settings › AI Agent), shared by every channel
               className={WA_BUTTON}
             >
               <Bot className="size-4" aria-hidden />{" "}

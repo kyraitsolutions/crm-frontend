@@ -10,7 +10,7 @@ const Setting = () => {
   const subtitle = [account?.businessInfo?.name, account?.phoneNumberInfo?.displayPhoneNumber].filter(Boolean).join(" · ");
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full">
       <WhatsAppPageHeader icon={Settings2} title="Number & connection" description={subtitle ? `${subtitle}. Register the number or disconnect WhatsApp.` : "Register the number or disconnect WhatsApp."} />
       {account ? (
         <SettingsTab data={account} />

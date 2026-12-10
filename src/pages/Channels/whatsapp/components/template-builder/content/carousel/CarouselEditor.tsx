@@ -1,12 +1,6 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CAROUSEL_CARD_BODY_MAX,
@@ -97,10 +91,10 @@ export function CarouselEditor() {
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-gray-200 p-4">
+    <div className="space-y-4 rounded-xl border border-[var(--ky-border)] p-4">
       <div>
-        <h3 className="text-sm font-semibold text-gray-900">Carousel cards</h3>
-        <p className="mt-1 text-xs text-gray-500">
+        <h3 className="text-sm font-semibold text-[var(--ky-text)]">Carousel cards</h3>
+        <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
           Marketing media carousels need {CAROUSEL_MIN_CARDS}–{CAROUSEL_MAX_CARDS}{" "}
           cards. Every card must use the same media format, body setting, and
           button types.
@@ -109,27 +103,16 @@ export function CarouselEditor() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-gray-700">
+          <label className="text-xs font-medium text-[var(--ky-text)]">
             Card media format
           </label>
-          <Select
-            value={carousel.mediaFormat}
-            onValueChange={(value) =>
+          <KyraCombobox value={carousel.mediaFormat} onValueChange={(value) =>
               handleMediaFormatChange(value as "IMAGE" | "VIDEO")
-            }
-          >
-            <SelectTrigger className="input-field rounded-xl! w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl!">
-              <SelectItem value="IMAGE">Image</SelectItem>
-              <SelectItem value="VIDEO">Video</SelectItem>
-            </SelectContent>
-          </Select>
+            } options={[{ value: "IMAGE", label: "Image" }, { value: "VIDEO", label: "Video" }]} aria-label="Card media" />
         </div>
 
         <div className="flex items-end pb-2">
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2 text-sm text-[var(--ky-text)]">
             <Checkbox
               checked={carousel.includeCardBody}
               onCheckedChange={(checked) =>
@@ -151,7 +134,7 @@ export function CarouselEditor() {
             className={`rounded-xl! px-3 py-1.5 text-xs font-medium ${
               index === safeIndex
                 ? "border-primary bg-primary/10 text-primary"
-                : "border-gray-200 bg-white text-gray-600"
+                : "border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text-secondary)]"
             }`}
           >
             Card {index + 1}
@@ -170,9 +153,9 @@ export function CarouselEditor() {
       </div>
 
       {activeCard && (
-        <div className="space-y-4 rounded-xl border border-dashed border-gray-200 p-4">
+        <div className="space-y-4 rounded-xl border border-dashed border-[var(--ky-border)] p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-gray-900">
+            <p className="text-sm font-medium text-[var(--ky-text)]">
               Card {safeIndex + 1}
             </p>
             <Button
@@ -188,7 +171,7 @@ export function CarouselEditor() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-gray-700">
+            <p className="text-xs font-medium text-[var(--ky-text)]">
               {carousel.mediaFormat === "IMAGE" ? "Image" : "Video"} header
             </p>
             <CardMediaUploader
@@ -201,8 +184,8 @@ export function CarouselEditor() {
           {carousel.includeCardBody && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-gray-700">Card body</p>
-                <span className="text-[11px] text-gray-400">
+                <p className="text-xs font-medium text-[var(--ky-text)]">Card body</p>
+                <span className="text-[11px] text-[var(--ky-text-secondary)]">
                   {(activeCard.bodyText || "").length}/{CAROUSEL_CARD_BODY_MAX}
                 </span>
               </div>

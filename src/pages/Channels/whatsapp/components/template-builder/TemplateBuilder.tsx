@@ -14,8 +14,8 @@ import { useAuthStore } from "@/stores";
 import { FormProvider } from "react-hook-form";
 import { useTemplateForm } from "../../hooks/useTemplateForm";
 import type { TemplateForm } from "../../validations/template.schema";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Layers } from "lucide-react";
+import { WA_BUTTON, WhatsAppPageHeader } from "../../settings/WhatsAppPageHeader";
 import { handleHistoryBack } from "@/utils/back.utils";
 // import type { TemplateForm } from "../../types/template.type";
 import { ToastMessageService } from "@/services";
@@ -79,38 +79,42 @@ export const TemplateBuilder: React.FC = () => {
     }
   };
   return (
-    <section className="max-w-7xl mx-auto pb-5">
+    <section className="w-full pb-5">
       <div className="">
         {/* <TemplateHeader /> */}
 
         {/* <TemplateHeader /> */}
+        {/* Figma N7 "WhatsApp template builder": page header, then the form card (no grey band). */}
+        <WhatsAppPageHeader
+          icon={Layers}
+          title="New template"
+          description="Create a message template and submit it to WhatsApp for approval."
+          actions={
+            <button type="button" onClick={handleHistoryBack} className={WA_BUTTON}>
+              <ArrowLeft className="size-4" aria-hidden /> Templates
+            </button>
+          }
+        />
         <FormProvider {...methods}>
-          <div className="sticky top-0 py-5 z-10 bg-gray-50">
-            <div className="flex items-center gap-4 ">
-              <Button
-                onClick={handleHistoryBack}
-                className="actions-btn rounded-full!"
-              >
-                <ArrowLeft />
-              </Button>
+          <div className="rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)]">
+            <div className="border-b border-[var(--ky-border)] px-5 py-4">
               <TemplateStepIndicator currentStep={step} />
             </div>
-          </div>
-
-          <div className="grid lg:grid-cols-[1fr_380px] gap-2 h-full items-start bg-white p-5 rounded-2xl">
+          <div className="grid h-full items-start gap-5 p-5 lg:grid-cols-[1fr_380px] [&>*]:min-w-0">
             {renderStep(step)}
 
-            <div className="flex flex-col overflow-y-auto space-y-4 sticky top-18">
+            <div className="flex flex-col space-y-4 lg:sticky lg:top-4">
               {/* <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-5 h-5 rounded-full bg-gray-800 text-white text-xs flex items-center justify-center font-bold">
+              <span className="w-5 h-5 rounded-full bg-[var(--ky-text)] text-[var(--ky-bg-surface)] text-xs flex items-center justify-center font-bold">
                 3
               </span>
-              <h2 className="text-sm font-semibold text-gray-800">Preview</h2>
+              <h2 className="text-sm font-semibold text-[var(--ky-text)]">Preview</h2>
             </div>
           </div> */}
               <TemplatePreviewPanel />
             </div>
+          </div>
           </div>
         </FormProvider>
       </div>

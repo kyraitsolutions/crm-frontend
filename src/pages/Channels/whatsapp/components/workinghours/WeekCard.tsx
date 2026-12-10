@@ -34,7 +34,7 @@ const WeekCard = ({ data, onChange }: Props) => {
           />
         </>
       ) : (
-        <div className="flex justify-center col-span-3 text-sm text-gray-400">
+        <div className="flex justify-center col-span-3 text-sm text-[var(--ky-text-secondary)]">
           Closed
         </div>
       )}

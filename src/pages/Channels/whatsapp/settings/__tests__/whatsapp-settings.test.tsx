@@ -97,7 +97,8 @@ describe("WhatsApp settings menu", () => {
     const ids = (perms: string[]) => whatsappGroupsFor(perms).flatMap((g) => g.links.map((l) => l.id));
     expect(ids([PERMISSIONS.WHATSAPP.VIEW])).toContain("live-chat");
     expect(ids([])).not.toContain("live-chat");
-    expect(ids([])).toContain("ai-agent");
+    expect(ids([])).not.toContain("ai-agent"); // the AI agent is in Settings › AI Agent, not here
+    expect(whatsappGroupsFor([]).map((g) => g.id)).not.toContain("inbox");
   });
 });
 
@@ -127,7 +128,7 @@ describe("WhatsApp overview page", () => {
     expect(screen.getByText("p1")).toBeInTheDocument(); // phone number ID
     expect(screen.getByText("Registered (Cloud API)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy WhatsApp Business Account ID" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Set up AI agent/ })).toHaveAttribute("href", `${WHATSAPP_SETTINGS_BASE}/ai-agent`);
+    expect(screen.getByRole("link", { name: /Set up AI agent/ })).toHaveAttribute("href", "/dashboard/settings/ai-agent");
     expect(screen.queryByText(/Fix now/)).not.toBeInTheDocument();
   });
 

@@ -116,8 +116,8 @@ export const VariableRow = ({
   };
 
   return (
-    <div className="grid grid-cols-[32px_1fr_1fr_20px] items-center gap-2 border-b border-gray-100 py-1.5 last:border-0">
-      <span className="text-center text-sm text-gray-500">{index + 1}</span>
+    <div className="grid grid-cols-[32px_1fr_1fr_20px] items-center gap-2 border-b border-[var(--ky-border)] py-1.5 last:border-0">
+      <span className="text-center text-sm text-[var(--ky-text-secondary)]">{index + 1}</span>
 
       <div className="relative" ref={inputWrapRef}>
         <Input
@@ -138,7 +138,7 @@ export const VariableRow = ({
         {!isNumberVariable && (
           <button
             type="button"
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ky-text-secondary)] hover:text-[var(--ky-text-secondary)]"
             onClick={() => (open ? setOpen(false) : handleOpen())}
           >
             <ChevronDown
@@ -159,11 +159,11 @@ export const VariableRow = ({
                 width: dropdownPos.width,
                 zIndex: 9999,
               }}
-              className="rounded-lg border border-gray-200 bg-white shadow-lg"
+              className="rounded-lg border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] shadow-lg"
             >
               {filtered.length > 0 ? (
                 <>
-                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--ky-text-secondary)]">
                     Suggested
                   </p>
                   <ul className="max-h-40 overflow-y-auto pb-1">
@@ -174,10 +174,10 @@ export const VariableRow = ({
                           e.preventDefault();
                           handleSelect(v);
                         }}
-                        className={`cursor-pointer px-3 py-1.5 text-xs transition-colors hover:bg-green-50 hover:text-green-700 ${
+                        className={`cursor-pointer px-3 py-1.5 text-xs transition-colors hover:bg-[var(--ky-primary-subtle)] hover:text-[var(--ky-primary-text)] ${
                           name === v
-                            ? "bg-green-50 font-medium text-green-700"
-                            : "text-gray-700"
+                            ? "bg-[var(--ky-primary-subtle)] font-medium text-[var(--ky-primary-text)]"
+                            : "text-[var(--ky-text)]"
                         }`}
                       >
                         {v}
@@ -187,7 +187,7 @@ export const VariableRow = ({
                 </>
               ) : (
                 <div className="px-3 py-2">
-                  <p className="mb-1 text-xs text-gray-400">
+                  <p className="mb-1 text-xs text-[var(--ky-text-secondary)]">
                     No suggestions match.
                   </p>
                   {search.trim() && (
@@ -196,7 +196,7 @@ export const VariableRow = ({
                         e.preventDefault();
                         handleSelect(search.trim());
                       }}
-                      className="text-xs font-medium text-green-700 hover:text-green-800"
+                      className="text-xs font-medium text-[var(--ky-primary-text)] hover:text-[var(--ky-primary-text)]"
                     >
                       Use &ldquo;{search}&rdquo; as custom variable
                     </button>
@@ -237,7 +237,7 @@ export const VariableRow = ({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-gray-400 hover:text-red-500 hover:bg-transparent"
+          className="h-7 w-7 text-[var(--ky-text-secondary)] hover:text-red-500 hover:bg-transparent"
           onClick={() => onRemove(id)}
         >
           <Trash2 size={12} />

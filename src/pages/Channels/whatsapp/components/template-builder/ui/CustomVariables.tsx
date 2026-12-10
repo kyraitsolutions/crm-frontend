@@ -50,7 +50,7 @@
 //         <Button
 //           size="sm"
 //           variant="default"
-//           className="bg-green-600 hover:bg-green-700 text-white text-xs h-8 px-3"
+//           className="bg-[var(--ky-brand-solid)] hover:bg-[var(--ky-primary-hover)] text-white text-xs h-8 px-3"
 //           onClick={handleAdd}
 //         >
 //           Add
@@ -70,7 +70,7 @@
 //           ))}
 //         </div>
 //       ) : (
-//         <p className="text-xs text-gray-400 italic">
+//         <p className="text-xs text-[var(--ky-text-secondary)] italic">
 //           No custom variables yet. Type a name above and press Add.
 //         </p>
 //       )}

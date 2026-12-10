@@ -99,7 +99,7 @@ const TemplatesPage = () => {
   }, [filters, accountId, active]);
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="w-full">
       <WhatsAppPageHeader
         icon={Layers}
         title="Templates"

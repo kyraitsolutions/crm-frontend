@@ -188,7 +188,8 @@ export const TemplatePreviewPanel: React.FC = () => {
 
         <div className="px-3">
           <div
-            className={`mx-auto rounded-2xl overflow-hidden shadow-lg bg-[#ECE5DD] ${
+            data-wa-phone
+              className={`mx-auto rounded-2xl overflow-hidden shadow-lg bg-[#ECE5DD] ${
               isMobile ? "max-w-65" : "max-w-full"
             }`}
           >

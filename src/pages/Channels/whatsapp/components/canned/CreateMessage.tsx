@@ -116,7 +116,7 @@ const CreateMessage = () => {
 
   if (!loaded) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4" aria-busy="true">
+      <div className="space-y-4" aria-busy="true">
         <Skeleton className="h-16 rounded-2xl" />
         <Skeleton className="h-96 rounded-2xl" />
       </div>
@@ -125,7 +125,7 @@ const CreateMessage = () => {
 
   if (missing) {
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className="w-full">
         <p className="rounded-2xl border border-dashed border-[var(--ky-border)] px-6 py-10 text-center text-sm text-[var(--ky-text-secondary)]">
           This saved reply doesn't exist any more.{" "}
           <Link to={LIST} className="font-medium text-[var(--ky-primary-text)] hover:underline">
@@ -137,7 +137,7 @@ const CreateMessage = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full">
       <WhatsAppPageHeader
         icon={MessageSquareText}
         title={editing ? "Edit saved reply" : "New saved reply"}

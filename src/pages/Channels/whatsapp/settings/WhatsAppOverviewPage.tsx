@@ -336,7 +336,7 @@ export default function WhatsAppOverviewPage() {
   const notConnected = error?.status === 424;
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="w-full">
       <WhatsAppPageHeader
         icon={LayoutDashboard}
         title="Overview"

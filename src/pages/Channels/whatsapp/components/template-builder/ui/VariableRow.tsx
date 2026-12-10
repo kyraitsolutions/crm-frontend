@@ -19,8 +19,8 @@ export const VariableRow: React.FC<VariableRowProps> = ({
   onUpdate,
   onRemove,
 }) => (
-  <div className="grid grid-cols-[32px_1fr_1fr_40px] gap-2 items-center py-1.5 border-b border-gray-100 last:border-0">
-    <span className="text-xs text-gray-500 text-center">{index}</span>
+  <div className="grid grid-cols-[32px_1fr_1fr_40px] gap-2 items-center py-1.5 border-b border-[var(--ky-border)] last:border-0">
+    <span className="text-xs text-[var(--ky-text-secondary)] text-center">{index}</span>
     <Input
       className="input-field h-7 text-xs"
       value={name}
@@ -36,7 +36,7 @@ export const VariableRow: React.FC<VariableRowProps> = ({
     <div className="flex justify-center">
       <button
         onClick={() => onRemove(id)}
-        className="text-gray-400 hover:text-red-500 transition-colors"
+        className="text-[var(--ky-text-secondary)] hover:text-red-500 transition-colors"
       >
         <Trash2 size={13} />
       </button>
