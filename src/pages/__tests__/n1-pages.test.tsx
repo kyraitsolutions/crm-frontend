@@ -72,7 +72,7 @@ describe("workspace picker", () => {
     expect(await screen.findByText("Pro")).toBeInTheDocument();
     expect(screen.getByText("Starter trial")).toBeInTheDocument();
     expect(screen.getByText(/4 members/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Create workspace/ })).toHaveAttribute("href", "/dashboard/settings/workspace");
+    expect(screen.getByRole("link", { name: /Create workspace/ })).toHaveAttribute("href", "/dashboard/settings/workspace?create=1");
 
     await userEvent.click(screen.getByRole("button", { name: /Inbox/ }));
     expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/a2.*\/live-chat$/));

@@ -427,6 +427,20 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - Tests: `pages/__tests__/n1-pages.test.tsx` (10). Screenshots: `e2e/n1-pages.spec.ts` (`test-results/n1-*.png`: desktop / tablet / phone, light + dark, picker hover)
 - [ ] **Legal copy:** the page shows a "Draft layout · approved legal copy required" banner with bracketed placeholder text, as in the design. Replace `LEGAL_SECTIONS` with approved text and set `LEGAL_DRAFT = false`
 
+### On `fix/settings-workspaces`: Settings › Workspaces (same look as the N1 workspace picker)
+
+- [x] **Settings › Workspaces** (`pages/Settings/workspaces/WorkspacesSettingsPage.tsx`) replaces the old `pages/dashboard.page.tsx` (removed). No separate Figma frame: it reuses the N1 picker cards (`components/workspace/workspace-display.ts`, now shared with the picker).
+  - The workspace you're in comes first, marked "Current". Each card shows plan, email, "N members · Active …", Open workspace, Edit and Delete
+  - Loading, empty, and error-with-retry states. Actions show only with `accounts.create / edit / delete`
+- [x] **Create / Edit dialog:**
+  - Checks the name (2–60 characters) and email before sending. A taken email shows on the email field
+  - Plan limit (403) shows "See your plan"
+  - Renaming the current workspace updates its name in the app
+  - The picker's "Create workspace" opens it directly (`?create=1`)
+- [x] **Delete** only after typing the workspace name. The workspace you're in and your only workspace can't be deleted; the dialog says why
+- [x] Dialogs use `--ky-*` surface tokens (the shared dialog's `bg-background` isn't themed for every page)
+- Tests: `pages/Settings/__tests__/workspaces-settings.test.tsx` (10). Screenshots: `e2e/settings-workspaces.spec.ts` (`test-results/workspaces-*.png`: desktop / tablet / phone, light + dark)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

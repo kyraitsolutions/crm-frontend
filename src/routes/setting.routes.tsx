@@ -1,6 +1,6 @@
 import { ROUTES } from "@/constants/routes";
 import { SettingLayout } from "@/layouts/setting.layout";
-import { ChatBotPage, DashboardPage } from "@/pages";
+import { ChatBotPage } from "@/pages";
 import Instagram from "@/pages/Channels/instagram.page";
 import Telegram from "@/pages/Channels/telegram.page";
 import ChatFlows from "@/pages/ChatFlows/ChatFlows";
@@ -40,6 +40,7 @@ function Guard({
 // Lazy: the time-zone list and the appearance previews load only when opened.
 const ProfileSettingsPage = lazy(() => import("@/pages/Settings/profile/ProfileSettingsPage"));
 const AppearanceSettingsPage = lazy(() => import("@/pages/Settings/appearance/AppearanceSettingsPage"));
+const WorkspacesSettingsPage = lazy(() => import("@/pages/Settings/workspaces/WorkspacesSettingsPage"));
 const page = (node: ReactNode) => <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-white" />}>{node}</Suspense>;
 
 export const settingRoutes: RouteObject[] = [
@@ -83,9 +84,7 @@ export const settingRoutes: RouteObject[] = [
           {
             path: "workspace",
             element: (
-              <Guard permission={PERMISSIONS.ACCOUNTS.VIEW}>
-                <DashboardPage />
-              </Guard>
+              <Guard permission={PERMISSIONS.ACCOUNTS.VIEW}>{page(<WorkspacesSettingsPage />)}</Guard>
             ),
           },
 

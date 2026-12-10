@@ -11,41 +11,12 @@ import { AuthStoreManager, useAuthStore } from "@/stores";
 import { useAccountsStore } from "@/stores/accounts.store";
 import type { IAccount } from "@/types/accounts.type";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
+import { WORKSPACE_TILES as TILES, initials, planBadgeClass, workspaceMeta, type TWorkspaceSummary } from "@/components/workspace/workspace-display";
 
 // Workspace picker (Figma N1 "01 · Workspace picker", hover "02"): shown at /dashboard when no
 // workspace is open yet. Cards with members, plan and last activity; shortcuts into a module.
 
-export type TWorkspaceSummary = { id: string; memberCount: number; plan: string | null; lastActiveAt: string | null };
-
-const TILES = [
-  "bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]",
-  "bg-[var(--ky-info-bg)] text-[var(--ky-info)]",
-  "bg-[color-mix(in_oklab,#7c3aed_12%,var(--ky-bg-surface))] text-[#7c3aed] dark:text-[#a78bfa]",
-];
-
-export const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("") || "W";
-
-/** "Active today", "Active yesterday", "Active 3 days ago", "Active 2 months ago". */
-export function activeLabel(iso: string | null | undefined, now = new Date()) {
-  if (!iso) return null;
-  const then = new Date(iso);
-  if (Number.isNaN(then.getTime())) return null;
-  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-  const days = Math.max(0, Math.round((day(now) - day(then)) / 86_400_000));
-  if (days === 0) return "Active today";
-  if (days === 1) return "Active yesterday";
-  if (days < 30) return `Active ${days} days ago`;
-  const months = Math.round(days / 30);
-  if (months < 12) return `Active ${months} ${months === 1 ? "month" : "months"} ago`;
-  const years = Math.round(days / 365);
-  return `Active ${years} ${years === 1 ? "year" : "years"} ago`;
-}
+export { activeLabel, initials, type TWorkspaceSummary } from "@/components/workspace/workspace-display";
 
 const MODULES: { id: string; label: string; hint: string; icon: LucideIcon; path: string }[] = [
   { id: "inbox", label: "Inbox", hint: "Open customer conversations", icon: MessageSquareText, path: "/live-chat" },
@@ -100,7 +71,7 @@ const DashboardHomePage = () => {
 
   const createLink = (
     <Link
-      to={`${ROUTES.DASHBOARD}/settings/workspace`}
+      to={`${ROUTES.DASHBOARD}/settings/workspace?create=1`}
       className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--ky-border-strong,var(--ky-border))] bg-[var(--ky-bg-surface)] px-4 text-sm font-medium text-[var(--ky-text)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
     >
       <Plus className="size-4" aria-hidden /> Create workspace
@@ -139,7 +110,7 @@ const DashboardHomePage = () => {
             {accounts.map((account, i) => {
               const s = summaries[account.id];
               const plan = s?.plan;
-              const meta = [s ? `${s.memberCount} ${s.memberCount === 1 ? "member" : "members"}` : null, activeLabel(s?.lastActiveAt)].filter(Boolean);
+              const meta = workspaceMeta(s);
               return (
                 <li key={account.id}>
                   <button type="button" onClick={() => open(account)} className={cn(CARD, "group block w-full p-4 text-left")} aria-label={`Open ${account.accountName}`}>
@@ -149,14 +120,7 @@ const DashboardHomePage = () => {
                       </span>
                       {plan && (
                         <span
-                          className={cn(
-                            "rounded-full px-3.5 py-1 text-xs font-medium",
-                            /trial/i.test(plan)
-                              ? "bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]"
-                              : /pro|business|enterprise|growth/i.test(plan)
-                                ? "bg-[var(--ky-info-bg)] text-[var(--ky-info)]"
-                                : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]",
-                          )}
+                          className={planBadgeClass(plan)}
                         >
                           {plan}
                         </span>

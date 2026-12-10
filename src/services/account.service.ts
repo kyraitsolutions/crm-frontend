@@ -32,6 +32,11 @@ export class AccountService extends ApiService {
     );
   }
 
+  /** Rename a workspace or change its email. */
+  async updateAccount(id: string, data: Partial<CreateAccountPayload>): Promise<ApiResponse<IAccount>> {
+    return await this.put(API_ENDPOINT_PATH.ACCOUNTS.updateAccountPath(id), data);
+  }
+
   async deleteAccount(id: string): Promise<ApiResponse<any>> {
     return await this.delete(`/account/${id}`);
   }
