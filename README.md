@@ -466,8 +466,48 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - Drafts autosave on this device per workspace + lead, and come back with "Start over"
   - Says what's missing before sending (recipient, subject, message, uploads still running)
 - [x] **Security:** stored email HTML was rendered as-is (stored XSS). Lead emails, template previews and campaign previews now go through `utils/sanitize-html.ts` (same rules as the server)
-- Tests: `components/email/compose/__tests__/compose.test.tsx` (12: parsing, checks, undo, failed send, minimise, draft restore, sanitizer). Screenshots: `e2e/email-compose.spec.ts` (`test-results/email-compose-*.png`: phone / tablet / desktop, light + dark, with AI, templates, full screen and minimised)
-- [ ] Part 2: the N8 screens (Email overview, campaign create / report, recipient timeline, deliverability, automation builder)
+- Tests: `components/email/compose/__tests__/compose.test.tsx` (15: parsing, checks, undo, failed send, minimise, draft restore, sanitizer, signature on send, "Add a signature" link, template empty state links to a new template). Screenshots: `e2e/email-compose.spec.ts` (`test-results/email-compose-*.png`: phone / tablet / desktop, light + dark, with AI, templates, full screen and minimised)
+
+### On `fix/email` (part 2): the N8 Email marketing screens, groups, signatures, Contacts
+
+- [x] **Email sub-menu** (`nav-config.ts`): Overview · Campaigns · Groups · Templates · Automations · Deliverability · Suppression · Signatures. The old `Header` and its charts are removed; "Audiences" now redirects to Groups
+- [x] **Shared editor** (`components/email/editor/`): `RichEmailEditor` (Write / HTML / Preview tabs) is used by campaigns, templates, automation emails and signatures
+  - Insert bar (`insert-tools.tsx`): emoji, picture (upload, paste or drop; PNG / JPG / GIF / WebP up to 2 MB, stored publicly so inboxes can load it), link (`LinkDialog`, fixes `kyracrm.com` → `https://…`, turns an address into `mailto:`, refuses `javascript:`), Google Drive link (`DriveDialog`, explains "Anyone with the link"), merge tags (`{{name}}`, `{{firstName}}`, …)
+  - Designed HTML (tables, inline styles) opens in the HTML tab and asks before switching to Write, so a design isn't flattened
+  - Editor classes (`ql-align-*`, `ql-indent-*`, sizes) become inline styles, because inboxes ignore classes. `EmailPreviewFrame` shows the email in a sandboxed, always-white frame
+- [x] **Compose window additions:** the same insert bar (emoji, picture, link, Drive); **signatures** under the message with a menu to switch or remove one, or manage them; "Add a signature" when there are none. With no templates, the Templates menu shows a **Create a template** button that opens the template editor directly (`templates?new=1`)
+  - Attachments are real email attachments (sent in the email itself, 7 MB in total). Pictures in the body are links to a hosted image, so they don't count toward the 7 MB
+- [x] **Campaigns** (`campaign.page.tsx`): status tabs with counts, search, a table on desktop and cards on phones; the row menu has View report, Edit, Duplicate, Pause / Resume, Cancel and Delete
+- [x] **New campaign** (`CreateCampaign.page.tsx`): five steps
+  - Setup: subject, preview text with an inbox preview, from, reply-to
+  - Audience: groups, filters or everyone, with a live count
+  - Content: write it, or start from a template
+  - Review: a checklist, desktop and phone preview, and a test send to up to 5 addresses
+  - Send now (asks first) or schedule it
+  - Saves as you go (`?draft=`). `?group=` and `?template=` pre-fill it
+- [x] **Campaign report** (`CampaignDetail.page.tsx`): Overview, Recipients, Bounces and Email tabs; refreshes every 15 s while sending; Export CSV
+  - Overview: KPI cards (recipients, delivered, opened, clicked, bounced, unsubscribed), opens and clicks over time, a funnel you can click, links, devices and inbox apps
+  - Bounces: hard vs soft, reasons with SMTP codes, bounces by domain
+  - Recipients: filters (opened, clicked, not opened, hard / soft bounce, …), search, and each person's timeline
+- [x] **Groups** (`groups.page.tsx`, `group-detail.page.tsx`, `components/group-import.tsx`): create a named group (e.g. "Christmas festival offer group") with a colour
+  - Add people four ways: upload CSV / XLSX (up to 10 MB), a shared Google Sheet link, paste a list, or pick from Contacts (by source / status). There is a column-matching step with sample rows
+  - **Check addresses**: free checks for syntax, throwaway domains, typos ("Did you mean gmail.com?"), role addresses and whether the domain accepts mail. Each address is marked Working, Risky, Not working, Unknown or Not checked
+  - Remove everything that isn't working in one click. Export working, not working, or everyone (same columns as imported)
+  - The paid mailbox check is shown as a quote only (about $0.01 an address); it isn't turned on
+- [x] **Automations** (`automations.page.tsx`, `automation-builder.page.tsx`)
+  - Triggers: joined a group, new lead, or new contact
+  - Steps: Wait, Condition (opened / clicked), Send email. Steps are locked while an automation is live
+  - Start from a recipe (welcome, new lead) or a blank flow
+- [x] **Deliverability** (`deliverability.page.tsx`): domain status, DNS records with copy buttons and status pills, and SPF / DKIM / DMARC explained
+- [x] **Templates** (`templates.page.tsx`, `CreateTemplateDialog.tsx`): cards with previews, categories, search; Use in a campaign / Edit / Duplicate / Delete. `?new=1` opens the editor
+- [x] **Suppression** (`suppression.page.tsx`): counts by reason that act as filters, search, add, and "Allow again". Unsubscribes and spam complaints can't be lifted unless they were added by hand
+- [x] **Signatures** (`signatures.page.tsx`): up to 10; edit, delete, and choose a default. The default signature is added to new emails
+- [x] **Contacts** (`contacts.page.tsx`, `Contact/pages/ContactDetailsPage.tsx`, `Contact/components/AddToGroupDialog.tsx`)
+  - List: search, source and status filters, and a sticky bar for selections (Email, WhatsApp, Add to email group, "Select all N"). A table on desktop, cards on phones
+  - **Email these contacts / Add to email group**: name a new group or pick one, then "Write the email" opens a campaign for that group
+  - **Contact details** (`/contacts/:id`, Figma N5 layout): header with emails / opened / clicked, quick actions (WhatsApp, Call, Email, Add to group, Edit), info, a timeline and emails tab, email address health (bounces, suppressed), and groups with each address's check result
+  - `ContactPopup` and `WhatsAppBroadcastDialog` restyled with the Kyra controls (light + dark). Unused `BroadcastChannelDialog`, `EmailBroadcastDialog` and the old email-marketing store are removed
+- Tests: `components/email/editor/__tests__/editor-helpers.test.ts` (pictures, Drive links, links, designed HTML, class inlining) + the compose tests above
 
 ### Work plan (one area per day; UI and its API fixed together)
 
@@ -478,7 +518,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
 6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Dashboard home + date range picker (on `fix/dashboard`)
-8. Next, in order: Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email). Each on its own `fix/<area>` branch, cut from the previous one
+8. Inbox, Email (compose + N8 marketing) and Contacts done. Next: WhatsApp campaigns. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

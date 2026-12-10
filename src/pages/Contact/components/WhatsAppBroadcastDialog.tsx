@@ -1,32 +1,26 @@
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CalendarClock, FileText, MessageCircle, Send, ShieldOff, UsersRound } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { KyraDateTimeField, KyraPhoneField, parseLocalDateTime, toLocalDateTime } from "@/components/kyra";
+import {
+  KyraButton,
+  KyraDateTimeField,
+  KyraPhoneField,
+  KyraSelectField,
+  kyraInputClass,
+  parseLocalDateTime,
+  toLocalDateTime,
+} from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { FEATURE } from "@/constants/subscription.constant";
 import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
 import { WHATSAPP_PATHS } from "@/constants/routes/whatsapp.path";
-import DataLoader from "@/components/Loader/data-loader";
+import { cn } from "@/lib/utils";
 import { ToastMessageService } from "@/services";
 import { whatsappBroadcastService } from "@/pages/WhatsappMarketing/services/whatsapp-broadcast.service";
 import { useWhatsAppMarketingStore } from "@/pages/WhatsappMarketing/store/whatsapp-marketing.store";
-import { Send } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import { validatePhone } from "@/utils/phone.utils";
 
 type WhatsAppBroadcastDialogProps = {
@@ -49,6 +43,7 @@ export function WhatsAppBroadcastDialog({
   onClose,
 }: WhatsAppBroadcastDialogProps) {
   const navigate = useNavigate();
+  const id = useId();
   const toast = new ToastMessageService();
   const { templates, context, fetchTemplates, fetchContext } =
     useWhatsAppMarketingStore();
@@ -164,167 +159,202 @@ export function WhatsAppBroadcastDialog({
   const quality = String(context?.qualityRating || "UNKNOWN");
   const qualityClass =
     quality === "HIGH"
-      ? "bg-emerald-100 text-emerald-700"
+      ? "bg-[var(--ky-success-bg)] text-[var(--ky-success)]"
       : quality === "MEDIUM"
-        ? "bg-amber-100 text-amber-800"
-        : "bg-slate-100 text-slate-700";
+        ? "bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]"
+        : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]";
+
+  const stats: { label: string; value: React.ReactNode }[] = [
+    {
+      label: "Quality rating",
+      value: <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", qualityClass)}>{quality}</span>,
+    },
+    { label: "Messaging tier", value: context?.messagingLimitLabel || "—" },
+    { label: "Quota left today", value: context?.remainingQuota ?? "—" },
+    { label: "Selected", value: preview?.selected ?? selectedCount },
+    { label: "Will receive it", value: preview?.finalAudience ?? preview?.eligible ?? "—" },
+  ];
+
+  const templateOptions = templates.map((template) => ({
+    value: String(template.id || template._id),
+    label: `${template.name} (${template.language})`,
+  }));
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="w-7xl max-w-[calc(100%-2rem)] sm:max-w-7xl max-h-[90vh] overflow-y-auto p-0">
+      <DialogContent className="max-h-[90vh] w-full max-w-[calc(100%-2rem)] overflow-y-auto border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-0 text-[var(--ky-text)] sm:max-w-2xl">
         <FeatureGate feature={FEATURE.WHATSAPP_MESSAGING} loaderClassName="h-32 w-full!">
-          <div className="bg-sky-50 px-6 py-3 text-xs grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div>
-              <p className="text-muted-foreground">Quality Rating</p>
-              <span className={`inline-flex mt-1 rounded-full px-2 py-0.5 font-medium ${qualityClass}`}>
-                {quality}
-              </span>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Template Messaging Tier</p>
-              <p className="mt-1 font-medium">{context?.messagingLimitLabel || "—"}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Remaining Quota</p>
-              <p className="mt-1 font-medium">{context?.remainingQuota ?? "—"}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Selected Audience</p>
-              <p className="mt-1 font-medium">{preview?.selected ?? selectedCount}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Final Audience</p>
-              <p className="mt-1 font-medium">{preview?.finalAudience ?? preview?.eligible ?? "—"}</p>
-            </div>
-          </div>
-
-          <div className="px-6 py-4 space-y-5">
+          <div className="space-y-6 p-6">
             <DialogHeader>
-              <DialogTitle>Create Campaign</DialogTitle>
+              <DialogTitle className="flex items-center gap-2 text-base">
+                <MessageCircle className="size-5 text-[var(--ky-brand-solid)]" aria-hidden />
+                WhatsApp these contacts
+              </DialogTitle>
+              <DialogDescription className="text-[var(--ky-text-secondary)]">
+                Pick an approved marketing template. Send it now or schedule it.
+              </DialogDescription>
             </DialogHeader>
 
+            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] p-4 sm:grid-cols-5">
+              {stats.map((item) => (
+                <div key={item.label} className="min-w-0">
+                  <dt className="truncate text-xs text-[var(--ky-text-secondary)]">{item.label}</dt>
+                  <dd className="mt-1 text-sm font-semibold tabular-nums">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+
             <div className="space-y-2">
-              <Label>Campaign name</Label>
-              <Input
+              <label htmlFor={`${id}-name`} className="text-sm font-medium">
+                Campaign name
+              </label>
+              <input
+                id={`${id}-name`}
+                className={kyraInputClass}
                 value={form.name}
+                maxLength={120}
                 placeholder={selectedTemplate?.name || "WhatsApp campaign"}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>Marketing template</Label>
-                <Link className="text-xs text-primary" to={WHATSAPP_PATHS.getTemplates(accountId)}>
-                  Manage templates
-                </Link>
-              </div>
-              <Select
-                value={form.templateId || undefined}
+              <KyraSelectField
+                id={`${id}-template`}
+                label="Marketing template"
+                placeholder="Pick an approved template"
+                searchable={templateOptions.length > 6}
+                options={templateOptions}
+                value={form.templateId}
                 onValueChange={(templateId) => setForm({ ...form, templateId })}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select an approved marketing template" />
-                </SelectTrigger>
-                <SelectContent>
-                  {templates.map((template) => (
-                    <SelectItem
-                      key={String(template.id || template._id)}
-                      value={String(template.id || template._id)}
-                    >
-                      {template.name} ({template.language})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
               {!templates.length && (
-                <p className="text-xs text-muted-foreground">
-                  No approved MARKETING templates yet.
+                <p className="flex items-center gap-2 text-xs text-[var(--ky-text-secondary)]">
+                  <FileText className="size-3.5" aria-hidden />
+                  No approved marketing templates yet.
+                  <Link className="font-medium text-[var(--ky-brand-solid)] hover:underline" to={WHATSAPP_PATHS.getTemplates(accountId)}>
+                    Create one
+                  </Link>
                 </p>
               )}
+              {templates.length > 0 && (
+                <Link className="inline-block text-xs font-medium text-[var(--ky-brand-solid)] hover:underline" to={WHATSAPP_PATHS.getTemplates(accountId)}>
+                  Manage templates
+                </Link>
+              )}
               {selectedTemplate?.components?.[0]?.text && (
-                <p className="text-sm rounded-md border bg-muted/40 p-3">
+                <p className="whitespace-pre-line rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] p-3 text-sm">
                   {selectedTemplate.components[0].text}
                 </p>
               )}
             </div>
 
-            <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
-              <div>
-                <p className="font-medium">Schedule Date and Time</p>
-                <p className="text-sm text-muted-foreground">
-                  Schedule campaign upto two month from today.
-                </p>
-              </div>
-              <Switch checked={scheduleEnabled} onCheckedChange={setScheduleEnabled} />
-            </div>
-            {scheduleEnabled && (
-              <KyraDateTimeField
-                label="Send at"
-                value={parseLocalDateTime(form.scheduledAt)}
-                min={new Date()}
-                onChange={(date) => setForm({ ...form, scheduledAt: toLocalDateTime(date) })}
+            <div className="space-y-3">
+              <ToggleRow
+                id={`${id}-schedule`}
+                icon={<CalendarClock className="size-4" aria-hidden />}
+                title="Schedule it"
+                hint="Pick a time up to two months from today."
+                checked={scheduleEnabled}
+                onChange={setScheduleEnabled}
               />
-            )}
-
-            <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
-              <div>
-                <p className="font-medium">Exclude Opted-out data</p>
-                <p className="text-sm text-muted-foreground">
-                  Skip users who have opted out from future campaign.
-                </p>
-              </div>
-              <Switch checked={excludeOptedOut} onCheckedChange={setExcludeOptedOut} />
+              {scheduleEnabled && (
+                <KyraDateTimeField
+                  label="Send at"
+                  value={parseLocalDateTime(form.scheduledAt)}
+                  min={new Date()}
+                  onChange={(date) => setForm({ ...form, scheduledAt: toLocalDateTime(date) })}
+                />
+              )}
+              <ToggleRow
+                id={`${id}-optout`}
+                icon={<ShieldOff className="size-4" aria-hidden />}
+                title="Skip people who opted out"
+                hint="They asked not to get marketing messages."
+                checked={excludeOptedOut}
+                onChange={setExcludeOptedOut}
+              />
             </div>
 
-            <div className="rounded-xl border p-4 space-y-3">
-              <p className="font-medium">Test Campaign</p>
-              <div className="grid grid-cols-1 md:grid-cols-[1fr_1.6fr_auto] md:items-start gap-2">
-                <Input
-                  placeholder="Username"
+            <fieldset className="space-y-3 rounded-xl border border-[var(--ky-border)] p-4">
+              <legend className="px-1 text-sm font-medium">Send a test first</legend>
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_1.6fr_auto] md:items-start">
+                <input
+                  aria-label="Name for the test"
+                  className={kyraInputClass}
+                  placeholder="Name"
                   value={form.testName}
                   onChange={(e) => setForm({ ...form, testName: e.target.value })}
                 />
                 <KyraPhoneField
-                  id="broadcast-test-phone"
+                  id={`${id}-test-phone`}
                   ariaLabel="WhatsApp number for the test"
                   placeholder="WhatsApp number"
                   value={form.testPhone}
                   onChange={(testPhone) => setForm((prev) => ({ ...prev, testPhone }))}
                   validationLabel="WhatsApp number"
-                  inputClassName="h-9 rounded-md"
-                  triggerClassName="h-9 rounded-md"
                 />
-                <Button type="button" variant="outline" disabled={testing} onClick={() => void sendTest()}>
-                  <Send className="h-4 w-4" />
-                  Test
-                </Button>
+                <KyraButton variant="secondary" loading={testing} loadingText="Sending" onClick={() => void sendTest()}>
+                  <Send className="size-4" aria-hidden />
+                  Send test
+                </KyraButton>
               </div>
-            </div>
+            </fieldset>
+          </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border p-4">
-                <p className="text-sm text-muted-foreground">Estimated Cost</p>
-                <p className="text-xl font-semibold">₹0.00</p>
-              </div>
-              <div className="rounded-xl border p-4">
-                <p className="text-sm text-muted-foreground">Remaining quota</p>
-                <p className="text-xl font-semibold">{context?.remainingQuota ?? 0}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-4 pt-2">
-              <button type="button" className="text-sm text-muted-foreground" onClick={onClose}>
+          <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-6 py-4">
+            <p className="flex items-center gap-2 text-sm text-[var(--ky-text-secondary)]">
+              <UsersRound className="size-4" aria-hidden />
+              {Number(preview?.finalAudience ?? preview?.eligible ?? selectedCount).toLocaleString()} will get it
+            </p>
+            <div className="flex items-center gap-2">
+              <KyraButton variant="ghost" onClick={onClose}>
                 Cancel
-              </button>
-              <Button disabled={saving || !form.templateId} onClick={() => void launch()}>
-                {scheduleEnabled ? "SCHEDULE" : "SEND NOW"}
-              </Button>
+              </KyraButton>
+              <KyraButton
+                disabled={!form.templateId}
+                loading={saving}
+                loadingText={scheduleEnabled ? "Scheduling" : "Sending"}
+                onClick={() => void launch()}
+              >
+                {scheduleEnabled ? <CalendarClock className="size-4" aria-hidden /> : <Send className="size-4" aria-hidden />}
+                {scheduleEnabled ? "Schedule" : "Send now"}
+              </KyraButton>
             </div>
-            {saving && <DataLoader className="h-12" />}
           </div>
         </FeatureGate>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ToggleRow({
+  id,
+  icon,
+  title,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-xl border border-[var(--ky-border)] p-4">
+      <div className="flex gap-3">
+        <span className="mt-0.5 text-[var(--ky-text-secondary)]">{icon}</span>
+        <div>
+          <label htmlFor={id} className="text-sm font-medium">
+            {title}
+          </label>
+          <p className="text-xs text-[var(--ky-text-secondary)]">{hint}</p>
+        </div>
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </div>
   );
 }

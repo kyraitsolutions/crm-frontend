@@ -99,3 +99,23 @@
 .ky-compose .ql-snow .ql-tooltip a {
   color: var(--ky-primary-text);
 }
+
+/* Page editors (campaigns, templates, signatures): toolbar on top, editor grows with the text. */
+.ky-compose-editor.ky-rich-editor.quill {
+  flex-direction: column;
+}
+.ky-compose-editor.ky-rich-editor .ql-toolbar.ql-snow {
+  border-top: 0;
+  border-bottom: 1px solid var(--ky-border);
+}
+.ky-compose-editor.ky-rich-editor .ql-container.ql-snow {
+  overflow: visible;
+}
+.ky-compose-editor.ky-rich-editor .ql-editor {
+  min-height: 18rem;
+}
+.ky-compose-editor .ql-editor img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.375rem;
+}

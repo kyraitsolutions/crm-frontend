@@ -1,401 +1,229 @@
-import { sanitizeHtml } from "@/utils/sanitize-html";
+import { Copy, Ellipsis, LayoutTemplate, Pencil, Plus, Search, Send, Trash2 } from "lucide-react";
+import { enqueueSnackbar } from "notistack";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+
+import { EmailPreviewFrame } from "@/components/email/editor/rich-email-editor";
+import { KyraButton } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FEATURE } from "@/constants/subscription.constant";
+import { cn } from "@/lib/utils";
+import { PERMISSIONS, hasPermission } from "@/rbac";
 import { useAuthStore } from "@/stores";
-import { useEffect, useState } from "react";
-import { useEmailMarketingStore } from "./store/email-marketing.store";
+import { useAccountAccessStore } from "@/stores/account-access.store";
+import type { ApiError } from "@/types";
+
+import { CreateTemplateDialog, TEMPLATE_CATEGORIES } from "./components/CreateTemplateDialog";
+import { emailPaths } from "./email-paths";
 import { emailMarketingService } from "./services/email-marketing.service";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { ToastMessageService } from "@/services";
-import DataLoader from "@/components/Loader/data-loader";
-import { CreateTemplateDialog } from "./components/CreateTemplateDialog";
-import {
-  Copy,
-  FileText,
-  Mail,
-  Plus,
-  Trash2,
-  Eye,
-} from "lucide-react";
 import type { EmailTemplate } from "./types";
+import { CARD, EmailPage, EmptyState, ErrorBanner, INPUT, MUTED, PageHeader, Pill, Skeleton } from "./ui/email-ui";
 
-const TemplatesPage = () => {
-  const { accountId } = useAuthStore();
-  const {
-    templates,
-    fetchTemplates,
-    loading,
-  } = useEmailMarketingStore();
+const tid = (t: EmailTemplate) => String(t.id ?? t._id);
 
-  const toast = new ToastMessageService();
+/** Saved emails to start campaigns and automations from. */
+export default function TemplatesPage() {
+  const accountId = useAuthStore((s) => s.accountId) ?? "";
+  const permissions = useAccountAccessStore((s) => s.permissions) ?? [];
+  const can = (p: string) => hasPermission(permissions, p);
+  const paths = emailPaths(accountId);
+  const [params, setParams] = useSearchParams();
+  const [templates, setTemplates] = useState<EmailTemplate[] | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [editing, setEditing] = useState<EmailTemplate | null>(null);
+  const creating = params.get("new") === "1";
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [viewing, setViewing] = useState<EmailTemplate | null>(null);
-
-  const id = String(accountId || "");
-
-  useEffect(() => {
-    if (accountId) {
-      void fetchTemplates(String(accountId));
-    }
-  }, [accountId, fetchTemplates]);
-
-  const handleDuplicate = async (template: EmailTemplate) => {
-    try {
-      const templateId = String(template.id || template._id);
-
-      await emailMarketingService.duplicateTemplate(
-        id,
-        templateId,
-      );
-
-      toast.success("Template duplicated");
-
-      await fetchTemplates(id);
-    } catch (error: any) {
-      toast.error(
-        error?.message || "Could not duplicate template",
-      );
-    }
+  const setCreating = (open: boolean) => {
+    const p = new URLSearchParams(params);
+    if (open) p.set("new", "1");
+    else p.delete("new");
+    setParams(p, { replace: true });
   };
 
-  const handleDelete = async (template: EmailTemplate) => {
+  const load = useCallback(async () => {
+    if (!accountId) return;
+    setState("loading");
     try {
-      const templateId = String(template.id || template._id);
+      setTemplates(((await emailMarketingService.templates(accountId)).data.docs ?? []) as EmailTemplate[]);
+      setState("ready");
+    } catch {
+      setState("error");
+    }
+  }, [accountId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-      await emailMarketingService.deleteTemplate(
-        id,
-        templateId,
-      );
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (templates ?? []).filter((t) => (!category || (t.category ?? "general") === category) && (!q || `${t.name} ${t.subject}`.toLowerCase().includes(q)));
+  }, [templates, query, category]);
+  const usedCategories = useMemo(() => TEMPLATE_CATEGORIES.filter((c) => templates?.some((t) => (t.category ?? "general") === c.value)), [templates]);
 
-      toast.success("Template deleted");
-
-      await fetchTemplates(id);
-    } catch (error: any) {
-      toast.error(
-        error?.message || "Could not delete template",
-      );
+  const duplicate = async (t: EmailTemplate) => {
+    try {
+      await emailMarketingService.duplicateTemplate(accountId, tid(t));
+      enqueueSnackbar("Copy created", { variant: "success" });
+      await load();
+    } catch (e) {
+      enqueueSnackbar((e as ApiError)?.message || "Couldn't copy it.", { variant: "error" });
+    }
+  };
+  const remove = async (t: EmailTemplate) => {
+    if (!window.confirm(`Delete the template “${t.name}”? Campaigns already made from it aren't affected.`)) return;
+    try {
+      await emailMarketingService.deleteTemplate(accountId, tid(t));
+      enqueueSnackbar("Template deleted", { variant: "success" });
+      await load();
+    } catch (e) {
+      enqueueSnackbar((e as ApiError)?.message || "Couldn't delete it.", { variant: "error" });
     }
   };
 
   return (
     <FeatureGate feature={FEATURE.EMAIL_MARKETING}>
-      {loading && templates.length === 0 ? (
-        <div className="flex h-[calc(100vh-120px)] items-center justify-center">
-          <DataLoader className="h-64" />
-        </div>
-      ) : (
-        <div className="min-h-full bg-[#f8fafc]">
-          <div className="mx-auto max-w-[1600px] space-y-5 p-5 lg:p-6">
-
-            {/* ------------------------------------------------
-                HEADER
-            ------------------------------------------------ */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
-                  <Mail className="h-3.5 w-3.5" />
-                  Email Marketing
-                  <span className="text-slate-300">/</span>
-                  Templates
-                </div>
-
-                <h1 className="text-xl font-semibold tracking-tight text-slate-950">
-                  Templates
-                </h1>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Create reusable email templates for your campaigns.
-                </p>
-              </div>
-
-              <Button
-                onClick={() => setCreateOpen(true)}
-                className="h-9 gap-2 px-4"
-              >
-                <Plus className="h-4 w-4" />
-                Create template
-              </Button>
-            </div>
-
-            {/* ------------------------------------------------
-                TEMPLATE COUNT
-            ------------------------------------------------ */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <FileText className="h-4 w-4" />
-                </div>
-
-                <div>
-                  <p className="text-sm font-medium text-slate-900">
-                    Email templates
-                  </p>
-
-                  <p className="text-xs text-slate-500">
-                    {templates.length} template
-                    {templates.length !== 1 ? "s" : ""} available
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* ------------------------------------------------
-                TEMPLATES
-            ------------------------------------------------ */}
-            {templates.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                {templates.map((template) => {
-                  const templateId = String(
-                    template.id || template._id,
-                  );
-
-                  return (
-                    <TemplateCard
-                      key={templateId}
-                      template={template}
-                      onView={() => setViewing(template)}
-                      onDuplicate={() =>
-                        void handleDuplicate(template)
-                      }
-                      onDelete={() =>
-                        void handleDelete(template)
-                      }
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <EmptyState
-                onCreate={() => setCreateOpen(true)}
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Create template */}
-      <CreateTemplateDialog
-        open={createOpen}
-        accountId={id}
-        onClose={() => setCreateOpen(false)}
-        onCreated={() => void fetchTemplates(id)}
-      />
-
-      {/* View template */}
-      <Dialog
-        open={Boolean(viewing)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setViewing(null);
+      <EmailPage>
+        <PageHeader
+          title="Templates"
+          icon={LayoutTemplate}
+          description="Save an email once, then start any campaign or automation from it."
+          actions={
+            can(PERMISSIONS.EMAIL_MARKETING.CREATE) && (
+              <KyraButton onClick={() => setCreating(true)}>
+                <Plus aria-hidden /> New template
+              </KyraButton>
+            )
           }
-        }}
-      >
-        <DialogContent className="max-w-4xl overflow-hidden p-0">
+        />
 
-          <DialogHeader className="border-b border-slate-200 px-5 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Mail className="h-4 w-4" />
-              </div>
-
-              <div className="min-w-0">
-                <DialogTitle className="truncate text-sm font-semibold text-slate-900">
-                  {viewing?.name}
-                </DialogTitle>
-
-                <p className="mt-0.5 truncate text-xs text-slate-500">
-                  {viewing?.subject || "No subject"}
-                </p>
-              </div>
+        {!!templates?.length && (
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div role="radiogroup" aria-label="Category" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+              {[{ value: "", label: "All" }, ...usedCategories].map((c) => (
+                <button
+                  key={c.value || "all"}
+                  type="button"
+                  role="radio"
+                  aria-checked={category === c.value}
+                  onClick={() => setCategory(c.value)}
+                  className={cn(
+                    "h-8 shrink-0 rounded-full border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+                    category === c.value ? "border-[var(--ky-brand-solid)] bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "border-[var(--ky-border)] text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
+                  )}
+                >
+                  {c.label}
+                </button>
+              ))}
             </div>
-          </DialogHeader>
-
-          <div className="bg-slate-50 p-5">
-            <div className="mx-auto max-h-[70vh] max-w-[720px] overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-              <div
-                className="p-5"
-                dangerouslySetInnerHTML={{
-                  __html: sanitizeHtml(viewing?.html || ""),
-                }}
-              />
-            </div>
+            <label className="relative block w-full sm:w-72">
+              <span className="sr-only">Search templates</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ky-text-secondary)]" aria-hidden />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search templates" className={cn(INPUT, "pl-9")} />
+            </label>
           </div>
-        </DialogContent>
-      </Dialog>
+        )}
+
+        {state === "error" && (
+          <div className="mt-4">
+            <ErrorBanner text="Couldn't load templates." onRetry={load} />
+          </div>
+        )}
+
+        <div className="mt-4">
+          {!templates ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-72" />
+              ))}
+            </div>
+          ) : !shown.length ? (
+            <EmptyState
+              icon={LayoutTemplate}
+              title={templates.length ? "No templates match" : "No templates yet"}
+              text={templates.length ? "Try another category or search." : "Write a festival offer, a newsletter or a welcome email once and reuse it."}
+              action={
+                !templates.length &&
+                can(PERMISSIONS.EMAIL_MARKETING.CREATE) && (
+                  <KyraButton onClick={() => setCreating(true)}>
+                    <Plus aria-hidden /> Create your first template
+                  </KyraButton>
+                )
+              }
+            />
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((t) => (
+                <li key={tid(t)} className={cn(CARD, "flex flex-col overflow-hidden")}>
+                  <button type="button" onClick={() => setEditing(t)} className="pointer-events-auto block h-44 overflow-hidden border-b border-[var(--ky-border)] bg-white text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]" aria-label={`Edit ${t.name}`}>
+                    <span className="pointer-events-none block h-full">
+                      <EmailPreviewFrame html={t.html} className="h-[22rem] origin-top-left scale-50 [width:200%]" title={`Preview of ${t.name}`} />
+                    </span>
+                  </button>
+                  <div className="flex flex-1 items-start gap-2 p-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-[var(--ky-text)]">{t.name}</p>
+                      <p className={cn("truncate text-xs", MUTED)}>{t.subject}</p>
+                      <Pill className="mt-2">{TEMPLATE_CATEGORIES.find((c) => c.value === (t.category ?? "general"))?.label ?? t.category}</Pill>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <KyraButton variant="ghost" size="icon-sm" aria-label={`Actions for ${t.name}`}>
+                          <Ellipsis aria-hidden />
+                        </KyraButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48 border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
+                        {can(PERMISSIONS.EMAIL_MARKETING.CREATE) && (
+                          <DropdownMenuItem asChild>
+                            <Link to={`${paths.createCampaign}?template=${tid(t)}`}>
+                              <Send className="size-4" aria-hidden /> Use in a campaign
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        {can(PERMISSIONS.EMAIL_MARKETING.UPDATE) && (
+                          <DropdownMenuItem onSelect={() => setEditing(t)}>
+                            <Pencil className="size-4" aria-hidden /> Edit
+                          </DropdownMenuItem>
+                        )}
+                        {can(PERMISSIONS.EMAIL_MARKETING.CREATE) && (
+                          <DropdownMenuItem onSelect={() => void duplicate(t)}>
+                            <Copy className="size-4" aria-hidden /> Duplicate
+                          </DropdownMenuItem>
+                        )}
+                        {can(PERMISSIONS.EMAIL_MARKETING.DELETE) && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onSelect={() => void remove(t)} className="text-[var(--ky-danger)] focus:text-[var(--ky-danger)]">
+                              <Trash2 className="size-4" aria-hidden /> Delete
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <CreateTemplateDialog
+          open={creating || !!editing}
+          template={editing}
+          accountId={accountId}
+          onClose={() => {
+            setCreating(false);
+            setEditing(null);
+          }}
+          onCreated={() => {
+            setCreating(false);
+            setEditing(null);
+            void load();
+          }}
+        />
+      </EmailPage>
     </FeatureGate>
   );
-};
-
-/* ================================================================
-   TEMPLATE CARD
-================================================================ */
-
-const TemplateCard = ({
-  template,
-  onView,
-  onDuplicate,
-  onDelete,
-}: {
-  template: EmailTemplate;
-  onView: () => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
-}) => {
-  return (
-    <Card className="group overflow-hidden rounded-xl border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
-
-      {/* Email preview */}
-      <div className="relative border-b border-slate-200 bg-slate-50 p-3">
-
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Mail className="h-3 w-3" />
-            </div>
-
-            <div className="h-2 w-20 rounded-full bg-slate-100" />
-          </div>
-
-          <div className="h-[150px] overflow-hidden px-3 py-3">
-            <div
-              className="pointer-events-none origin-top scale-[0.82] text-xs"
-              dangerouslySetInnerHTML={{
-                __html: sanitizeHtml(template.html || ""),
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Preview overlay */}
-        <button
-          type="button"
-          onClick={onView}
-          className="absolute inset-3 flex items-center justify-center rounded-lg bg-slate-900/0 opacity-0 transition-all group-hover:bg-slate-900/10 group-hover:opacity-100"
-        >
-          <span className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-md">
-            <Eye className="h-3.5 w-3.5" />
-            Preview
-          </span>
-        </button>
-      </div>
-
-      {/* Card content */}
-      <CardHeader className="space-y-2 p-4 pb-2">
-        <div className="flex items-start justify-between gap-3">
-
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-slate-900">
-              {template.name}
-            </h3>
-
-            <p className="mt-1 truncate text-xs text-slate-500">
-              {template.subject || "No subject"}
-            </p>
-          </div>
-
-          <Badge
-            variant="secondary"
-            className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600"
-          >
-            {template.category || "General"}
-          </Badge>
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-4 pt-3">
-
-        {/* Status */}
-        <div className="mb-4 flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-
-          <span className="text-[11px] font-medium capitalize text-slate-500">
-            {template.status || "active"}
-          </span>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onView}
-            className="h-8 flex-1 gap-1.5 border-slate-200 bg-white text-xs"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            View
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onDuplicate}
-            className="h-8 gap-1.5 border-slate-200 bg-white px-3 text-xs"
-          >
-            <Copy className="h-3.5 w-3.5" />
-            Duplicate
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onDelete}
-            className="h-8 w-8 border-slate-200 bg-white p-0 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
-
-/* ================================================================
-   EMPTY STATE
-================================================================ */
-
-const EmptyState = ({
-  onCreate,
-}: {
-  onCreate: () => void;
-}) => {
-  return (
-    <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 text-center shadow-sm">
-
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        <Mail className="h-5 w-5" />
-      </div>
-
-      <h3 className="mt-4 text-sm font-semibold text-slate-900">
-        No email templates yet
-      </h3>
-
-      <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">
-        Create a reusable email template to quickly build
-        campaigns without starting from scratch.
-      </p>
-
-      <Button
-        onClick={onCreate}
-        className="mt-5 h-9 gap-2"
-      >
-        <Plus className="h-4 w-4" />
-        Create template
-      </Button>
-    </div>
-  );
-};
-
-export default TemplatesPage;
+}

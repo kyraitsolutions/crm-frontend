@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const snack = vi.hoisted(() => ({ enqueue: vi.fn(), close: vi.fn() }));
@@ -15,12 +16,18 @@ vi.mock("react-quill-new", () => ({
 const api = vi.hoisted(() => ({ send: vi.fn(), uploadUrl: vi.fn(), cancel: vi.fn(), templates: vi.fn(), ai: vi.fn() }));
 vi.mock("../compose.api", async (orig) => ({ ...(await orig<typeof import("../compose.api")>()), composeApi: api }));
 
+const plus = vi.hoisted(() => ({ signatures: vi.fn() }));
+vi.mock("@/pages/EmailMarketing/services/email-plus.api", () => ({ emailPlusApi: plus }));
+
 import { useAuthStore } from "@/stores";
 import { sanitizeHtml } from "@/utils/sanitize-html";
 import { composeProblems, EmailComposeWindow } from "../EmailComposeWindow";
 import { draftKey, emptyDraft, isDraftEmpty, useEmailCompose } from "../compose.store";
 import { addRecipients, parseRecipients } from "../recipient-field";
 import { schedulePresets } from "../schedule-menu";
+
+/** The window links to Templates and Signatures, so it needs a router. */
+const renderCompose = () => render(<EmailComposeWindow />, { wrapper: MemoryRouter });
 
 const ready = () => ({ ...emptyDraft(), to: [{ email: "asha@acme.com" }], subject: "Hello", html: "<p>Hi</p>" });
 
@@ -71,13 +78,15 @@ describe("EmailComposeWindow", () => {
     api.send.mockReset().mockResolvedValue({ data: { doc: { id: "e1", status: "queued", scheduledAt: null } } });
     useAuthStore.setState({ accountId: "acc1", accountName: "Northstar", user: { email: "asha@kyra.test", firstName: "Asha", lastName: "Rao" } as never });
     useEmailCompose.setState({ open: false, mode: "normal", context: {}, draft: emptyDraft(), session: 0 });
+    plus.signatures.mockReset().mockResolvedValue({ data: { docs: [] } });
+    api.templates.mockReset().mockResolvedValue({ data: { docs: [] } });
   });
   afterEach(() => vi.useRealTimers());
 
   const openFor = () => act(() => useEmailCompose.getState().openCompose({ leadId: "L1", title: "Email to Ben", to: [{ email: "ben@acme.com", name: "Ben" }] }));
 
   it("opens with the lead filled in, sender and reply-to shown", () => {
-    render(<EmailComposeWindow />);
+    renderCompose();
     openFor();
     expect(screen.getByRole("dialog", { name: "Email to Ben" })).toBeInTheDocument();
     expect(screen.getByText("ben@acme.com")).toBeInTheDocument();
@@ -86,7 +95,7 @@ describe("EmailComposeWindow", () => {
   });
 
   it("won't send without a subject and message, and says why", async () => {
-    render(<EmailComposeWindow />);
+    renderCompose();
     openFor();
     await userEvent.click(screen.getByRole("button", { name: /^Send$/ }));
     expect(screen.getByRole("alert")).toHaveTextContent("Add a subject.");
@@ -95,7 +104,7 @@ describe("EmailComposeWindow", () => {
 
   it("sends after the undo window, and Undo brings the message back", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    render(<EmailComposeWindow />);
+    renderCompose();
     openFor();
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Quote" } });
     fireEvent.change(screen.getByLabelText("Message body"), { target: { value: "<p>Hi {{name}}</p>" } });
@@ -126,7 +135,7 @@ describe("EmailComposeWindow", () => {
   it("puts the message back if sending fails", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.send.mockRejectedValue({ message: "SES is down" });
-    render(<EmailComposeWindow />);
+    renderCompose();
     openFor();
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Quote" } });
     fireEvent.change(screen.getByLabelText("Message body"), { target: { value: "<p>Hi</p>" } });
@@ -139,7 +148,7 @@ describe("EmailComposeWindow", () => {
   });
 
   it("minimises to a bar and restores; Ctrl+Enter sends", async () => {
-    render(<EmailComposeWindow />);
+    renderCompose();
     openFor();
     await userEvent.click(screen.getByRole("button", { name: "Minimise" }));
     expect(screen.queryByLabelText("Subject")).not.toBeInTheDocument();
@@ -154,7 +163,7 @@ describe("EmailComposeWindow", () => {
 
   it("keeps an unsent draft for the lead and offers it back", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const { unmount } = render(<EmailComposeWindow />);
+    const { unmount } = renderCompose();
     openFor();
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Half written" } });
     await act(async () => {
@@ -163,9 +172,37 @@ describe("EmailComposeWindow", () => {
     act(() => useEmailCompose.getState().close());
     unmount();
 
-    render(<EmailComposeWindow />);
+    renderCompose();
     openFor();
     expect(screen.getByLabelText("Subject")).toHaveValue("Half written");
     expect(screen.getByText(/unsent draft is back/)).toBeInTheDocument();
+  });
+
+  it("adds the default signature under the message when sending", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    plus.signatures.mockResolvedValue({ data: { docs: [{ id: "s1", name: "Main", html: "<p>Asha Rao, Northstar</p>", isDefault: true }] } });
+    renderCompose();
+    openFor();
+    expect(await screen.findByText("Asha Rao, Northstar")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Quote" } });
+    fireEvent.change(screen.getByLabelText("Message body"), { target: { value: "<p>Hi</p>" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Send$/ }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(api.send.mock.calls[0][1].html).toBe("<p>Hi</p><p><br></p><div>-- <br><p>Asha Rao, Northstar</p></div>");
+  });
+
+  it("offers to add a signature when there is none", async () => {
+    renderCompose();
+    openFor();
+    expect(await screen.findByRole("link", { name: /Add a signature/ })).toHaveAttribute("href", expect.stringMatching(/acc1.*\/email-marketing\/signatures$/));
+  });
+
+  it("links straight to a new template when there are none", async () => {
+    renderCompose();
+    openFor();
+    await userEvent.click(screen.getByRole("button", { name: "Insert template" }));
+    expect(await screen.findByRole("link", { name: /Create a template/ })).toHaveAttribute("href", expect.stringMatching(/acc1.*\/email-marketing\/templates\?new=1$/));
   });
 });

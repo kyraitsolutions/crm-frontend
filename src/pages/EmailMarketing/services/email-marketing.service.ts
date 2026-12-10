@@ -29,6 +29,10 @@ export class EmailMarketingService extends ApiService {
     return this.patch(`/email-marketing/${accountId}/campaigns/${id}`, payload);
   }
 
+  deleteCampaign(accountId: string, id: string): Promise<ApiResponse<any>> {
+    return this.delete(`/email-marketing/${accountId}/campaigns/${id}`);
+  }
+
   sendNow(accountId: string, id: string): Promise<ApiResponse<any>> {
     return this.post(`/email-marketing/${accountId}/campaigns/${id}/send`, {});
   }
@@ -94,8 +98,16 @@ export class EmailMarketingService extends ApiService {
     return this.delete(`/email-marketing/${accountId}/templates/${id}`);
   }
 
-  suppression(accountId: string): Promise<ApiResponse<any>> {
-    return this.get(`/email-marketing/${accountId}/suppression`);
+  suppression(accountId: string, params?: { page?: number; search?: string; reason?: string }): Promise<ApiResponse<any>> {
+    return this.get(`/email-marketing/${accountId}/suppression`, params);
+  }
+
+  removeSuppression(accountId: string, id: string): Promise<ApiResponse<any>> {
+    return this.delete(`/email-marketing/${accountId}/suppression/${id}`);
+  }
+
+  updateTemplate(accountId: string, id: string, payload: unknown): Promise<ApiResponse<any>> {
+    return this.patch(`/email-marketing/${accountId}/templates/${id}`, payload);
   }
 
   addSuppression(

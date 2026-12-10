@@ -70,3 +70,30 @@ export const ContactSchema=z.object({
 
 export type TContact = z.infer<typeof ContactSchema>;
 export type TCreateContact = z.infer<typeof CreateContactSchema>;
+
+/** GET /contacts/:accountId/:contactId/profile */
+export type TContactProfile = {
+  contact: TContact & { id: string; consent?: { marketing?: boolean }; lastActivity?: string; updatedAt?: string };
+  emails: {
+    id: string;
+    kind: "direct" | "campaign" | "automation";
+    campaignId?: string;
+    name?: string;
+    subject: string;
+    status: string;
+    at?: string;
+    openedAt?: string | null;
+    clickedAt?: string | null;
+    bounce?: string | null;
+  }[];
+  stats: { emails: number; opened: number; clicked: number; lastEmailAt: string | null };
+  groups: { id: string; name: string; color: string; status: string; reason?: string; since: string }[];
+  health: {
+    suppressed: { reason: string; source?: string; at: string } | null;
+    hardBounce: boolean;
+    softBounces: number;
+    lastBounce: { at: string; label?: string; smtp?: string } | null;
+    lastDeliveredAt: string | null;
+  };
+  activity: { id: string; action: string; at: string; actor: string }[];
+};

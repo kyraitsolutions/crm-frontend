@@ -20,6 +20,9 @@ import {
   UserCheck,
   Send,
   Ban,
+  PenLine,
+  ShieldCheck,
+  UsersRound,
   Newspaper,
   ClipboardList,
   UserPlus,
@@ -101,10 +104,12 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
           children: [
             { id: "em-overview", icon: LayoutDashboard, label: "Overview", to: inAccount("/email-marketing") },
             { id: "em-campaigns", icon: Send, label: "Campaigns", to: inAccount("/email-marketing/campaigns") },
+            { id: "em-groups", icon: UsersRound, label: "Groups", to: inAccount("/email-marketing/groups") },
             { id: "em-templates", icon: FileText, label: "Templates", to: inAccount("/email-marketing/templates") },
-            { id: "em-audiences", icon: Users, label: "Audiences", to: inAccount("/email-marketing/audiences") },
             { id: "em-automations", icon: Workflow, label: "Automations", to: inAccount("/email-marketing/automations") },
+            { id: "em-deliverability", icon: ShieldCheck, label: "Deliverability", to: inAccount("/email-marketing/deliverability") },
             { id: "em-suppression", icon: Ban, label: "Suppression", to: inAccount("/email-marketing/suppression") },
+            { id: "em-signatures", icon: PenLine, label: "Signatures", to: inAccount("/email-marketing/signatures") },
           ],
         },
         {

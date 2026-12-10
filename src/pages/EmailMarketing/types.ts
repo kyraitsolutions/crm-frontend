@@ -19,8 +19,9 @@ export type EmailCampaign = {
   html: string;
   status: EmailCampaignStatus;
   audience?: {
-    mode: "contacts" | "filters" | "all";
+    mode: "contacts" | "filters" | "all" | "groups";
     contactIds?: string[];
+    groupIds?: string[];
     filters: Record<string, unknown>;
   };
   scheduledAt?: string;

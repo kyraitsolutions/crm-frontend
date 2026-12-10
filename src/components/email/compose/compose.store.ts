@@ -15,6 +15,8 @@ export type TComposeDraft = {
   subject: string;
   html: string;
   attachments: TUpload[];
+  /** Signature added when sending: an id, null for none, or undefined for your default. */
+  signatureId?: string | null;
 };
 
 export type TComposeContext = {

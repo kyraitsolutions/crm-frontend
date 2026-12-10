@@ -10,10 +10,13 @@ import {
   Minimize2,
   Minus,
   Paperclip,
+  PenLine,
+  Plus,
   Presentation,
   Send,
   Sparkles,
   Trash2,
+  Settings2,
   Type,
   UploadCloud,
   X,
@@ -31,7 +34,15 @@ import {
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 
+import { Link } from "react-router-dom";
+
+import { DriveDialog, InsertTools, LinkDialog } from "@/components/email/editor/insert-tools";
+import { inlineImageProblem, INLINE_IMAGE_TYPES, uploadInlineImage } from "@/components/email/editor/inline-image";
 import { KyraButton } from "@/components/kyra";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { emailPaths } from "@/pages/EmailMarketing/email-paths";
+import { emailPlusApi, type TSignature } from "@/pages/EmailMarketing/services/email-plus.api";
+import { sanitizeHtml } from "@/utils/sanitize-html";
 import {
   Popover,
   PopoverContent,
@@ -118,7 +129,7 @@ export function composeProblems(d: TComposeDraft): TProblem | null {
   else if (all.length > MAX_RECIPIENTS)
     p.to = `Send to at most ${MAX_RECIPIENTS} people at once.`;
   if (!d.subject.trim()) p.subject = "Add a subject.";
-  if (!d.html.replace(/<[^>]*>/g, "").trim()) p.html = "Write a message.";
+  if (!d.html.replace(/<[^>]*>|&nbsp;/g, "").trim() && !/<img\s/i.test(d.html)) p.html = "Write a message.";
   if (d.attachments.some((a) => a.progress < 100 && !a.error))
     p.attachments = "Wait for attachments to finish uploading.";
   else if (d.attachments.some((a) => a.error))
@@ -204,6 +215,62 @@ export function EmailComposeWindow() {
     return () => window.clearTimeout(t);
   }, [draft, key, open]);
 
+  // ── Insert: emoji, pictures, links, Drive links (at the caret, like Gmail) ──
+  const quillRef = useRef<ReactQuill>(null);
+  const lastRange = useRef<{ index: number; length: number } | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkText, setLinkText] = useState("");
+  const [driveOpen, setDriveOpen] = useState(false);
+  const [picturing, setPicturing] = useState(false);
+  const caret = () => {
+    const q = quillRef.current?.getEditor();
+    if (!q) return null;
+    return { q, r: q.getSelection() ?? lastRange.current ?? { index: Math.max(0, q.getLength() - 1), length: 0 } };
+  };
+  const insertText = (text: string) => {
+    const c = caret();
+    if (!c) return;
+    c.q.insertText(c.r.index, text, "user");
+    c.q.setSelection(c.r.index + text.length, 0, "user");
+  };
+  const insertLink = (text: string, url: string, prefix = "") => {
+    const c = caret();
+    if (!c) return;
+    const { q, r } = c;
+    if (r.length && q.getText(r.index, r.length) === text) {
+      q.formatText(r.index, r.length, "link", url, "user");
+      return;
+    }
+    if (r.length) q.deleteText(r.index, r.length, "user");
+    const shown = prefix + text;
+    q.insertText(r.index, shown, { link: url }, "user");
+    q.insertText(r.index + shown.length, " ", { link: false }, "user");
+    q.setSelection(r.index + shown.length + 1, 0, "user");
+  };
+  const insertPicture = useCallback(
+    async (file: File, at?: number) => {
+      const problem = inlineImageProblem(file);
+      if (problem) return void enqueueSnackbar(problem, { variant: "error" });
+      if (!accountId) return;
+      setPicturing(true);
+      try {
+        const url = await uploadInlineImage(accountId, file);
+        const q = quillRef.current?.getEditor();
+        if (!q) return;
+        const index = at ?? (q.getSelection() ?? lastRange.current ?? { index: q.getLength() - 1 }).index;
+        q.insertEmbed(index, "image", url, "user");
+        q.setSelection(index + 1, 0, "user");
+      } catch (e) {
+        enqueueSnackbar((e as ApiError)?.message || "The picture didn't upload.", { variant: "error" });
+      } finally {
+        setPicturing(false);
+      }
+    },
+    [accountId],
+  );
+  const pictureRef = useRef(insertPicture);
+  pictureRef.current = insertPicture;
+
   const modules = useMemo(
     () => ({
       toolbar: [
@@ -212,9 +279,34 @@ export function EmailComposeWindow() {
         [{ list: "ordered" }, { list: "bullet" }, { align: [] }],
         ["link", "blockquote", "clean"],
       ],
+      // Pasted or dropped pictures go to storage instead of huge base64 text in the email.
+      uploader: {
+        mimetypes: INLINE_IMAGE_TYPES,
+        handler: (range: { index: number }, files: File[]) => {
+          for (const f of files) void pictureRef.current(f, range.index);
+        },
+      },
     }),
     [],
   );
+
+  // ── Signature (added under the message when sending) ──
+  const [signatures, setSignatures] = useState<TSignature[] | null>(null);
+  // Each new email re-reads signatures, so one added a moment ago is offered.
+  useEffect(() => setSignatures(null), [session]);
+  useEffect(() => {
+    if (!open || !accountId || signatures) return;
+    emailPlusApi
+      .signatures(accountId)
+      .then((r) => setSignatures(r.data.docs ?? []))
+      .catch(() => setSignatures([]));
+  }, [open, accountId, signatures]);
+  const signature =
+    draft.signatureId === null
+      ? null
+      : ((draft.signatureId ? signatures?.find((x) => x.id === draft.signatureId) : signatures?.find((x) => x.isDefault)) ?? null);
+  const signatureRef = useRef(signature);
+  signatureRef.current = signature;
 
   // ── Attachments ──
   const addFiles = useCallback(
@@ -303,7 +395,9 @@ export function EmailComposeWindow() {
         cc: snapshot.draft.cc.map((r) => r.email),
         bcc: snapshot.draft.bcc.map((r) => r.email),
         subject: snapshot.draft.subject.trim(),
-        html: snapshot.draft.html,
+        html: signatureRef.current
+          ? `${snapshot.draft.html}<p><br></p><div>-- <br>${signatureRef.current.html}</div>`
+          : snapshot.draft.html,
         attachments: snapshot.draft.attachments.map(
           ({ key: k, name, size, contentType }) => ({
             key: k,
@@ -664,9 +758,13 @@ export function EmailComposeWindow() {
           </div>
         )}
         <ReactQuill
+          ref={quillRef}
           key={session}
           theme="snow"
           value={draft.html}
+          onChangeSelection={(range) => {
+            if (range) lastRange.current = range;
+          }}
           onChange={(html) => {
             setDraft({ html });
             setProblems((p) => (p ? { ...p, html: undefined } : p));
@@ -678,6 +776,25 @@ export function EmailComposeWindow() {
             !showFormat && "ky-compose-plain",
           )}
         />
+
+        {signatures && (signature || signatures.length > 0) && (
+          <SignatureStrip
+            accountId={accountId ?? ""}
+            signatures={signatures}
+            current={signature}
+            onPick={(id) => setDraft({ signatureId: id })}
+          />
+        )}
+        {signatures && !signatures.length && (
+          <p className="shrink-0 px-4 pb-1 text-xs text-[var(--ky-text-secondary)]">
+            <Link
+              to={emailPaths(accountId ?? "").signatures}
+              className="inline-flex items-center gap-1 hover:text-[var(--ky-primary-text)] hover:underline"
+            >
+              <PenLine className="size-3.5" aria-hidden /> Add a signature
+            </Link>
+          </p>
+        )}
 
         {draft.attachments.length > 0 && (
           <ul
@@ -829,7 +946,7 @@ export function EmailComposeWindow() {
           />
         </div>
 
-        <div className="ml-1 flex items-center">
+        <div className="ml-1 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
           <FooterButton
             label="Formatting"
             pressed={showFormat}
@@ -843,6 +960,18 @@ export function EmailComposeWindow() {
           >
             <Paperclip aria-hidden />
           </FooterButton>
+          <InsertTools
+            className="[&_button]:size-9"
+            onEmoji={insertText}
+            onPicture={(f) => void insertPicture(f)}
+            uploading={picturing}
+            onLink={() => {
+              const c = caret();
+              setLinkText(c && c.r.length ? c.q.getText(c.r.index, c.r.length) : "");
+              setLinkOpen(true);
+            }}
+            onDrive={() => setDriveOpen(true)}
+          />
           <TemplateButton
             accountId={accountId}
             draft={draft}
@@ -878,6 +1007,8 @@ export function EmailComposeWindow() {
             <Trash2 aria-hidden />
           </FooterButton>
         </span>
+        <LinkDialog open={linkOpen} onOpenChange={setLinkOpen} initialText={linkText} onInsert={(t, u) => insertLink(t, u)} />
+        <DriveDialog open={driveOpen} onOpenChange={setDriveOpen} onInsert={(n, u) => insertLink(n, u, "📎 ")} />
         <input
           ref={fileInput}
           type="file"
@@ -906,6 +1037,66 @@ export function EmailComposeWindow() {
     </>
   ) : (
     panel
+  );
+}
+
+/** The signature under the message, with a menu to switch, remove or manage signatures. */
+function SignatureStrip({
+  accountId,
+  signatures,
+  current,
+  onPick,
+}: {
+  accountId: string;
+  signatures: TSignature[];
+  current: TSignature | null;
+  onPick: (id: string | null) => void;
+}) {
+  return (
+    <div className="max-h-28 shrink-0 overflow-y-auto px-4 pb-2">
+      <div className="flex items-center gap-2 text-xs text-[var(--ky-text-secondary)]">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 outline-none hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
+              aria-label={current ? `Signature: ${current.name}. Change` : "No signature. Add one"}
+            >
+              <PenLine className="size-3.5" aria-hidden />
+              {current ? current.name : "No signature"}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="top" className="w-56 border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
+            <DropdownMenuLabel className="text-xs font-normal text-[var(--ky-text-secondary)]">Signature</DropdownMenuLabel>
+            {signatures.map((sig) => (
+              <DropdownMenuItem key={sig.id} onSelect={() => onPick(sig.id)} className="justify-between">
+                <span className="truncate">{sig.name}</span>
+                {sig.id === current?.id && <span className="text-xs text-[var(--ky-primary-text)]">In use</span>}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onSelect={() => onPick(null)}>No signature</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to={emailPaths(accountId).signatures}>
+                <Settings2 className="size-4" aria-hidden /> Manage signatures
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to={emailPaths(accountId).signatures}>
+                <Plus className="size-4" aria-hidden /> New signature
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {current && (
+        <div
+          className="ky-compose-signature mt-1 border-l-2 border-[var(--ky-border)] pl-3 text-sm text-[var(--ky-text-secondary)] [&_a]:text-[var(--ky-primary-text)] [&_img]:max-h-16 [&_img]:max-w-[12rem] [&_p]:m-0"
+          // Sanitized: allowlisted tags, safe links and pictures only.
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(current.html) }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -950,15 +1141,20 @@ function TemplateButton({
   const [pending, setPending] = useState<TEmailTemplate | null>(null);
   const hasText = !!draft.html.replace(/<[^>]*>/g, "").trim();
 
+  // Reload each time it opens, so a template made a moment ago shows up.
   useEffect(() => {
-    if (!open || list) return;
+    if (!open) {
+      setList(null);
+      setError("");
+      return;
+    }
     composeApi
       .templates(accountId)
       .then((res) => setList((res.data?.docs ?? []) as TEmailTemplate[]))
       .catch((e: ApiError) =>
         setError(e?.message || "Couldn't load templates."),
       );
-  }, [open, list, accountId]);
+  }, [open, accountId]);
 
   const shown = (list ?? []).filter((t) =>
     `${t.name} ${t.subject ?? ""}`
@@ -1039,11 +1235,25 @@ function TemplateButton({
                 templates…
               </p>
             ) : shown.length === 0 ? (
-              <p className="px-2 py-3 text-sm text-[var(--ky-text-secondary)]">
-                {list.length
-                  ? "No templates match."
-                  : "No templates yet. Create them in Email marketing › Templates."}
-              </p>
+              list.length ? (
+                <p className="px-2 py-3 text-sm text-[var(--ky-text-secondary)]">
+                  No templates match.
+                </p>
+              ) : (
+                <div className="grid justify-items-start gap-2 px-2 py-3">
+                  <p className="text-sm text-[var(--ky-text-secondary)]">
+                    No templates yet. Save an email once and reuse it here.
+                  </p>
+                  <KyraButton asChild size="sm" variant="secondary">
+                    <Link
+                      to={`${emailPaths(accountId).templates}?new=1`}
+                      onClick={() => setOpen(false)}
+                    >
+                      <Plus aria-hidden /> Create a template
+                    </Link>
+                  </KyraButton>
+                </div>
+              )
             ) : (
               <ul
                 className="max-h-64 overflow-y-auto"

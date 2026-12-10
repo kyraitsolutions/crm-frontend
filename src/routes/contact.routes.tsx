@@ -1,5 +1,6 @@
 import { CONTACT_PATHS } from "@/constants/routes/contact.path";
 import Contacts from "@/pages/contacts.page";
+import ContactDetailsPage from "@/pages/Contact/pages/ContactDetailsPage";
 import ImportHistoryPage from "@/pages/Contact/import/pages/ImportHistoryPage";
 import ImportJobPage from "@/pages/Contact/import/pages/ImportJobPage";
 import ImportNewPage from "@/pages/Contact/import/pages/ImportNewPage";
@@ -27,6 +28,14 @@ export const contactRoutes: RouteObject[] = [
           </RequirePermission>
         ),
         index: true,
+      },
+      {
+        path: ":contactId",
+        element: (
+          <RequirePermission permission={PERMISSIONS.CONTACTS.VIEW}>
+            <ContactDetailsPage />
+          </RequirePermission>
+        ),
       },
       {
         path: "imports",

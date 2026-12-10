@@ -1,563 +1,435 @@
+import {
+  BarChart3,
+  CirclePause,
+  CirclePlay,
+  CircleSlash,
+  Copy,
+  Ellipsis,
+  Loader2,
+  Megaphone,
+  Pencil,
+  Plus,
+  Search,
+  Send,
+  Trash2,
+} from "lucide-react";
+import { enqueueSnackbar } from "notistack";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+
+import { KyraButton } from "@/components/kyra";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { FEATURE } from "@/constants/subscription.constant";
-import { EMAIL_MARKETING_PATHS } from "@/constants/routes";
-import { Button } from "@/components/ui/button";
+import useDebounce from "@/hooks/useDebounce";
+import { cn } from "@/lib/utils";
+import { PERMISSIONS, hasPermission } from "@/rbac";
 import { useAuthStore } from "@/stores";
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { useEmailMarketingStore } from "./store/email-marketing.store";
-import {
-  CheckCircle2,
-  ChevronRight,
-  Clock3,
-  Mail,
-  MousePointerClick,
-  Plus,
-  Send,
-  UserMinus,
-  Users,
-  XCircle,
-} from "lucide-react";
-import DataLoader from "@/components/Loader/data-loader";
+import { useAccountAccessStore } from "@/stores/account-access.store";
+import type { ApiError } from "@/types";
 
-const filters = [
-  { value: "ALL", label: "All campaigns" },
-  { value: "DRAFT", label: "Draft" },
+import { emailPaths } from "./email-paths";
+import { emailMarketingService } from "./services/email-marketing.service";
+import type { EmailCampaign } from "./types";
+import { CARD, CampaignStatus, DIALOG, EmailPage, EmptyState, ErrorBanner, INPUT, MUTED, PageHeader, Skeleton, num, pct, when } from "./ui/email-ui";
+
+const TABS = [
+  { value: "ALL", label: "All" },
+  { value: "DRAFT", label: "Drafts" },
   { value: "SCHEDULED", label: "Scheduled" },
   { value: "SENDING", label: "Sending" },
-  { value: "COMPLETED", label: "Completed" },
+  { value: "COMPLETED", label: "Sent" },
+  { value: "PAUSED", label: "Paused" },
   { value: "FAILED", label: "Failed" },
-];
+] as const;
+const PAGE = 20;
 
-const statusStyles: Record<
-  string,
-  {
-    label: string;
-    className: string;
-    dot: string;
-  }
-> = {
-  DRAFT: {
-    label: "Draft",
-    className: "bg-slate-100 text-slate-700 border-slate-200",
-    dot: "bg-slate-400",
-  },
-  SCHEDULED: {
-    label: "Scheduled",
-    className: "bg-violet-50 text-violet-700 border-violet-100",
-    dot: "bg-violet-500",
-  },
-  SENDING: {
-    label: "Sending",
-    className: "bg-blue-50 text-blue-700 border-blue-100",
-    dot: "bg-blue-500",
-  },
-  COMPLETED: {
-    label: "Completed",
-    className: "bg-emerald-50 text-emerald-700 border-emerald-100",
-    dot: "bg-emerald-500",
-  },
-  FAILED: {
-    label: "Failed",
-    className: "bg-red-50 text-red-700 border-red-100",
-    dot: "bg-red-500",
-  },
-};
+type TList = { docs: (EmailCampaign & { startedAt?: string; completedAt?: string })[]; total: number; totalPages: number; counts: Record<string, number> };
 
-const CampaignsPage = () => {
-  const { accountId } = useAuthStore();
+const rate = (part?: number, whole?: number) => (whole ? (100 * (part ?? 0)) / whole : null);
+const toast = (message: string, variant: "success" | "error" | "info" = "success") => enqueueSnackbar(message, { variant });
 
-  const {
-    campaigns,
-    fetchCampaigns,
-    loading,
-  } = useEmailMarketingStore();
+/** Campaigns: every email campaign in the workspace, with status tabs, search and quick actions. */
+export default function CampaignsPage() {
+  const accountId = useAuthStore((s) => s.accountId) ?? "";
+  const permissions = useAccountAccessStore((s) => s.permissions) ?? [];
+  const can = (p: string) => hasPermission(permissions, p);
+  const paths = emailPaths(accountId);
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const status = (TABS.some((t) => t.value === params.get("status")) ? params.get("status") : "ALL") as (typeof TABS)[number]["value"];
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const search = useDebounce(query, 300);
+  const [list, setList] = useState<TList | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<EmailCampaign | null>(null);
 
-  const [status, setStatus] = useState("ALL");
-
-  const base = EMAIL_MARKETING_PATHS.base(String(accountId));
+  const update = (next: Record<string, string | null>) => {
+    const p = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(next)) {
+      if (v == null || v === "" || (k === "status" && v === "ALL") || (k === "page" && v === "1")) p.delete(k);
+      else p.set(k, v);
+    }
+    setParams(p, { replace: true });
+  };
 
   useEffect(() => {
-    if (accountId) {
-      void fetchCampaigns(String(accountId), status);
-    }
-  }, [accountId, status, fetchCampaigns]);
+    if ((params.get("q") ?? "") !== search) update({ q: search || null, page: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
-  const getStatusConfig = (campaignStatus: string) => {
-    return (
-      statusStyles[campaignStatus] || {
-        label: campaignStatus,
-        className: "bg-slate-100 text-slate-700 border-slate-200",
-        dot: "bg-slate-400",
+  const load = useCallback(async () => {
+    if (!accountId) return;
+    setState("loading");
+    try {
+      const res = await emailMarketingService.listCampaigns(accountId, { page, limit: PAGE, status, search: params.get("q") || undefined });
+      const data = res.data as unknown as { docs: TList["docs"]; pagination?: { totalDocs?: number; totalPages?: number }; counts?: Record<string, number> };
+      setList({ docs: data.docs ?? [], total: data.pagination?.totalDocs ?? data.docs?.length ?? 0, totalPages: data.pagination?.totalPages ?? 1, counts: data.counts ?? {} });
+      setState("ready");
+    } catch {
+      setState("error");
+    }
+  }, [accountId, page, status, params]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const allCount = useMemo(() => Object.values(list?.counts ?? {}).reduce((a, b) => a + b, 0), [list]);
+
+  const act = async (c: EmailCampaign, action: "pause" | "resume" | "cancel" | "duplicate") => {
+    setBusy(c.id);
+    try {
+      if (action === "pause") {
+        await emailMarketingService.pause(accountId, c.id);
+        toast(`"${c.name}" paused`);
+      } else if (action === "resume") {
+        await emailMarketingService.sendNow(accountId, c.id);
+        toast(`"${c.name}" is sending again`);
+      } else if (action === "cancel") {
+        await emailMarketingService.cancel(accountId, c.id);
+        toast(`"${c.name}" cancelled`);
+      } else {
+        const full = (await emailMarketingService.getCampaign(accountId, c.id)).data.doc as EmailCampaign;
+        const res = await emailMarketingService.createCampaign(accountId, {
+          name: `${full.name} (copy)`,
+          subject: full.subject,
+          previewText: full.previewText,
+          fromName: full.fromName,
+          fromEmail: full.fromEmail,
+          replyTo: full.replyTo,
+          html: full.html,
+          audience: full.audience,
+        });
+        toast("Copy created as a draft");
+        navigate(paths.editCampaign(String(res.data.doc?.id)));
+        return;
       }
-    );
+      await load();
+    } catch (e) {
+      toast((e as ApiError)?.message || "That didn't work. Try again.", "error");
+    } finally {
+      setBusy(null);
+    }
   };
+
+  const remove = async () => {
+    if (!deleting) return;
+    setBusy(deleting.id);
+    try {
+      await emailMarketingService.deleteCampaign(accountId, deleting.id);
+      toast(`"${deleting.name}" deleted`);
+      setDeleting(null);
+      await load();
+    } catch (e) {
+      toast((e as ApiError)?.message || "Couldn't delete it.", "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const loading = state === "loading" && !list;
 
   return (
     <FeatureGate feature={FEATURE.EMAIL_MARKETING}>
-      <div className="min-h-full bg-[#f8fafc]">
-        <div className="mx-auto max-w-[1600px] space-y-5 p-5 lg:p-6">
+      <EmailPage>
+        <PageHeader
+          title="Campaigns"
+          icon={Megaphone}
+          description="Create, schedule and follow every email campaign."
+          actions={
+            can(PERMISSIONS.EMAIL_MARKETING.CREATE) && (
+              <KyraButton asChild>
+                <Link to={paths.createCampaign}>
+                  <Plus aria-hidden /> New campaign
+                </Link>
+              </KyraButton>
+            )
+          }
+        />
 
-          {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
-                <Mail className="h-3.5 w-3.5" />
-                Email Marketing
-                <ChevronRight className="h-3.5 w-3.5" />
-                Campaigns
-              </div>
+        <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div role="tablist" aria-label="Status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+            {TABS.map((t) => {
+              const count = t.value === "ALL" ? allCount : (list?.counts[t.value] ?? 0);
+              const active = status === t.value;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => update({ status: t.value, page: null })}
+                  className={cn(
+                    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+                    active ? "bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]",
+                  )}
+                >
+                  {t.label}
+                  {list && <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-[var(--ky-bg-surface)]" : "bg-[var(--ky-bg-surface-sunken)]")}>{count}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <label className="relative block w-full lg:w-72">
+            <span className="sr-only">Search campaigns</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ky-text-secondary)]" aria-hidden />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search campaigns" className={cn(INPUT, "pl-9")} />
+          </label>
+        </div>
 
-              <h1 className="text-xl font-semibold tracking-tight text-slate-950">
-                Campaigns
-              </h1>
+        {state === "error" && (
+          <div className="mt-4">
+            <ErrorBanner text="Couldn't load campaigns." onRetry={load} />
+          </div>
+        )}
 
-              <p className="mt-1 text-sm text-slate-500">
-                Create, schedule, and measure email campaigns.
-              </p>
+        <div className={cn(CARD, "mt-4 overflow-hidden", state === "loading" && list && "opacity-60")}>
+          {loading ? (
+            <div className="space-y-2 p-4">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-14" />
+              ))}
             </div>
-
-            <Button
-              asChild
-              className="rounded-xl"
-            >
-              <Link
-                to={EMAIL_MARKETING_PATHS.createCampaign(
-                  String(accountId),
-                )}
-              >
-                <Plus className="h-4 w-4" />
-                New campaign
-              </Link>
-            </Button>
-          </div>
-
-          {/* Campaign summary */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <SummaryCard
-              title="Campaigns"
-              value={campaigns.length}
-              subtitle="In this view"
-              icon={Mail}
-              iconClassName="bg-violet-50 text-violet-600"
-            />
-
-            <SummaryCard
-              title="Recipients"
-              value={campaigns.reduce(
-                (sum, campaign) =>
-                  sum +
-                  (campaign.totalRecipients ||
-                    campaign.eligibleCount ||
-                    0),
-                0,
-              )}
-              subtitle="Total audience"
-              icon={Users}
-              iconClassName="bg-blue-50 text-blue-600"
-            />
-
-            <SummaryCard
-              title="Sent"
-              value={campaigns.reduce(
-                (sum, campaign) =>
-                  sum + (campaign.sentCount || 0),
-                0,
-              )}
-              subtitle="Emails sent"
-              icon={Send}
-              iconClassName="bg-emerald-50 text-emerald-600"
-            />
-
-            <SummaryCard
-              title="Opened"
-              value={`${getAverageRate(
-                campaigns,
-                "openRate",
-              )}%`}
-              subtitle="Average open rate"
-              icon={MousePointerClick}
-              iconClassName="bg-amber-50 text-amber-600"
-            />
-          </div>
-
-          {/* Campaign table */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-
-            {/* Toolbar */}
-            <div className="border-b border-slate-200 px-5 py-4">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Email campaigns
-                  </h2>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Track delivery, engagement, and subscriber activity.
-                  </p>
-                </div>
-
-                {/* Filters */}
-                <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
-                  {filters.map((item) => {
-                    const active = status === item.value;
-
+          ) : !list?.docs.length ? (
+            <div className="p-4">
+              <EmptyState
+                icon={Send}
+                title={params.get("q") ? "No campaigns match" : status === "ALL" ? "No campaigns yet" : "Nothing here"}
+                text={status === "ALL" && !params.get("q") ? "Write an email, pick a group or your contacts, and send it now or later." : "Try another tab or search."}
+                action={
+                  status === "ALL" &&
+                  !params.get("q") &&
+                  can(PERMISSIONS.EMAIL_MARKETING.CREATE) && (
+                    <KyraButton asChild size="sm">
+                      <Link to={paths.createCampaign}>
+                        <Plus aria-hidden /> Create your first campaign
+                      </Link>
+                    </KyraButton>
+                  )
+                }
+              />
+            </div>
+          ) : (
+            <>
+              {/* Table from tablet up */}
+              <table className="hidden w-full text-sm md:table">
+                <thead>
+                  <tr className={cn("border-b border-[var(--ky-border)] text-left text-xs", MUTED)}>
+                    <th className="px-5 py-3 font-medium">Campaign</th>
+                    <th className="px-3 py-3 font-medium">Status</th>
+                    <th className="px-3 py-3 text-right font-medium">Recipients</th>
+                    <th className="px-3 py-3 text-right font-medium">Opened</th>
+                    <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">Clicked</th>
+                    <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">Bounced</th>
+                    <th className="px-3 py-3 font-medium">Date</th>
+                    <th className="w-12 px-3 py-3">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.docs.map((c) => {
+                    const sent = c.sentCount ?? 0;
+                    const base = c.deliveredCount || sent;
                     return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setStatus(item.value)}
-                        className={[
-                          "whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all",
-                          active
-                            ? "bg-white text-slate-900 shadow-sm"
-                            : "text-slate-500 hover:text-slate-900",
-                        ].join(" ")}
-                      >
-                        {item.label}
-                      </button>
+                      <tr key={c.id} className="border-b border-[var(--ky-border)] last:border-0 hover:bg-[var(--ky-bg-surface-sunken)]">
+                        <td className="max-w-[22rem] px-5 py-3">
+                          <Link to={c.status === "DRAFT" ? paths.editCampaign(c.id) : paths.campaign(c.id)} className="block truncate font-medium text-[var(--ky-text)] hover:text-[var(--ky-primary-text)] hover:underline">
+                            {c.name}
+                          </Link>
+                          <p className={cn("truncate text-xs", MUTED)}>{c.subject}</p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <CampaignStatus status={c.status} />
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums">{num(c.totalRecipients || c.audienceCount || 0)}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {sent ? (
+                            <>
+                              {num(c.openedCount)} <span className={cn("text-xs", MUTED)}>{pct(rate(c.openedCount, base))}</span>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className="hidden px-3 py-3 text-right tabular-nums lg:table-cell">{sent ? <>{num(c.clickedCount)} <span className={cn("text-xs", MUTED)}>{pct(rate(c.clickedCount, base))}</span></> : "—"}</td>
+                        <td className="hidden px-3 py-3 text-right tabular-nums lg:table-cell">{sent ? num(c.bouncedCount) : "—"}</td>
+                        <td className={cn("whitespace-nowrap px-3 py-3 text-xs", MUTED)}>{dateOf(c)}</td>
+                        <td className="px-3 py-3">
+                          <RowMenu c={c} busy={busy === c.id} can={can} onAct={act} onDelete={() => setDeleting(c)} paths={paths} />
+                        </td>
+                      </tr>
                     );
                   })}
-                </div>
-              </div>
-            </div>
+                </tbody>
+              </table>
 
-            {/* Loading */}
-            {loading ? (
-              <div className="flex h-80 items-center justify-center">
-                <DataLoader className="h-64" />
-              </div>
-            ) : campaigns.length === 0 ? (
-              <EmptyState status={status} />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1050px] text-sm">
-
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70">
-                      <th className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Campaign
-                      </th>
-
-                      <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Status
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Audience
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Sent
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Delivered
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Opened
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Clicked
-                      </th>
-
-                      <th className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Unsubscribed
-                      </th>
-
-                      <th className="w-8 px-2" />
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-slate-100">
-                    {campaigns.map((campaign) => {
-                      const config = getStatusConfig(
-                        campaign.status,
-                      );
-
-                      const audience =
-                        campaign.totalRecipients ||
-                        campaign.eligibleCount ||
-                        0;
-
-                      const sent = campaign.sentCount || 0;
-                      const delivered =
-                        campaign.deliveredCount || 0;
-
-                      const openRate =
-                        campaign.rates?.openRate ?? 0;
-
-                      const clickRate =
-                        campaign.rates?.clickRate ?? 0;
-
-                      const unsubscribed =
-                        campaign.unsubscribedCount || 0;
-
-                      return (
-                        <tr
-                          key={campaign.id}
-                          className="group transition-colors hover:bg-slate-50/70"
-                        >
-                          {/* Campaign */}
-                          <td className="px-5 py-4">
-                            <Link
-                              to={`${base}/campaigns/${campaign.id}`}
-                              className="flex items-center gap-3"
-                            >
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#fff0ea] text-primary">
-                                <Mail className="h-4 w-4" />
-                              </div>
-
-                              <div className="min-w-0">
-                                <p className="truncate font-medium text-slate-900 transition-colors group-hover:text-primary">
-                                  {campaign.name}
-                                </p>
-
-                                <p className="mt-0.5 max-w-[300px] truncate text-xs text-slate-500">
-                                  {campaign.subject || "No subject"}
-                                </p>
-                              </div>
-                            </Link>
-                          </td>
-
-                          {/* Status */}
-                          <td className="px-4 py-4">
-                            <span
-                              className={[
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
-                                config.className,
-                              ].join(" ")}
-                            >
-                              <span
-                                className={[
-                                  "h-1.5 w-1.5 rounded-full",
-                                  config.dot,
-                                ].join(" ")}
-                              />
-
-                              {config.label}
-                            </span>
-                          </td>
-
-                          {/* Audience */}
-                          <td className="px-4 py-4 text-right font-medium text-slate-700">
-                            {Number(audience).toLocaleString()}
-                          </td>
-
-                          {/* Sent */}
-                          <td className="px-4 py-4 text-right">
-                            <MetricValue
-                              value={sent}
-                              icon={Send}
-                            />
-                          </td>
-
-                          {/* Delivered */}
-                          <td className="px-4 py-4 text-right">
-                            <MetricValue
-                              value={delivered}
-                              icon={CheckCircle2}
-                            />
-                          </td>
-
-                          {/* Opened */}
-                          <td className="px-4 py-4 text-right">
-                            <div className="inline-flex flex-col items-end">
-                              <span className="font-semibold text-slate-800">
-                                {openRate}%
-                              </span>
-
-                              <span className="mt-0.5 text-[10px] text-slate-400">
-                                open rate
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Clicked */}
-                          <td className="px-4 py-4 text-right">
-                            <div className="inline-flex flex-col items-end">
-                              <span className="font-semibold text-slate-800">
-                                {clickRate}%
-                              </span>
-
-                              <span className="mt-0.5 text-[10px] text-slate-400">
-                                click rate
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Unsubscribed */}
-                          <td className="px-5 py-4 text-right">
-                            <span
-                              className={
-                                unsubscribed > 0
-                                  ? "font-medium text-amber-600"
-                                  : "text-slate-500"
-                              }
-                            >
-                              {unsubscribed.toLocaleString()}
-                            </span>
-                          </td>
-
-                          {/* Arrow */}
-                          <td className="px-2 py-4">
-                            <Link
-                              to={`${base}/campaigns/${campaign.id}`}
-                              className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 opacity-0 transition-all hover:bg-slate-100 hover:text-slate-700 group-hover:opacity-100"
-                            >
-                              <ChevronRight className="h-4 w-4" />
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Footer */}
-            {!loading && campaigns.length > 0 && (
-              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-5 py-3">
-                <p className="text-xs text-slate-500">
-                  Showing {campaigns.length} campaign
-                  {campaigns.length !== 1 ? "s" : ""}
-                </p>
-
-                {campaigns.some(
-                  (campaign) =>
-                    (campaign.unsubscribedCount || 0) > 0,
-                ) && (
-                    <div className="flex items-center gap-1.5 text-xs text-amber-600">
-                      <UserMinus className="h-3.5 w-3.5" />
-                      Subscriber opt-outs are included in the
-                      metrics.
-                    </div>
-                  )}
-              </div>
-            )}
-          </div>
+              {/* Cards on phones */}
+              <ul className="divide-y divide-[var(--ky-border)] md:hidden">
+                {list.docs.map((c) => (
+                  <li key={c.id} className="flex items-start gap-3 p-4">
+                    <Link to={c.status === "DRAFT" ? paths.editCampaign(c.id) : paths.campaign(c.id)} className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-[var(--ky-text)]">{c.name}</p>
+                      <p className={cn("truncate text-xs", MUTED)}>{c.subject}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <CampaignStatus status={c.status} />
+                        {(c.sentCount ?? 0) > 0 && (
+                          <span className={MUTED}>
+                            {num(c.sentCount)} sent · {pct(rate(c.openedCount, c.deliveredCount || c.sentCount))} opened
+                          </span>
+                        )}
+                      </div>
+                      <p className={cn("mt-1 text-xs", MUTED)}>{dateOf(c)}</p>
+                    </Link>
+                    <RowMenu c={c} busy={busy === c.id} can={can} onAct={act} onDelete={() => setDeleting(c)} paths={paths} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-      </div>
+
+        {list && list.totalPages > 1 && (
+          <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
+            <span className={MUTED}>
+              Page {page} of {list.totalPages} · {num(list.total)} campaigns
+            </span>
+            <span className="flex gap-2">
+              <KyraButton size="sm" variant="secondary" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>
+                Previous
+              </KyraButton>
+              <KyraButton size="sm" variant="secondary" disabled={page >= list.totalPages} onClick={() => update({ page: String(page + 1) })}>
+                Next
+              </KyraButton>
+            </span>
+          </nav>
+        )}
+
+        <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+          <DialogContent className={cn(DIALOG, "sm:max-w-md")}>
+            <DialogHeader>
+              <DialogTitle>Delete “{deleting?.name}”?</DialogTitle>
+              <DialogDescription>Its report and recipient history are deleted too. This can't be undone.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <KyraButton variant="ghost" onClick={() => setDeleting(null)}>
+                Keep it
+              </KyraButton>
+              <KyraButton variant="danger-solid" loading={busy === deleting?.id} loadingText="Deleting…" onClick={remove}>
+                <Trash2 aria-hidden /> Delete
+              </KyraButton>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </EmailPage>
     </FeatureGate>
   );
-};
+}
 
-/* ================================================================
-   SUMMARY CARD
-================================================================ */
+function dateOf(c: EmailCampaign & { startedAt?: string; completedAt?: string }) {
+  if (c.status === "SCHEDULED" && c.scheduledAt) return `Sends ${when(c.scheduledAt)}`;
+  if (c.completedAt) return `Sent ${when(c.completedAt)}`;
+  if (c.startedAt) return `Started ${when(c.startedAt)}`;
+  return `Created ${when(c.createdAt)}`;
+}
 
-const SummaryCard = ({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  iconClassName,
+function RowMenu({
+  c,
+  busy,
+  can,
+  onAct,
+  onDelete,
+  paths,
 }: {
-  title: string;
-  value: number | string;
-  subtitle: string;
-  icon: React.ElementType;
-  iconClassName: string;
-}) => {
+  c: EmailCampaign;
+  busy: boolean;
+  can: (p: string) => boolean;
+  onAct: (c: EmailCampaign, a: "pause" | "resume" | "cancel" | "duplicate") => void;
+  onDelete: () => void;
+  paths: ReturnType<typeof emailPaths>;
+}) {
+  const editable = c.status === "DRAFT" || c.status === "SCHEDULED";
+  const running = c.status === "SENDING" || c.status === "QUEUED";
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div
-        className={`flex h-9 w-9 items-center justify-center rounded-full ${iconClassName}`}
-      >
-        <Icon className="h-4 w-4" />
-      </div>
-
-      <div className="mt-3">
-        <p className="text-xl font-semibold tracking-tight text-slate-950">
-          {typeof value === "number"
-            ? value.toLocaleString()
-            : value}
-        </p>
-
-        <p className="mt-0.5 text-sm font-medium text-slate-800">
-          {title}
-        </p>
-
-        <p className="mt-1 text-[11px] text-slate-400">
-          {subtitle}
-        </p>
-      </div>
-    </div>
-  );
-};
-
-/* ================================================================
-   METRIC VALUE
-================================================================ */
-
-const MetricValue = ({
-  value,
-  icon: Icon,
-}: {
-  value: number;
-  icon: React.ElementType;
-}) => {
-  return (
-    <span className="inline-flex items-center justify-end gap-1.5 font-medium text-slate-700">
-      <Icon className="h-3.5 w-3.5 text-slate-400" />
-      {Number(value || 0).toLocaleString()}
-    </span>
-  );
-};
-
-/* ================================================================
-   EMPTY STATE
-================================================================ */
-
-const EmptyState = ({ status }: { status: string }) => {
-  return (
-    <div className="flex min-h-[300px] flex-col items-center justify-center px-6 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-        {status === "FAILED" ? (
-          <XCircle className="h-5 w-5" />
-        ) : status === "SCHEDULED" ? (
-          <Clock3 className="h-5 w-5" />
-        ) : (
-          <Mail className="h-5 w-5" />
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Actions for ${c.name}`}
+          disabled={busy}
+          className="grid size-9 place-items-center rounded-lg text-[var(--ky-text-secondary)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Ellipsis className="size-4" aria-hidden />}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48 border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
+        {c.status !== "DRAFT" && (
+          <DropdownMenuItem asChild>
+            <Link to={paths.campaign(c.id)}>
+              <BarChart3 className="size-4" aria-hidden /> View report
+            </Link>
+          </DropdownMenuItem>
         )}
-      </div>
-
-      <h3 className="mt-3 text-sm font-semibold text-slate-900">
-        {status === "ALL"
-          ? "No campaigns yet"
-          : `No ${status.toLowerCase()} campaigns`}
-      </h3>
-
-      <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">
-        {status === "ALL"
-          ? "Create your first email campaign to start reaching and engaging your contacts."
-          : "There are no campaigns matching this status right now."}
-      </p>
-    </div>
+        {editable && can(PERMISSIONS.EMAIL_MARKETING.UPDATE) && (
+          <DropdownMenuItem asChild>
+            <Link to={paths.editCampaign(c.id)}>
+              <Pencil className="size-4" aria-hidden /> Edit
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {can(PERMISSIONS.EMAIL_MARKETING.CREATE) && (
+          <DropdownMenuItem onSelect={() => onAct(c, "duplicate")}>
+            <Copy className="size-4" aria-hidden /> Duplicate
+          </DropdownMenuItem>
+        )}
+        {running && can(PERMISSIONS.EMAIL_MARKETING.UPDATE) && (
+          <DropdownMenuItem onSelect={() => onAct(c, "pause")}>
+            <CirclePause className="size-4" aria-hidden /> Pause
+          </DropdownMenuItem>
+        )}
+        {c.status === "PAUSED" && can(PERMISSIONS.EMAIL_MARKETING.SEND) && (
+          <DropdownMenuItem onSelect={() => onAct(c, "resume")}>
+            <CirclePlay className="size-4" aria-hidden /> Resume sending
+          </DropdownMenuItem>
+        )}
+        {["SCHEDULED", "QUEUED", "PAUSED"].includes(c.status) && can(PERMISSIONS.EMAIL_MARKETING.UPDATE) && (
+          <DropdownMenuItem onSelect={() => onAct(c, "cancel")}>
+            <CircleSlash className="size-4" aria-hidden /> Cancel sending
+          </DropdownMenuItem>
+        )}
+        {!running && can(PERMISSIONS.EMAIL_MARKETING.DELETE) && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onDelete} className="text-[var(--ky-danger)] focus:text-[var(--ky-danger)]">
+              <Trash2 className="size-4" aria-hidden /> Delete
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
-};
-
-/* ================================================================
-   HELPERS
-================================================================ */
-
-const getAverageRate = (
-  campaigns: any[],
-  rateKey: string,
-) => {
-  if (!campaigns.length) return 0;
-
-  const total = campaigns.reduce(
-    (sum, campaign) =>
-      sum + Number(campaign.rates?.[rateKey] ?? 0),
-    0,
-  );
-
-  return Math.round((total / campaigns.length) * 10) / 10;
-};
-
-export default CampaignsPage;
+}

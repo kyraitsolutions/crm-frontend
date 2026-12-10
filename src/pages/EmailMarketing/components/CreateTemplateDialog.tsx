@@ -1,201 +1,134 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { AIService } from "@/services/ai.service";
-import { ToastMessageService } from "@/services";
-import {
-  Method,
-  TemplateCategory,
-  type EmailTemplateData,
-} from "@/types/email.type";
-import { Edit3, Sparkles } from "lucide-react";
-import { useState } from "react";
-import { emailMarketingService } from "../services/email-marketing.service";
+import { LayoutTemplate } from "lucide-react";
+import { enqueueSnackbar } from "notistack";
+import { useEffect, useId, useState } from "react";
 
-type CreateTemplateDialogProps = {
+import { RichEmailEditor } from "@/components/email/editor/rich-email-editor";
+import { KyraButton, KyraSelectField } from "@/components/kyra";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import type { ApiError } from "@/types";
+
+import { emailMarketingService } from "../services/email-marketing.service";
+import type { EmailTemplate } from "../types";
+import { DIALOG, INPUT, MUTED } from "../ui/email-ui";
+
+export const TEMPLATE_CATEGORIES = [
+  { value: "general", label: "General" },
+  { value: "promotion", label: "Promotion" },
+  { value: "offer", label: "Offer" },
+  { value: "newsletter", label: "Newsletter" },
+  { value: "welcome", label: "Welcome" },
+  { value: "follow-up", label: "Follow-up" },
+  { value: "event", label: "Event" },
+];
+
+type TProps = {
   open: boolean;
   onClose: () => void;
   accountId: string;
-  onCreated: () => void;
+  /** Called after a save, with the saved template. */
+  onCreated: (template?: EmailTemplate) => void;
+  /** Edit this template instead of creating one. */
+  template?: EmailTemplate | null;
 };
 
-export function CreateTemplateDialog({
-  open,
-  onClose,
-  accountId,
-  onCreated,
-}: CreateTemplateDialogProps) {
-  const aiService = new AIService();
-  const toast = new ToastMessageService();
-  const [mode, setMode] = useState<Method | null>(null);
-  const [aiPrompt, setAiPrompt] = useState("");
+/** Create or edit an email template with the shared rich editor (pictures, links, emoji, HTML). */
+export function CreateTemplateDialog({ open, onClose, accountId, onCreated, template }: TProps) {
+  const id = useId();
+  const [form, setForm] = useState({ name: "", subject: "", preheader: "", category: "general", html: "" });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [templateData, setTemplateData] = useState<EmailTemplateData>({
-    name: "New Template",
-    subject: "Welcome to our service",
-    html: "<h1>Hello {{firstName}}</h1>",
-    variables: ["firstName"],
-    category: TemplateCategory.NOTIFICATION,
-  });
+  const [editorKey, setEditorKey] = useState(0);
 
-  const reset = () => {
-    setMode(null);
-    setAiPrompt("");
-    setSaving(false);
+  useEffect(() => {
+    if (!open) return;
+    setForm({
+      name: template?.name ?? "",
+      subject: template?.subject ?? "",
+      preheader: template?.preheader ?? "",
+      category: template?.category ?? "general",
+      html: template?.html ?? "",
+    });
+    setErrors({});
+    setEditorKey((k) => k + 1);
+  }, [open, template]);
+
+  const set = (k: keyof typeof form, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setErrors((e) => ({ ...e, [k]: "" }));
   };
 
-  const save = async (payload: EmailTemplateData) => {
+  const save = async () => {
+    const next: Record<string, string> = {};
+    if (!form.name.trim()) next.name = "Give the template a name.";
+    if (!form.subject.trim()) next.subject = "Add a subject line.";
+    if (!form.html.replace(/<[^>]*>|&nbsp;/g, "").trim() && !/<img/i.test(form.html)) next.html = "Write the email.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
     setSaving(true);
     try {
-      await emailMarketingService.createTemplate(accountId, payload);
-      toast.success("Template saved");
-      onCreated();
-      reset();
-      onClose();
-    } catch (error: any) {
-      toast.error(error?.message || "Could not save template");
+      const body = { name: form.name.trim(), subject: form.subject.trim(), preheader: form.preheader.trim(), category: form.category, html: form.html };
+      const tid = template ? String(template.id ?? template._id) : "";
+      const res = tid ? await emailMarketingService.updateTemplate(accountId, tid, body) : await emailMarketingService.createTemplate(accountId, body);
+      enqueueSnackbar(tid ? "Template saved" : "Template created", { variant: "success" });
+      onCreated(res.data.doc as EmailTemplate);
+    } catch (e) {
+      enqueueSnackbar((e as ApiError)?.message || "Couldn't save the template.", { variant: "error" });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleManualChange = (field: string, value: string) => {
-    setTemplateData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleGenerate = async () => {
-    try {
-      setSaving(true);
-      const result = await aiService.createTemplateWithAI(accountId, aiPrompt);
-      const generated = result.data?.doc || result.data || {};
-      await save({
-        name: generated.name || "AI template",
-        subject: generated.subject || "New campaign",
-        html: generated.html || generated.body || "<p></p>",
-        variables: generated.variables || ["firstName"],
-        category: generated.category || TemplateCategory.MARKETING,
-        generatedBy: Method.AI,
-      });
-    } catch (error: any) {
-      setSaving(false);
-      toast.error(error?.message || "AI could not generate this template");
-    }
-  };
-
-  const handleSaveManual = () => {
-    void save({ ...templateData, generatedBy: Method.USER });
-  };
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={() => {
-        reset();
-        onClose();
-      }}
-    >
-      <DialogContent className="max-w-xl rounded-md">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">
-            Create Email Template
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className={cn(DIALOG, "flex max-h-[92vh] flex-col gap-0 p-0 sm:max-w-5xl")}>
+        <DialogHeader className="border-b border-[var(--ky-border)] p-5">
+          <DialogTitle className="flex items-center gap-2">
+            <LayoutTemplate className="size-4" aria-hidden /> {template ? "Edit template" : "New template"}
           </DialogTitle>
+          <DialogDescription>Save an email once and start any campaign or automation from it.</DialogDescription>
         </DialogHeader>
-
-        {!mode && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-            <Card
-              onClick={() => setMode(Method.AI)}
-              className="cursor-pointer hover:shadow-lg transition border-dashed"
-            >
-              <CardContent className="p-6 text-center space-y-3">
-                <Sparkles className="mx-auto h-8 w-8 text-primary" />
-                <h3 className="font-semibold text-lg">Generate with AI</h3>
-                <p className="text-sm text-muted-foreground">
-                  Let AI create a high-converting email for you
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card
-              onClick={() => setMode(Method.USER)}
-              className="cursor-pointer hover:shadow-lg transition"
-            >
-              <CardContent className="p-6 text-center space-y-3">
-                <Edit3 className="mx-auto h-8 w-8 text-primary" />
-                <h3 className="font-semibold text-lg">Create Manually</h3>
-                <p className="text-sm text-muted-foreground">
-                  Start from scratch or use your own design
-                </p>
-              </CardContent>
-            </Card>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Text id={`${id}-name`} label="Template name" value={form.name} onChange={(v) => set("name", v)} error={errors.name} placeholder="Christmas offer" />
+            <KyraSelectField id={`${id}-cat`} label="Category" options={TEMPLATE_CATEGORIES} value={form.category} onValueChange={(v) => set("category", v)} />
+            <Text id={`${id}-subject`} label="Subject line" value={form.subject} onChange={(v) => set("subject", v)} error={errors.subject} placeholder="20% off for you, {{firstName}}" />
+            <Text id={`${id}-pre`} label="Preview text" optional value={form.preheader} onChange={(v) => set("preheader", v)} placeholder="Ends 25 December" />
           </div>
-        )}
-
-        {mode === Method.AI && (
-          <div className="mt-6 space-y-4">
-            <h3 className="font-medium">Describe your email</h3>
-            <textarea
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="Write a follow-up email for hotel website leads..."
-              className="w-full h-32 rounded-md border p-3 text-sm"
-            />
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setMode(null)}>
-                Back
-              </Button>
-              <Button disabled={saving || !aiPrompt.trim()} onClick={handleGenerate}>
-                Generate Template
-              </Button>
-            </div>
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium text-[var(--ky-text)]">Email</p>
+            {errors.html && <p className="text-xs text-[var(--ky-danger)]">{errors.html}</p>}
+            <RichEmailEditor key={editorKey} value={form.html} onChange={(v) => set("html", v)} accountId={accountId} label="Template email" invalid={!!errors.html} minHeight="min-h-[22rem]" />
           </div>
-        )}
-
-        {mode === Method.USER && (
-          <div className="mt-6 space-y-4">
-            <h3 className="font-medium">Manual Template</h3>
-            <input
-              placeholder="Template name"
-              className="w-full rounded-md border p-2 text-sm"
-              onChange={(e) => handleManualChange("name", e.target.value)}
-            />
-            <input
-              placeholder="Email subject"
-              className="w-full rounded-md border p-2 text-sm"
-              onChange={(e) => handleManualChange("subject", e.target.value)}
-            />
-            <textarea
-              placeholder="Write your email content here"
-              className="w-full h-32 rounded-md border p-3 text-sm"
-              onChange={(e) => handleManualChange("html", e.target.value)}
-            />
-            <select
-              className="w-full rounded-md border p-2 text-sm"
-              onChange={(e) => handleManualChange("category", e.target.value)}
-            >
-              <option value="">Select Category</option>
-              {Object.values(TemplateCategory).map((cat) => (
-                <option key={cat} value={cat} className="capitalize">
-                  {cat}
-                </option>
-              ))}
-            </select>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setMode(null)}>
-                Back
-              </Button>
-              <Button disabled={saving} onClick={handleSaveManual}>
-                Save Template
-              </Button>
-            </div>
-          </div>
-        )}
+        </div>
+        <DialogFooter className="border-t border-[var(--ky-border)] p-4">
+          <KyraButton variant="ghost" onClick={onClose}>
+            Cancel
+          </KyraButton>
+          <KyraButton onClick={() => void save()} loading={saving} loadingText="Saving…">
+            {template ? "Save template" : "Create template"}
+          </KyraButton>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+function Text({ id, label, value, onChange, error, placeholder, optional }: { id: string; label: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string; optional?: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="flex justify-between text-sm font-medium text-[var(--ky-text)]">
+        {label}
+        {optional && <span className={cn("text-xs font-normal", MUTED)}>Optional</span>}
+      </label>
+      <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-invalid={!!error} aria-describedby={error ? `${id}-e` : undefined} className={INPUT} />
+      {error && (
+        <p id={`${id}-e`} className="text-xs text-[var(--ky-danger)]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default CreateTemplateDialog;
