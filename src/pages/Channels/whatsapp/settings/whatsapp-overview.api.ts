@@ -60,7 +60,12 @@ class WhatsAppOverviewApi extends ApiService {
   async fetchOverview(accountId: string, days: TOverviewPeriod, refresh = false) {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const res = await this.request("GET", `/whatsapp/account/${accountId}/overview`, { days, tz, ...(refresh ? { refresh: 1 } : {}) });
-    return ((res.data as { doc?: TWhatsAppOverview })?.doc ?? null) as TWhatsAppOverview | null;
+    const doc = (res.data as { doc?: TWhatsAppOverview })?.doc;
+    // An old or partial answer (e.g. the API not updated yet) must show the error state, not crash the page.
+    if (!doc?.account?.phone || !doc?.messages?.current || !doc?.templates) {
+      throw { status: 502, message: "The overview couldn't be read. Refresh the page, or try again in a minute." };
+    }
+    return { ...doc, account: { ...doc.account, live: doc.account.live ?? { checkedAt: null, ok: true, error: null } } } as TWhatsAppOverview;
   }
 
   /** Re-subscribe Kyra to the WABA so customer messages arrive again. */

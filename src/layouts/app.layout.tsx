@@ -81,12 +81,15 @@ export function AppLayout() {
         <KyraNavDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
 
         {/* data-kyra-content: dark mode for legacy pages (styles/kyra-dark-legacy.css). */}
-        <main data-kyra-content className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main data-kyra-content className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <TrialBanner />
           <ExpirationPrompt />
           <KyraTopbar onOpenMenu={() => setDrawerOpen(true)} />
 
-          <div className="hide-scrollbar min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+          {/* relative: absolutely positioned bits inside pages (sr-only labels, hidden inputs, tooltips)
+              are placed in this scroll area. Without it they were placed against the window and
+              stretched it, so the whole page scrolled past the shell into blank space. */}
+          <div data-kyra-scroll className="hide-scrollbar relative min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
             <Outlet />
           </div>
 

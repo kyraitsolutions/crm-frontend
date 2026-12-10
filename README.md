@@ -369,6 +369,10 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] **Saved replies:** every media type WhatsApp sends (image, video, **audio**, document), with its formats and size limits checked before upload (`utils/canned-media.ts`). Picking a file shows a preview (picture, playable video / audio, **PDF pages**, document card) and asks **Upload this…?** first; Replace / Remove ask first too. New **edit page** (`…/canned-messages/:id/edit`), shortcut field with clash check, live WhatsApp-style preview, **Preview** dialog in the list. In the inbox, audio replies leave any text in the box to send separately
 - Tests: `settings/__tests__/whatsapp-settings.test.tsx` (now 11), `components/canned/__tests__/canned-media.test.tsx` (6)
 
+- [x] **Blank space when scrolling (all dashboard pages):** the content area wasn't positioned, so absolutely positioned bits inside a page (screen-reader labels, hidden file inputs, tooltips) were laid out against the window and stretched it; on long pages the window scrolled past the shell into blank space and the sidebar looked cut off. The scroll area (`[data-kyra-scroll]`) and `<main>` are now `relative`, and the window can't scroll while the dashboard is open (`html:has([data-kyra-app-shell])`; public pages unchanged). `e2e/layout-fit.spec.ts` reproduces it on Opt-in (fails without the fix)
+- [x] **Refreshing a WhatsApp settings page opened Overview:** the route guard redirected before the connection check finished (→ Connect → Overview). It now waits for the check
+- [x] Overview no longer crashes on an incomplete API answer; it shows the error with Try again
+
 ### On `fix/integrations`: Settings › Integrations (Figma N9 "Integrations")
 
 - [x] **Real status, no fake directory.** The old page was a hard-coded list (Zoho, Bigin, SMS gateways, Salesforce…) with nothing behind it. Now `pages/Integration/integrations.model.ts` lists only what this CRM uses:

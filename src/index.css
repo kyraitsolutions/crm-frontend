@@ -11,6 +11,16 @@ body {
 }
 
 
+/* Dashboard: the app shell is exactly one screen tall and scrolls inside itself, so the window
+   must never scroll (it used to, into blank space under the sidebar). Public pages keep normal
+   page scrolling. */
+html:has([data-kyra-app-shell]),
+html:has([data-kyra-app-shell]) body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* Apply globally */
 ::-webkit-scrollbar {
   width: 6px;

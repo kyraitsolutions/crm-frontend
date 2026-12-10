@@ -49,3 +49,44 @@ for (const size of SIZES.slice(0, 2)) {
     expect(await pageScrolls(page)).toBe(false);
   });
 }
+
+// Dashboard pages scroll inside the content area only. Positioned bits low on a long page
+// (sr-only labels, hidden inputs) used to stretch the window, so scrolling ran past the shell
+// into blank space with the sidebar cut short. Reproduced on Settings › WhatsApp › Opt-in.
+for (const size of SIZES.slice(0, 2)) {
+  test(`long dashboard page never scrolls the window (${size.name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await stubApp(page);
+    await page.route(`${API}/api/integration/acc1/whatsapp`, (r) =>
+      r.fulfill({ json: envelope({ doc: { connected: true, data: { phoneNumberInfo: { displayPhoneNumber: "+91 98765 43210" }, businessInfo: { name: "Northstar" } } } }) }),
+    );
+    await page.route(`${API}/api/whatsapp/account/acc1/broadcast/optin`, (r) =>
+      r.fulfill({
+        json: envelope({
+          doc: {
+            skipOptedOutCampaigns: true,
+            optOut: { keywords: Array.from({ length: 10 }, (_, i) => `stop${i}`), autoReply: true, message: "Bye" },
+            optIn: { keywords: Array.from({ length: 10 }, (_, i) => `start${i}`), autoReply: true, message: "Hi" },
+          },
+        }),
+      }),
+    );
+    await page.goto("/dashboard/settings/whatsapp/optin");
+    await expect(page.getByRole("heading", { name: "Opt-out keywords" })).toBeVisible({ timeout: 30_000 });
+
+    // Scroll the content to the end, then try to scroll the window too (wheel and keyboard).
+    await page.locator("[data-kyra-content] > .overflow-y-auto").evaluate((el) => (el.scrollTop = 99_999));
+    await page.mouse.move(size.width / 2, size.height / 2);
+    await page.mouse.wheel(0, 5_000);
+    await page.keyboard.press("End");
+    await page.waitForTimeout(300);
+
+    expect(await pageScrolls(page)).toBe(false);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(page.getByRole("heading", { name: "Opt-in keywords" })).toBeInViewport();
+    if (size.width >= 1024) {
+      const sidebar = await page.locator("[data-kyra-app-shell] > aside, [data-kyra-app-shell] > nav").first().boundingBox();
+      if (sidebar) expect(Math.round(sidebar.y + sidebar.height)).toBe(size.height); // runs to the bottom, no gap
+    }
+  });
+}
