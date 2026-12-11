@@ -512,6 +512,13 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Group members show accented domains readably (`ana@compañía.es`) and "Imported as …" when the sheet's spelling was cleaned
 - Tests: `components/email/editor/__tests__/editor-helpers.test.ts` (pictures, Drive links, links, designed HTML, class inlining) + the compose tests above
 
+### On `fix/webhooks`: Settings › Developer space › Webhooks
+- [x] **API tokens** (`pages/Developer/Webhook/`): several per workspace, each with a name and description, Active / Paused state, prefix, created and last-used dates. Creating one no longer stops the others. Plan usage meter ("3 of 5"); at the limit, Create is disabled with an upgrade link.
+- [x] **Pause / play** per token (optimistic, rolled back if saving fails), **delete** with a confirm.
+- [x] **Show token**: full token once in a dialog after creating; later via "Show token", which asks for a 6-digit code emailed to the user (then free for a few minutes). Copy buttons fall back to a hidden textarea where the Clipboard API is blocked.
+- [x] Developer guide: webhook address with copy, code samples (cURL, JavaScript, Node.js, HTML form) with a `YOUR_API_TOKEN` placeholder (never the real token), "Send a test lead" filled with the token just created or shown. Full width; light / dark / phone checked.
+- [x] Tests: `pages/Developer/Webhook/__tests__/webhook.test.tsx` (8).
+
 ### On `fix/settings-company-config`: Settings › Company details + Configuration (N11 settings frame), dev speed
 
 - [x] **Dev server speed**: the first page load after `npm run dev` went from ~58 s to ~14 s (dependency cache cleared) and ~4 s on a normal restart, with 343 modules instead of 1,434. Route pages are `React.lazy` (`routes/*.tsx`, with `<Suspense>` in `root.layout` / `app.layout`); the React Compiler runs in `vite build` only; `server.warmup` compiles the entry and app shell at start. Sign-in and reset-password pages stay eager
