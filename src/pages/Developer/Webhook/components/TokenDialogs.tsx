@@ -187,13 +187,23 @@ export function NewTokenDialog({ created, onClose }: { created: { name: string; 
 type TRevealStep = "checking" | "ask" | "code" | "shown" | "error";
 
 /** Show a token again: straight away if a code was confirmed in the last few minutes, otherwise after an email code. */
+/** "owner@example.com" → "ow•••@example.com" (same as the server's mask). */
+export const maskEmail = (email: string) => {
+  const [name, domain] = email.split("@");
+  if (!domain) return email;
+  return `${name.slice(0, 2)}${"•".repeat(Math.max(3, Math.min(6, name.length - 2)))}@${domain}`;
+};
+
 export function RevealTokenDialog({
   accountId,
+  email,
   token,
   onClose,
   onRevealed,
 }: {
   accountId: string;
+  /** The signed-in user's login email: the only place the code is sent. */
+  email?: string;
   token: TWebhookToken | null;
   onClose: () => void;
   onRevealed?: (token: string) => void;
@@ -285,7 +295,10 @@ export function RevealTokenDialog({
         {step === "ask" && (
           <div className="mt-4 flex items-start gap-3 rounded-xl bg-[var(--ky-bg-surface-sunken)] p-4 text-sm text-[var(--ky-text-secondary)]">
             <MailCheck className="mt-0.5 size-5 shrink-0 text-[var(--ky-primary-text)]" aria-hidden />
-            <p>We'll email you a 6-digit code. After you enter it, you can see your tokens for the next few minutes without another code.</p>
+            <p>
+              We'll email a 6-digit code to <span className="font-medium text-[var(--ky-text)]">{email ? maskEmail(email) : "your login email"}</span>, the email you sign in with. After you
+              enter it, you can see your tokens for the next few minutes without another code.
+            </p>
           </div>
         )}
 

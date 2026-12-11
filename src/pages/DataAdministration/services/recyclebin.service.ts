@@ -9,6 +9,10 @@ export type TRecycleItem = {
   deletedAt?: string;
   expiresAt?: string;
   deletedBy?: string;
+  /** Files (type "media"): image | video | audio | document | emailAttachment. */
+  kind?: string;
+  source?: "whatsapp" | "upload" | "email";
+  size?: number;
 };
 
 // Each method returns the response's `result`.

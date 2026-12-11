@@ -1,4 +1,4 @@
-import { Clock3, Info, MessagesSquare, RotateCcw, Trash2, TriangleAlert, UserRound } from "lucide-react";
+import { Clock3, FileText, Film, Image, Info, MessagesSquare, Mic, Paperclip, RotateCcw, Trash2, TriangleAlert, UserRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { KyraButton, KyraCheckbox } from "@/components/kyra";
@@ -23,6 +23,13 @@ const DAY = 24 * 60 * 60 * 1000;
 const TYPE: Record<string, { label: string; icon: typeof UserRound }> = {
   conversation: { label: "Conversation", icon: MessagesSquare },
   contact: { label: "Contact", icon: UserRound },
+};
+const FILE: Record<string, { label: string; icon: typeof UserRound }> = {
+  image: { label: "Photo", icon: Image },
+  video: { label: "Video", icon: Film },
+  audio: { label: "Voice note / audio", icon: Mic },
+  document: { label: "Document", icon: FileText },
+  emailAttachment: { label: "Email attachment", icon: Paperclip },
 };
 
 export const daysLeft = (expiresAt?: string, now = Date.now()) => {
@@ -110,7 +117,7 @@ export default function Recyclebin() {
             Recycle bin
             {status === "ready" && <span className="ml-2 text-sm font-normal text-[var(--ky-text-secondary)]">{items.length}</span>}
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-[var(--ky-text-secondary)]">Deleted conversations and contacts stay here for 30 days. Restore them before they're removed for good.</p>
+          <p className="mt-1 max-w-3xl text-sm text-[var(--ky-text-secondary)]">Deleted conversations, contacts and files stay here for 30 days. Restore them before they're removed for good.</p>
         </div>
         {canEdit && status === "ready" && items.length > 0 && (
           <KyraButton variant="danger" onClick={() => setConfirm({ kind: "empty" })} disabled={busy}>
@@ -172,7 +179,7 @@ export default function Recyclebin() {
           </div>
           <ul className="divide-y divide-[var(--ky-border)]" aria-label="Deleted records list">
             {items.map((item) => {
-              const type = TYPE[item.type] ?? { label: item.type, icon: Trash2 };
+              const type = item.type === "media" ? (FILE[item.kind ?? ""] ?? { label: "File", icon: FileText }) : (TYPE[item.type] ?? { label: item.type, icon: Trash2 });
               const Icon = type.icon;
               const left = daysLeft(item.expiresAt);
               const soon = left !== null && left <= 3;

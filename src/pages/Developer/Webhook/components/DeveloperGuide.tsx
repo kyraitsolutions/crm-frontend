@@ -185,7 +185,7 @@ export function DeveloperGuide({ url, testToken }: { url: string; testToken: str
             </div>
             <div id="webhook-code-panel" role="tabpanel" aria-labelledby={`lang-${lang}`} className="relative mt-4">
               {/* Fixed colours (inline): the legacy dark theme restyles pre/code. Same dark panel in both modes. */}
-              <pre className="max-h-96 overflow-auto rounded-xl p-4 pr-12 font-mono text-[12.5px] leading-5" style={{ background: "#0f172a", color: "#e2e8f0" }}>
+              <pre className="ky-code-scroll max-h-96 overflow-auto rounded-xl p-4 pr-12 font-mono text-[12.5px] leading-5" style={{ background: "#1e293b", color: "#e2e8f0", border: "1px solid #334155" }}>
                 <code style={{ color: "#e2e8f0", background: "transparent" }}>{code}</code>
               </pre>
               <div className="absolute top-2 right-2">

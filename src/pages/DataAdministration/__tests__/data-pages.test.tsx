@@ -56,6 +56,13 @@ describe("Storage", () => {
         { key: "messages", label: "Messages", group: "Inbox", count: 0, approxBytes: 0 },
       ],
       totals: { records: 1200, approxBytes: 2_400_000 },
+      media: {
+        kinds: [
+          { key: "image", label: "Photos", count: 40, bytes: 8 * 1024 * 1024, withSize: 38 },
+          { key: "document", label: "Documents", count: 5, bytes: 0, withSize: 0 },
+        ],
+        totals: { files: 45, bytes: 8 * 1024 * 1024 },
+      },
       recycleBin: 3,
       updatedAt: new Date().toISOString(),
     });
@@ -64,6 +71,10 @@ describe("Storage", () => {
     expect(within(crm).getByText("Leads")).toBeInTheDocument();
     expect(screen.getAllByText("1,200").length).toBeGreaterThan(0);
     expect(summary).toHaveBeenCalledWith("w1", false);
+    const media = screen.getByRole("list", { name: "Media files by type" });
+    expect(within(media).getByText("Photos")).toBeInTheDocument();
+    expect(within(media).getByText("8.0 MB")).toBeInTheDocument();
+    expect(screen.getByText(/7 older files have no recorded size/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: /refresh/i }));
     await waitFor(() => expect(summary).toHaveBeenLastCalledWith("w1", true));
   });
@@ -100,6 +111,16 @@ describe("Recycle bin", () => {
     expect(remove).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: /delete forever/i }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith("w1", ["a1", "b2"]));
+  });
+
+  it("lists deleted files with their type", async () => {
+    vi.spyOn(recyclebinService, "list").mockResolvedValue({
+      docs: [{ id: "m1", name: "storefront.png", type: "media", kind: "image", source: "upload", deletedAt: inDays(-1), expiresAt: inDays(29) }],
+    });
+    at(<RecycleBin />);
+    expect(await screen.findByText("storefront.png")).toBeInTheDocument();
+    expect(screen.getByText(/^Photo · deleted/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restore storefront.png" })).toBeInTheDocument();
   });
 
   it("shows the empty state", async () => {

@@ -283,7 +283,7 @@ export default function Webhook() {
 
       <CreateTokenDialog open={creating} onOpenChange={setCreating} onCreate={create} />
       <NewTokenDialog created={created} onClose={() => setCreated(null)} />
-      <RevealTokenDialog accountId={accountId} token={revealing} onClose={() => setRevealing(null)} onRevealed={setTestToken} />
+      <RevealTokenDialog accountId={accountId} email={user?.email} token={revealing} onClose={() => setRevealing(null)} onRevealed={setTestToken} />
       <DeleteTokenDialog token={deleting} onClose={() => setDeleting(null)} onConfirm={remove} />
     </div>
   );

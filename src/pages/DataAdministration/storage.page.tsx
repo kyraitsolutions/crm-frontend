@@ -1,15 +1,20 @@
-import { Bot, Database, HardDrive, Inbox, Mail, RefreshCw, Settings2, Trash2, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { Bot, Database, HardDrive, Image, Inbox, Mail, RefreshCw, Settings2, Trash2, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { KyraButton } from "@/components/kyra";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
+import { hasPermission, PERMISSIONS } from "@/rbac";
 import { useAuthStore } from "@/stores";
+import { useAccountAccessStore } from "@/stores/account-access.store";
 import { timeAgo } from "@/utils/date.utils";
+import { MediaLibrary } from "./components/MediaLibrary";
 import { storageService, type TStorageModule, type TStorageSummary } from "./services/storage.service";
 
-// Settings › Data › Storage: what this workspace keeps, per module, with an approximate size.
+// Settings › Data › Storage: what this workspace keeps, per module, with an approximate size,
+// and its media files (chat photos, videos, voice notes, documents, uploads, email attachments)
+// to view, upload or delete (components/MediaLibrary.tsx).
 // (It used to show made-up numbers.) Plan limits live on My plan.
 
 const CARD = "rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)]";
@@ -50,6 +55,9 @@ function Stat({ icon: Icon, label, value, hint, to }: { icon: LucideIcon; label:
 
 export default function Storage() {
   const accountId = String(useAuthStore((s) => s.accountId) ?? "");
+  const user = useAuthStore((s) => s.user);
+  const accountPermissions = useAccountAccessStore((s) => s.permissions);
+  const canEdit = hasPermission([...(accountPermissions ?? []), ...(user?.permissions ?? [])], PERMISSIONS.STORAGE.EDIT);
   const [data, setData] = useState<TStorageSummary | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [refreshing, setRefreshing] = useState(false);
@@ -80,6 +88,7 @@ export default function Storage() {
     return [...map.entries()];
   }, [data]);
   const largest = Math.max(1, ...(data?.modules ?? []).map((m) => m.approxBytes));
+  const media = data?.media;
 
   return (
     <div className="w-full pb-4">
@@ -107,8 +116,8 @@ export default function Storage() {
 
       {status === "loading" ? (
         <div className="mt-6 grid gap-4 @container" aria-busy="true" aria-label="Loading storage">
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[0, 1, 2].map((i) => (
+          <div className="grid gap-4 sm:grid-cols-2 @4xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
               <div key={i} className={cn(CARD, "h-[76px] animate-pulse")} />
             ))}
           </div>
@@ -127,11 +136,16 @@ export default function Storage() {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <Stat icon={Database} label="Records" value={number(data.totals.records)} hint={`${data.modules.filter((m) => m.count).length} modules in use`} />
-            <Stat icon={HardDrive} label="Approximate size" value={formatBytes(data.totals.approxBytes)} hint="Text and settings; files are counted separately" />
-            <Stat icon={Trash2} label="In the recycle bin" value={number(data.recycleBin)} hint="Open the recycle bin" to={`${ROUTES.DASHBOARD}/settings/recyclebin`} />
+          <div className="mt-6 @container">
+            <div className="grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+              <Stat icon={Database} label="Records" value={number(data.totals.records)} hint={`${data.modules.filter((m) => m.count).length} modules in use`} />
+              <Stat icon={HardDrive} label="Data size" value={formatBytes(data.totals.approxBytes)} hint="Approximate; records and settings" />
+              <Stat icon={Image} label="Media files" value={formatBytes(media?.totals.bytes ?? 0)} hint={`${number(media?.totals.files ?? 0)} files`} />
+              <Stat icon={Trash2} label="In the recycle bin" value={number(data.recycleBin)} hint="Open the recycle bin" to={`${ROUTES.DASHBOARD}/settings/recyclebin`} />
+            </div>
           </div>
+
+          {media && <MediaLibrary accountId={accountId} media={media} canEdit={canEdit} onChanged={() => void load(true)} />}
 
           <div className="mt-6 @container">
             <div className="grid gap-4 @4xl:grid-cols-2">

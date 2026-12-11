@@ -122,6 +122,9 @@ describe("Settings › Webhooks", () => {
     const send = vi.spyOn(webhookService, "sendRevealCode").mockResolvedValue({ doc: { sentTo: "o•@x.com", expiresInSeconds: 600 } });
     renderPage();
     await user.click((await screen.findAllByRole("button", { name: "Show token" }))[0]);
+    // Before sending, the dialog says which email gets the code: the user's own login email, masked.
+    expect(await screen.findByText("o•••@x.com")).toBeInTheDocument();
+    expect(screen.getByText(/the email you sign in with/)).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Email me a code" }));
     expect(send).toHaveBeenCalledWith("w1");
     expect(await screen.findByText("o•@x.com")).toBeInTheDocument();
