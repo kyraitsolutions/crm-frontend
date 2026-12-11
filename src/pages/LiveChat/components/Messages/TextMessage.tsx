@@ -22,33 +22,21 @@ const TextMessage = ({ message }: TTextMessageProps) => {
       //     ? "bg-white border border-gray-200 rounded-tl-sm"
       //     : "bg-white/60 rounded-tr-sm"
       // }`}
-      className="space-y-2"
+      className="space-y-1.5"
     >
-      {/* REPLY CARD */}
+      {/* Quoted message, WhatsApp style: a tinted panel with a green bar. */}
       {repliedContext && (
-        <div className="relative overflow-hidden rounded-2xl bg-white/10 border border-white/10 backdrop-blur-md">
-          {/* LEFT ACCENT */}
-          <div className="absolute left-0 top-0 h-full w-1 bg-white/40" />
-
-          <div className="p-3 bg-primary/10">
-            {/* LABEL */}
-            <div className="flex items-center gap-1.5 text-[11px] font-medium opacity-75">
-              <Reply size={11} />
-              <span>Replying to</span>
-            </div>
-
-            {/* CONTENT */}
-            <p
-              className={`mt-1 text-xs leading-relaxed opacity-90 line-clamp-2 wrap-break-word`}
-            >
-              {truncateText(repliedContext)}
-            </p>
+        <div className="rounded-md border-l-4 border-[var(--ky-chat-quote)] bg-[var(--ky-chat-card)] px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--ky-chat-quote)]">
+            <Reply size={11} aria-hidden />
+            <span>Replying to</span>
           </div>
+          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--ky-chat-meta)]">{truncateText(repliedContext)}</p>
         </div>
       )}
 
       {/* MAIN MESSAGE */}
-      <pre className="font-sans text-sm w-full leading-relaxed whitespace-pre-wrap wrap-break-word">
+      <pre className="w-full font-sans text-sm leading-[1.45] whitespace-pre-wrap [overflow-wrap:anywhere]" style={{ color: "inherit", background: "transparent" }}>
         {msg?.body?.text}
       </pre>
     </div>

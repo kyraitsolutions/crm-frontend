@@ -248,6 +248,8 @@ html:has([data-kyra-app-shell]) body {
   }
 }
 
+/* Code samples on a dark panel: a visible track and a light thumb, so it's clear the
+   snippet scrolls sideways (the global thumb is dark and vanished on the panel). */
 .ky-code-scroll {
   scrollbar-width: thin;
   scrollbar-color: #94a3b8 #334155;
@@ -502,23 +504,51 @@ html:has([data-kyra-app-shell]) body {
 .ky-daylight[data-day="night"] { --day-a: #818cf8; --day-b: #c4b5fd; }
 .dark .ky-daylight[data-day="night"] { --day-a: #6366f1; --day-b: #8b5cf6; }
 
-/* Inbox chat colours (Figma "N6"): a warm chat background, white incoming bubbles,
-   brand-tinted outgoing bubbles, yellow internal notes. Follow the brand and dark mode. */
+/* Inbox chat colours: WhatsApp's look, the same for every brand. Beige wallpaper with white
+   incoming and green outgoing bubbles in light mode; the dark-green set in dark mode. Each bubble
+   has a hairline border and soft shadow so it's clear where a message starts and ends.
+   Internal notes stay yellow; a failed send shows a red box inside the bubble. */
 :root {
   --ky-chat-bg: #efeae2;
   --ky-chat-in: #ffffff;
-  --ky-chat-out: color-mix(in oklab, var(--ky-brand-solid) 14%, #ffffff);
+  --ky-chat-out: #d9fdd3;
+  --ky-chat-text: #111b21;
+  --ky-chat-meta: #667781;
+  --ky-chat-border: rgb(11 20 26 / 0.1);
+  --ky-chat-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+  --ky-chat-card: rgb(11 20 26 / 0.05);
+  --ky-chat-quote: #06cf9c;
+  --ky-chat-link: #027eb5;
+  --ky-chat-read: #53bdeb;
+  --ky-chat-pill: #ffffff;
   --ky-chat-note: #fef3c7;
   --ky-chat-note-text: #78350f;
-  --ky-chat-failed: #fee2e2;
-  --ky-chat-failed-text: #991b1b;
+  --ky-chat-failed: #fdecea;
+  --ky-chat-failed-text: #b42318;
 }
 .dark {
-  --ky-chat-bg: #0f1318;
-  --ky-chat-in: #1b2129;
-  --ky-chat-out: color-mix(in oklab, var(--ky-brand-solid) 30%, #1b2129);
+  --ky-chat-bg: #0b141a;
+  --ky-chat-in: #202c33;
+  --ky-chat-out: #005c4b;
+  --ky-chat-text: #e9edef;
+  --ky-chat-meta: #8696a0;
+  --ky-chat-border: rgb(255 255 255 / 0.06);
+  --ky-chat-shadow: 0 1px 0.5px rgb(0 0 0 / 0.35);
+  --ky-chat-card: rgb(0 0 0 / 0.2);
+  --ky-chat-quote: #06cf9c;
+  --ky-chat-link: #53bdeb;
+  --ky-chat-read: #53bdeb;
+  --ky-chat-pill: #182229;
   --ky-chat-note: #3a2f12;
   --ky-chat-note-text: #fde68a;
-  --ky-chat-failed: #3b1618;
-  --ky-chat-failed-text: #fecaca;
+  --ky-chat-failed: rgb(241 92 109 / 0.16);
+  --ky-chat-failed-text: #ffb4ab;
 }
+.dark .ky-chat-out-bubble { --ky-chat-meta: rgb(255 255 255 / 0.6); }
+
+/* Older message parts (lists, buttons, carousels) still use light utility colours; inside a
+   bubble in dark mode they follow the chat colours. */
+.dark .ky-chat-bubble :is(.bg-white, .bg-gray-50, .bg-gray-100) { background-color: var(--ky-chat-card); }
+.dark .ky-chat-bubble :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-slate-900, .text-slate-800, .text-slate-700) { color: var(--ky-chat-text); }
+.dark .ky-chat-bubble :is(.text-gray-600, .text-gray-400, .text-slate-500, .text-slate-400) { color: var(--ky-chat-meta); }
+.dark .ky-chat-bubble :is(.border-gray-200, .border-gray-100, .border-slate-200, .border-black) { border-color: var(--ky-chat-border); }

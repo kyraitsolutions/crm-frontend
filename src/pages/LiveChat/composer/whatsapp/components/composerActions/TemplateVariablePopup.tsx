@@ -134,7 +134,7 @@ export const TemplateVariablePopup = ({ open, template, variables, values, onCha
           {body && (
             <div className="rounded-xl bg-[var(--ky-chat-bg,var(--ky-bg-surface-sunken))] p-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ky-text-secondary)]">Preview</p>
-              <p className="whitespace-pre-wrap rounded-lg bg-[var(--ky-chat-out)] p-3 text-sm text-[var(--ky-text)]">{preview}</p>
+              <p className="whitespace-pre-wrap rounded-lg rounded-tr-none border border-[var(--ky-chat-border)] bg-[var(--ky-chat-out)] p-3 text-sm text-[var(--ky-chat-text)] shadow-[var(--ky-chat-shadow)]">{preview}</p>
             </div>
           )}
           <button type="submit" hidden aria-hidden tabIndex={-1} />

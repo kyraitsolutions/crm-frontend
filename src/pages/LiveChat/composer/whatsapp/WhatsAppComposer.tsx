@@ -380,7 +380,7 @@ const WhatsAppComposer = ({ onSendAndClose }: { onSendAndClose?: () => Promise<v
     return (
       <div className="relative space-y-3 p-3 sm:p-4">
         {actions}
-        <p className="rounded-xl bg-[color-mix(in_oklab,#f59e0b_20%,var(--ky-bg-surface))] px-4 py-3 text-sm font-semibold text-[color-mix(in_oklab,#92400e_90%,var(--ky-text))]">
+        <p className="rounded-xl bg-[var(--ky-warning-bg)] px-4 py-3 text-sm font-semibold text-[var(--ky-warning)]">
           Only approved templates can be sent
           <span className="mt-0.5 block text-xs font-normal opacity-90">The customer hasn't written in the last 24 hours. Send a template to restart the chat.</span>
         </p>

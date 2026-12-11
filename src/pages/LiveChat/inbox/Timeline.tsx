@@ -93,14 +93,14 @@ export function Timeline({ accountId, conversationId, window, focusMessageId }: 
 
   return (
     <div className="relative min-h-0 flex-1 bg-[var(--ky-chat-bg)]">
-      <div ref={box} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-3 pb-4 sm:px-5" aria-live="polite" aria-busy={loading}>
+      <div ref={box} onScroll={onScroll} className="h-full overflow-x-hidden overflow-y-auto overscroll-contain px-3 pb-4 sm:px-5" aria-live="polite" aria-busy={loading}>
         {label && (
           <div className="sticky top-2 z-10 flex justify-center pt-2">
             <span
               className={cn(
                 "rounded-lg px-2.5 py-1 text-xs font-semibold shadow-sm",
-                window.state === "open" && "bg-[color-mix(in_oklab,#16a34a_18%,var(--ky-bg-surface))] text-[color-mix(in_oklab,#166534_90%,var(--ky-text))]",
-                window.state !== "open" && "bg-[color-mix(in_oklab,#f59e0b_24%,var(--ky-bg-surface))] text-[color-mix(in_oklab,#92400e_90%,var(--ky-text))]",
+                window.state === "open" && "bg-[var(--ky-success-bg)] text-[var(--ky-success)]",
+                window.state !== "open" && "bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]",
               )}
               title="WhatsApp lets you reply freely for 24 hours after the customer's last message"
             >
@@ -134,15 +134,17 @@ export function Timeline({ accountId, conversationId, window, focusMessageId }: 
         ) : !items.length ? (
           <p className="py-16 text-center text-sm text-[var(--ky-text-secondary)]">No messages yet.</p>
         ) : (
-          <ol className="flex flex-col gap-2 pt-3">
+          <ol className="flex min-w-0 flex-col gap-1.5 pt-3">
             {items.map((item, i) => {
               const prev = items[i - 1];
               const newDay = !prev || new Date(prev.at).toDateString() !== new Date(item.at).toDateString();
               return (
                 <Fragment key={item.key}>
                   {newDay && item.at > 0 && (
-                    <li className="flex justify-center py-1.5" aria-hidden={false}>
-                      <span className="text-[11px] font-semibold tracking-wide text-[var(--ky-text-secondary)]">{dayLabel(new Date(item.at))}</span>
+                    <li className="flex justify-center py-2" aria-hidden={false}>
+                      <span className="rounded-lg bg-[var(--ky-chat-pill)] px-3 py-1 text-[11px] font-semibold tracking-wide text-[var(--ky-chat-meta)] shadow-[var(--ky-chat-shadow)]">
+                        {dayLabel(new Date(item.at))}
+                      </span>
                     </li>
                   )}
                   <li id={item.kind === "message" ? `message-${item.message.messageId}` : undefined} className={cn(item.kind === "message" && focusMessageId && item.message.messageId === focusMessageId && "rounded-2xl ring-2 ring-[var(--ky-brand-solid)] ring-offset-2 ring-offset-[var(--ky-chat-bg)]")}>

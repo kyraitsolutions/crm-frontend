@@ -533,6 +533,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] **Faster, steadier tests**: Vitest runs on worker threads with the dependency optimizer (`vitest.config.ts`), the register tests paste instead of typing (they timed out under load). Full run ~123 s → ~85 s. New scripts: `npm run test:changed` (only tests touched by uncommitted changes) and `npm run test:related -- <files>` (tests that import those files) for day-to-day work; the full `npm test` once before a release.
 - [x] Tests: `pages/DataAdministration/__tests__/data-pages.test.tsx` (7), `media-library.test.tsx` (8), `pages/Settings/activityLogs/__tests__/activity-logs.test.tsx` (4), Settings API reference link (1), webhook reveal email (1).
 
+### On `fix/inbox-whatsapp-look`: chat bubbles look like WhatsApp (cut from `fix/settings-data`)
+- [x] **Chat colours** (`--ky-chat-*` in `index.css`): WhatsApp's own palette in light (beige wall, white incoming, light-green outgoing) and dark (near-black wall, grey incoming, dark-green outgoing), in place of the pink theme. Older pieces inside a bubble that used `bg-white` / `text-gray-*` are corrected in dark mode.
+- [x] **Bubbles** (`components/Messages/MessageWraper.tsx`): border, soft shadow and a tail, so each message clearly starts and ends; long words and links wrap instead of widening the chat.
+- [x] **Failed send**: the error sits in a red box inside the bubble (`role="alert"`) with Retry; long Meta URLs become short links ("Meta Business settings") so the text stays readable on a phone.
+- [x] Template messages (header, body, footer, button list), quoted replies (green bar), day pills, the 24-hour window pill and the "Only approved templates can be sent" notice use the chat tokens and read well in dark mode. Template previews in the picker and variable pop-up use the outgoing bubble style.
+- [x] Fixed: the template pop-up crashed on a template without a name.
+- [x] Tests: `pages/LiveChat/__tests__/message-bubble.test.tsx` (4).
+
 ### On `fix/settings-company-config`: Settings › Company details + Configuration (N11 settings frame), dev speed
 
 - [x] **Dev server speed**: the first page load after `npm run dev` went from ~58 s to ~14 s (dependency cache cleared) and ~4 s on a normal restart, with 343 modules instead of 1,434. Route pages are `React.lazy` (`routes/*.tsx`, with `<Suspense>` in `root.layout` / `app.layout`); the React Compiler runs in `vite build` only; `server.warmup` compiles the entry and app shell at start. Sign-in and reset-password pages stay eager
