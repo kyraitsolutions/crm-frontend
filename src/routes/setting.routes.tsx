@@ -1,29 +1,65 @@
 import { ROUTES } from "@/constants/routes";
-import { SettingLayout } from "@/layouts/setting.layout";
-import { ChatBotPage } from "@/pages";
-import Instagram from "@/pages/Channels/instagram.page";
-import Telegram from "@/pages/Channels/telegram.page";
-import ChatFlows from "@/pages/ChatFlows/ChatFlows";
-import Recyclebin from "@/pages/DataAdministration/recyclebin.page";
-import Storage from "@/pages/DataAdministration/storage.page";
-import Integrations from "@/pages/Integration/Integrations";
-import IntegrationDetail from "@/pages/Integration/IntegrationDetail";
-import NotificationSettingPage from "@/pages/Notification/NotificationSettingPage";
-import CompanyDetails from "@/pages/Profile/CompanyDetails";
-import SettingsHome from "@/pages/Settings/SettingsHome";
-import { SubscriptionPage } from "@/pages/subscription.page";
-import Role from "@/pages/UsersAndControl/role.page";
-import Teams from "@/pages/UsersAndControl/teams2.page";
-import ChatbotFlowEditor from "@/components/chatFlowEditior/ChatbotFlowEditor";
-import Webhook from "@/pages/Developer/Webhook/Webhook";
-import MySubscriptionPage from "@/pages/PlanAndSubscription/mysubscription.page";
-import ActivityLogsPage from "@/pages/Settings/activityLogs/ActivityLogsPage";
-import AiAgentPage from "@/pages/Settings/ai-agent/AiAgentPage";
-import ConfigurationPage from "@/pages/Settings/configuration/ConfigurationPage";
 import { PERMISSIONS } from "@/rbac";
 import { lazy, Suspense, type ReactNode } from "react";
 import { type RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
+
+const SettingLayout = lazy(() =>
+  import("@/layouts/setting.layout").then((m) => ({
+    default: m.SettingLayout,
+  })),
+);
+const ChatBotPage = lazy(() =>
+  import("@/pages/chat-bot.page").then((m) => ({ default: m.ChatBotPage })),
+);
+const Instagram = lazy(() => import("@/pages/Channels/instagram.page"));
+const Telegram = lazy(() => import("@/pages/Channels/telegram.page"));
+const ChatFlows = lazy(() => import("@/pages/ChatFlows/ChatFlows"));
+const Recyclebin = lazy(
+  () => import("@/pages/DataAdministration/recyclebin.page"),
+);
+const Storage = lazy(() => import("@/pages/DataAdministration/storage.page"));
+const Integrations = lazy(() => import("@/pages/Integration/Integrations"));
+const IntegrationDetail = lazy(
+  () => import("@/pages/Integration/IntegrationDetail"),
+);
+const NotificationSettingPage = lazy(
+  () => import("@/pages/Notification/NotificationSettingPage"),
+);
+const CompanyDetails = lazy(
+  () => import("@/pages/Settings/company/CompanySettingsPage"),
+);
+const SettingsHome = lazy(() => import("@/pages/Settings/SettingsHome"));
+const SubscriptionPage = lazy(() =>
+  import("@/pages/subscription.page").then((m) => ({
+    default: m.SubscriptionPage,
+  })),
+);
+const Role = lazy(() => import("@/pages/UsersAndControl/role.page"));
+const Teams = lazy(() => import("@/pages/UsersAndControl/teams2.page"));
+const ChatbotFlowEditor = lazy(
+  () => import("@/components/chatFlowEditior/ChatbotFlowEditor"),
+);
+const Webhook = lazy(() => import("@/pages/Developer/Webhook/Webhook"));
+const MySubscriptionPage = lazy(
+  () => import("@/pages/PlanAndSubscription/mysubscription.page"),
+);
+const ActivityLogsPage = lazy(
+  () => import("@/pages/Settings/activityLogs/ActivityLogsPage"),
+);
+const AiAgentPage = lazy(() => import("@/pages/Settings/ai-agent/AiAgentPage"));
+const ConfigurationPage = lazy(
+  () => import("@/pages/Settings/configuration/ConfigurationPage"),
+);
+const ProfileSettingsPage = lazy(
+  () => import("@/pages/Settings/profile/ProfileSettingsPage"),
+);
+const AppearanceSettingsPage = lazy(
+  () => import("@/pages/Settings/appearance/AppearanceSettingsPage"),
+);
+const WorkspacesSettingsPage = lazy(
+  () => import("@/pages/Settings/workspaces/WorkspacesSettingsPage"),
+);
 
 function Guard({
   permission,
@@ -35,15 +71,20 @@ function Guard({
   orgLevel?: boolean;
 }) {
   return (
-    <RequirePermission permission={permission} orgLevel={orgLevel}>{children}</RequirePermission>
+    <RequirePermission permission={permission} orgLevel={orgLevel}>
+      {children}
+    </RequirePermission>
   );
 }
 
 // Lazy: the time-zone list and the appearance previews load only when opened.
-const ProfileSettingsPage = lazy(() => import("@/pages/Settings/profile/ProfileSettingsPage"));
-const AppearanceSettingsPage = lazy(() => import("@/pages/Settings/appearance/AppearanceSettingsPage"));
-const WorkspacesSettingsPage = lazy(() => import("@/pages/Settings/workspaces/WorkspacesSettingsPage"));
-const page = (node: ReactNode) => <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-white" />}>{node}</Suspense>;
+const page = (node: ReactNode) => (
+  <Suspense
+    fallback={<div className="h-64 animate-pulse rounded-lg bg-white" />}
+  >
+    {node}
+  </Suspense>
+);
 
 export const settingRoutes: RouteObject[] = [
   {
@@ -86,7 +127,9 @@ export const settingRoutes: RouteObject[] = [
           {
             path: "workspace",
             element: (
-              <Guard permission={PERMISSIONS.ACCOUNTS.VIEW} orgLevel>{page(<WorkspacesSettingsPage />)}</Guard>
+              <Guard permission={PERMISSIONS.ACCOUNTS.VIEW} orgLevel>
+                {page(<WorkspacesSettingsPage />)}
+              </Guard>
             ),
           },
 
@@ -204,14 +247,16 @@ export const settingRoutes: RouteObject[] = [
             ),
           },
 
-          {
-            path: "configuration",
+          // Lead statuses, conversation statuses, automations: /configuration/:section.
+          // /configuration alone (and the old ?tab= links) redirects to a section.
+          ...["configuration", "configuration/:section"].map((path) => ({
+            path,
             element: (
               <Guard permission={PERMISSIONS.CONFIGURATION.VIEW}>
                 <ConfigurationPage />
               </Guard>
             ),
-          },
+          })),
           {
             path: "activity-logs",
             element: (

@@ -237,8 +237,8 @@ export function actionsForTrigger(trigger: TriggerType | null): ActionOption[] {
 }
 
 export const STEPS = [
-  { id: 1, label: "Select Trigger" },
-  { id: 2, label: "Set Condition" },
-  { id: 3, label: "Choose Actions" },
-  { id: 4, label: "Review & Enable" },
+  { id: 1, label: "Trigger" },
+  { id: 2, label: "Conditions" },
+  { id: 3, label: "Actions" },
+  { id: 4, label: "Review" },
 ];

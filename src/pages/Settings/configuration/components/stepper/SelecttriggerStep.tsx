@@ -1,10 +1,10 @@
+import { ArrowRight, Contact, MessagesSquare, UserRound } from "lucide-react";
 import React, { useMemo } from "react";
+
+import { KyraButton } from "@/components/kyra";
+import { cn } from "@/lib/utils";
+import { TRIGGER_OPTIONS, type TriggerOption } from "../../constants/automation.constants";
 import type { TriggerType } from "../../store/automation.store";
-import {
-  TRIGGER_OPTIONS,
-  type TriggerOption,
-} from "../../constants/automation.constants";
-import { Button } from "@/components/ui/button";
 
 interface SelectTriggerStepProps {
   selectedTrigger: TriggerType | null;
@@ -12,85 +12,93 @@ interface SelectTriggerStepProps {
   onNext: () => void;
 }
 
-const SelectTriggerStep: React.FC<SelectTriggerStepProps> = ({
-  selectedTrigger,
-  onSelect,
-  onNext,
-}) => {
+const GROUP_ICONS = { Lead: UserRound, Conversation: MessagesSquare, Contact } as const;
+
+export const StepTitle = ({ title, description }: { title: string; description: string }) => (
+  <div className="mb-4">
+    <h3 className="text-[15px] font-semibold text-[var(--ky-text)]">{title}</h3>
+    <p className="mt-0.5 text-sm text-[var(--ky-text-secondary)]">{description}</p>
+  </div>
+);
+
+/** Shared footer: Back on the left, the next step on the right. */
+export const StepFooter = ({ onBack, children }: { onBack?: () => void; children: React.ReactNode }) => (
+  <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--ky-border)] pt-4">
+    {onBack ? (
+      <KyraButton variant="secondary" onClick={onBack}>
+        Back
+      </KyraButton>
+    ) : (
+      <span />
+    )}
+    <div className="flex items-center gap-2">{children}</div>
+  </div>
+);
+
+const SelectTriggerStep: React.FC<SelectTriggerStepProps> = ({ selectedTrigger, onSelect, onNext }) => {
   const grouped = useMemo(() => {
-    const map = new Map<string, TriggerOption[]>();
-    for (const option of TRIGGER_OPTIONS) {
-      const list = map.get(option.group) || [];
-      list.push(option);
-      map.set(option.group, list);
-    }
+    const map = new Map<TriggerOption["group"], TriggerOption[]>();
+    for (const option of TRIGGER_OPTIONS) map.set(option.group, [...(map.get(option.group) ?? []), option]);
     return [...map.entries()];
   }, []);
 
   return (
     <div>
-      <h2 className="text-base font-semibold text-gray-800 mb-1">
-        Choose Trigger
-      </h2>
-      <p className="text-xs text-gray-500 mb-4">
-        Select what event starts this automation
-      </p>
+      <StepTitle title="Choose a trigger" description="The event that starts this automation." />
 
-      <div className="space-y-5">
-        {grouped.map(([group, options]) => (
-          <div key={group}>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
-              {group}
-            </p>
-            <div className="space-y-2">
-              {options.map((option) => {
-                const isSelected = selectedTrigger === option.value;
-                return (
-                  <div
-                    key={option.value}
-                    onClick={() => onSelect(option.value)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all duration-150 cursor-pointer
-                      ${
-                        isSelected
-                          ? "border-primary/20 bg-primary/6"
-                          : "border-gray-200 bg-white hover:border-primary/40 hover:bg-violet-50/40"
-                      }`}
-                  >
-                    <div
-                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0
-                        ${isSelected ? "border-primary" : "border-gray-300"}`}
-                    >
-                      {isSelected && (
-                        <div className="w-2 h-2 rounded-full bg-primary" />
+      <div role="radiogroup" aria-label="Trigger" className="space-y-5">
+        {grouped.map(([group, options]) => {
+          const Icon = GROUP_ICONS[group];
+          return (
+            <div key={group}>
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ky-text-secondary)]">
+                <Icon className="size-3.5" aria-hidden /> {group}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {options.map((option) => {
+                  const selected = selectedTrigger === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => onSelect(option.value)}
+                      onDoubleClick={() => {
+                        onSelect(option.value);
+                        onNext();
+                      }}
+                      className={cn(
+                        "flex items-start gap-3 rounded-xl border px-4 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+                        selected
+                          ? "border-[var(--ky-primary)] bg-[var(--ky-primary-subtle)]"
+                          : "border-[var(--ky-border)] bg-[var(--ky-bg-surface)] hover:border-[var(--ky-primary-subtle-border)] hover:bg-[var(--ky-bg-surface-sunken)]",
                       )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`text-sm font-medium ${isSelected ? "text-primary" : "text-gray-700"}`}
+                    >
+                      <span
+                        aria-hidden
+                        className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border-2", selected ? "border-[var(--ky-primary)]" : "border-[var(--ky-border-strong)]")}
                       >
-                        {option.label}
-                      </p>
-                      <p className="text-xs text-gray-400">
-                        {option.description}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
+                        {selected && <span className="size-2 rounded-full bg-[var(--ky-primary)]" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className={cn("block text-sm font-medium", selected ? "text-[var(--ky-primary-text)]" : "text-[var(--ky-text)]")}>{option.label}</span>
+                        <span className="mt-0.5 block text-xs text-[var(--ky-text-secondary)]">{option.description}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div className="flex justify-end mt-6">
-        <Button
-          onClick={onNext}
-          disabled={!selectedTrigger}
-          className="px-5 py-2 bg-primary/90 text-white text-sm font-medium rounded-2xl hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
-        >
-          Next
-        </Button>
-      </div>
+      <StepFooter>
+        <KyraButton onClick={onNext} disabled={!selectedTrigger}>
+          Next <ArrowRight className="size-4" aria-hidden />
+        </KyraButton>
+      </StepFooter>
     </div>
   );
 };

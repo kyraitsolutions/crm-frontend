@@ -1,112 +1,117 @@
-import React from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { triggerLabel } from "../../constants/automation.constants";
+import { ArrowRight, Filter, MoreHorizontal, Pencil, Send, Trash2, Undo2, Workflow, Zap } from "lucide-react";
+
+import { kyraButtonClass } from "@/components/kyra";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { ACTION_OPTIONS, triggerLabel } from "../../constants/automation.constants";
 import type { Automation } from "../../store/automation.store";
-import { Pencil, Trash2, Workflow } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
-interface AutomationCardProps {
+type TProps = {
   automation: Automation;
-  onToggle: (id: string, active: boolean) => void;
-  onDelete: (id: string) => void;
-  onEdit: (automation: Automation) => void;
-  onStatusChange: (id: string, status: "draft" | "published") => void;
-}
-
-const AutomationCard: React.FC<AutomationCardProps> = ({
-  automation,
-  onToggle,
-  onDelete,
-  onEdit,
-  onStatusChange,
-}) => {
-  const statusClasses =
-    automation.status === "published"
-      ? "border-green-200 bg-green-50 text-green-700"
-      : "border-amber-200 bg-amber-50 text-amber-700";
-
-  return (
-    <div className="group flex items-center justify-between rounded-2xl border border-primary/15 bg-white px-4 py-3 transition-all duration-150 hover:bg-gray-100">
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50">
-          <Workflow size={12} />
-        </div>
-
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-gray-900">
-            {automation.name}
-          </p>
-          <p className="truncate text-xs text-gray-500 uppercase tracking-wide">
-            {triggerLabel(automation.trigger)}
-          </p>
-        </div>
-      </div>
-
-      <div className="ml-4 flex items-center gap-3">
-        <Select
-          value={automation.status}
-          onValueChange={(value) =>
-            onStatusChange(automation.id, value as "draft" | "published")
-          }
-        >
-          <SelectTrigger
-            className={`text-xs rounded-full h-6! ${statusClasses}`}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="published">Published</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <span
-          className={`rounded-full px-2 py-1 text-xs font-medium ${
-            automation.isActive
-              ? "bg-emerald-50 text-emerald-600"
-              : "bg-gray-100 text-gray-500"
-          }`}
-        >
-          {automation.isActive ? "Active" : "Inactive"}
-        </span>
-
-        <Button
-          onClick={() => onToggle(automation.id, !automation.isActive)}
-          className={`relative h-5! w-9 py-1! rounded-full transition-colors ${
-            automation.isActive ? "bg-primary" : "bg-gray-300"
-          }`}
-        >
-          <span
-            className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-              automation.isActive ? "translate-x-4" : "translate-x-0"
-            }`}
-          />
-        </Button>
-
-        <Button
-          onClick={() => onEdit(automation)}
-          className="bg-transparent! text-gray-500 hover:text-primary"
-          title="Edit"
-        >
-          <Pencil className="size-4" />
-        </Button>
-
-        <Button
-          onClick={() => onDelete(automation.id)}
-          className="bg-transparent! transition-colors hover:text-red-500"
-          title="Delete"
-        >
-          <Trash2 className="size-4" />
-        </Button>
-      </div>
-    </div>
-  );
+  canEdit: boolean;
+  onToggle: (active: boolean) => void;
+  onStatusChange: (status: "draft" | "published") => void;
+  onEdit: () => void;
+  onDelete: () => void;
 };
 
-export default AutomationCard;
+const actionLabel = (type: string) => ACTION_OPTIONS.find((a) => a.value === type)?.label ?? type;
+
+/** One automation: trigger → conditions → actions, with its state and controls. */
+export default function AutomationCard({ automation, canEdit, onToggle, onStatusChange, onEdit, onDelete }: TProps) {
+  const published = automation.status === "published";
+  const running = published && automation.isActive;
+  const actions = automation.actions.map((a) => actionLabel(a.type));
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-4">
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-xl",
+          running ? "bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]",
+        )}
+      >
+        <Workflow className="size-5" />
+      </span>
+
+      <div className="min-w-0 flex-1 basis-60">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="truncate text-sm font-semibold text-[var(--ky-text)]" title={automation.name}>
+            {automation.name}
+          </p>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[11px] font-medium",
+              !published
+                ? "bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]"
+                : running
+                  ? "bg-ky-success-bg text-ky-success"
+                  : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]",
+            )}
+          >
+            {!published ? "Draft" : running ? "Running" : "Paused"}
+          </span>
+        </div>
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--ky-text-secondary)]">
+          <span className="inline-flex items-center gap-1">
+            <Zap className="size-3.5" aria-hidden /> {triggerLabel(automation.trigger)}
+          </span>
+          {automation.conditions.length > 0 && (
+            <span className="inline-flex items-center gap-1">
+              · <Filter className="size-3.5" aria-hidden /> {automation.conditions.length} condition{automation.conditions.length === 1 ? "" : "s"}
+            </span>
+          )}
+          {actions.length > 0 && (
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{actions.join(", ")}</span>
+            </span>
+          )}
+        </p>
+      </div>
+
+      <div className="ml-auto flex items-center gap-2">
+        {published && (
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ky-text-secondary)]">
+            <Switch checked={automation.isActive} onCheckedChange={onToggle} disabled={!canEdit} aria-label={`${automation.isActive ? "Pause" : "Switch on"} ${automation.name}`} />
+            <span className="hidden sm:inline">{automation.isActive ? "On" : "Off"}</span>
+          </label>
+        )}
+        {canEdit && (
+          <>
+            <button type="button" onClick={onEdit} className={kyraButtonClass({ variant: "ghost", size: "icon-sm", className: "text-[var(--ky-text-secondary)]" })} aria-label={`Edit ${automation.name}`} title="Edit">
+              <Pencil className="size-4" aria-hidden />
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className={kyraButtonClass({ variant: "ghost", size: "icon-sm", className: "text-[var(--ky-text-secondary)]" })} aria-label={`More for ${automation.name}`} title="More">
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
+                {published ? (
+                  <DropdownMenuItem onSelect={() => onStatusChange("draft")}>
+                    <Undo2 className="size-4" aria-hidden /> Move to drafts
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onSelect={() => onStatusChange("published")}>
+                    <Send className="size-4" aria-hidden /> Publish
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onSelect={onEdit}>
+                  <Pencil className="size-4" aria-hidden /> Edit
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="bg-[var(--ky-border)]" />
+                <DropdownMenuItem onSelect={onDelete} className="text-[var(--ky-danger)] focus:bg-[var(--ky-danger-bg)] focus:text-[var(--ky-danger)]">
+                  <Trash2 className="size-4" aria-hidden /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}

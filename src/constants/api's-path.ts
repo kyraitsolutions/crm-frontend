@@ -106,6 +106,7 @@ export const API_ENDPOINT_PATH = {
       `/configuration/${configId}/${itemId}`,
     deleteConfigItemPath: (configId: string, itemId: string) =>
       `/configuration/${configId}/${itemId}`,
+    reorderConfigItemsPath: (configId: string) => `/configuration/${configId}/order`,
   },
 
   AUTOMATIONS: {

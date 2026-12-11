@@ -36,6 +36,12 @@ describe("settings menu", () => {
     expect(activeSettingsLink("/dashboard/settings/profile/")?.id).toBe("profile");
     expect(activeSettingsLink("/dashboard/settings")).toBeUndefined();
     expect(activeSettingsLink("/dashboard/settings/whatsapp/overview")).toBeUndefined();
+    expect(activeSettingsLink("/dashboard/settings/configuration/automations")?.id).toBe("automations");
+    expect(settingsGroupsFor([PERMISSIONS.CONFIGURATION.VIEW]).find((group) => group.id === "configuration")?.links.map((link) => link.id)).toEqual([
+      "lead-statuses",
+      "conversation-statuses",
+      "automations",
+    ]);
   });
 
   it("frames menu pages and leaves tool pages as they were", () => {

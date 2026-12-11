@@ -512,6 +512,18 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Group members show accented domains readably (`ana@compañía.es`) and "Imported as …" when the sheet's spelling was cleaned
 - Tests: `components/email/editor/__tests__/editor-helpers.test.ts` (pictures, Drive links, links, designed HTML, class inlining) + the compose tests above
 
+### On `fix/settings-company-config`: Settings › Company details + Configuration (N11 settings frame), dev speed
+
+- [x] **Dev server speed**: the first page load after `npm run dev` went from ~58 s to ~14 s (dependency cache cleared) and ~4 s on a normal restart, with 343 modules instead of 1,434. Route pages are `React.lazy` (`routes/*.tsx`, with `<Suspense>` in `root.layout` / `app.layout`); the React Compiler runs in `vite build` only; `server.warmup` compiles the entry and app shell at start. Sign-in and reset-password pages stay eager
+- [x] **Company details** (`pages/Settings/company/CompanySettingsPage.tsx`, replaces `pages/Profile/CompanyDetails.tsx` and its components): one form in cards (Company + logo, Business details, Business address, Policies, Organization ID with copy), the onboarding fields and rules (`validateCompany`, `KyraAddressFields`, `KyraPhoneField`, `KyraSelectField`), GSTIN for India. Industry and size stay optional for older companies. A save bar sticks to the bottom only while there are unsaved changes (Discard / Save). View-only without `organization.edit`. Loading, error + retry, light and dark. Saving also updates the company name in the signed-in user
+  - Fixed: every save failed on the server (`Unknown fields: logoUrl`, and an empty `slug` was required); errors were silent
+- [x] **Configuration** (`pages/Settings/configuration/`): three pages in a "Configuration" group of the Settings menu (Lead statuses · Conversation statuses · Automations at `/settings/configuration/:section`; `/configuration` and old `?tab=` links redirect), no tab bar and no second sidebar. Company details and Configuration use the full width; the company cards lay fields out 1 → 2 → 3 across by the card's own width (container queries), since the docked menus change the page width
+  - Statuses: one `StatusSection` for both lists (they were two copies). **Drag to reorder** (dnd-kit, also keyboard), saved at once. System statuses can be renamed and recoloured but not deleted. `StatusDialog`: name, the key it will be saved as, 15 swatches or any `#RRGGBB`, live preview, duplicate names caught before the API. Delete asks first. The fake "default status" checkbox and the "drag to reorder" tip that did nothing are gone
+  - Automations: cards showing trigger, conditions and actions, Running / Paused / Draft, an on/off switch, a ⋯ menu (Publish / Move to drafts, Edit, Delete with confirmation)
+  - Builder: a real dialog (focus kept inside, Esc closes) with a stepper; `KyraSelectField` everywhere (the shadcn `Select` is gone), `KyraCheckbox` value lists (replaces `ui/MultiSelect`), text values as chips, missing fields shown on Next, and a review that shows names instead of ids
+  - Fixed: saving an edited automation switched a paused one back on; changing the trigger to the same one dropped its conditions; Add lead showed whichever status list Settings had open last (now always lead stages)
+- Tests: `pages/Settings/__tests__/company-settings.test.tsx`, `configuration-settings.test.tsx`
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)
@@ -521,10 +533,11 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
 6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Dashboard home + date range picker (on `fix/dashboard`)
-8. Inbox, Email (compose + N8 marketing) and Contacts done. Next: WhatsApp campaigns. Each on its own `fix/<area>` branch, cut from the previous one
+8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done. Next: WhatsApp campaigns. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 
+- Add lead (`AddLead.page.tsx`) still uses native `<select>`s (left for the Leads pass)
 - The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
 - `ApiService` clears **all** cookies on any 401
 - Many `console.log` calls in services (`ProtectedOnly` is clean now)

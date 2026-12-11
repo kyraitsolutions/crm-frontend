@@ -30,8 +30,9 @@ const AddLead = () => {
   const { accountId } = useParams();
   const [loading, setLoading] = useState(false);
   const { addLead } = useLeadsStore((state) => state);
-  const { getConfigurations, configurationItems, activeTab } =
-    useConfigurationStore((state) => state);
+  const getConfigurationByType = useConfigurationStore((state) => state.getConfigurationByType);
+  // Lead stages, always (it used the list of whichever Settings › Configuration tab was open last).
+  const [stages, setStages] = useState<{ key: string; label: string }[]>([]);
   const [tagInput, setTagInput] = useState("");
   // Opened from a chat ("Create lead" in the inbox): name, email and numbers come pre-filled.
   const prefill = ((location.state as { prefill?: Partial<Record<"name" | "email" | "phone" | "mobile" | "source" | "message", string>> } | null)?.prefill) ?? {};
@@ -198,8 +199,10 @@ const AddLead = () => {
   };
 
   useEffect(() => {
-    getConfigurations();
-  }, [activeTab]);
+    getConfigurationByType("lead-status")
+      .then((values) => setStages(values))
+      .catch(() => setStages([]));
+  }, [getConfigurationByType]);
 
   return (
     <div className="bg-gray-200 p-6 h-[calc(100vh-64px)] overflow-y-scroll hide-scrollbar">
@@ -403,7 +406,7 @@ const AddLead = () => {
                   onChange={handleChange}
                   className="py-2 outline-primary text-sm bg-gray-50 border px-4 rounded"
                 >
-                  {configurationItems.map((stage, index) => (
+                  {stages.map((stage, index) => (
                     <option key={index} value={stage.key}>
                       {stage.label}
                     </option>

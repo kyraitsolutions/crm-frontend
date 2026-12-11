@@ -1,25 +1,13 @@
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useTeamsStore } from "@/stores/team.store";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
+
+import { KyraButton, KyraDateTimeField, KyraFieldLabel, KyraSelectField, kyraButtonClass, kyraInputClass, parseLocalDateTime, toLocalDate } from "@/components/kyra";
+import { cn } from "@/lib/utils";
+import { useTeamsStore } from "@/stores/team.store";
 import { actionsForTrigger } from "../../constants/automation.constants";
-import type {
-  ActionType,
-  AutomationAction,
-  TriggerType,
-} from "../../store/automation.store";
-import { Plus } from "lucide-react";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { KyraDateTimeField, parseLocalDateTime, toLocalDate } from "@/components/kyra";
-import { Textarea } from "@/components/ui/textarea";
+import { useAutomationStore, type ActionType, type AutomationAction, type TriggerType } from "../../store/automation.store";
 import { useConfigurationStore } from "../../store/configuration.store";
+import { StepFooter, StepTitle } from "./SelecttriggerStep";
 
 interface ChooseActionsStepProps {
   trigger: TriggerType | null;
@@ -29,41 +17,15 @@ interface ChooseActionsStepProps {
   onNext: () => void;
 }
 
-const ACTION_CONFIG_FIELDS: Record<
-  ActionType,
-  {
-    label: string;
-    key: string;
-    placeholder?: string;
-    options?: string[] | { label: string; value: string }[];
-    type?: string;
-  }[]
-> = {
-  assign_lead_to_user: [{ label: "Assign To", key: "user", type: "users" }],
-  update_lead_stage: [
-    { label: "Move To Stage", key: "stage", type: "lead_stages" },
-  ],
-  add_lead_tag: [
-    {
-      label: "Tag",
-      key: "tag",
-      type: "text",
-      placeholder: "e.g. hot-lead",
-    },
-  ],
+type TField = { label: string; key: string; type: "text" | "textarea" | "users" | "lead_stages" | "select"; placeholder?: string; options?: { label: string; value: string }[]; required?: boolean };
+
+export const ACTION_CONFIG_FIELDS: Record<ActionType, TField[]> = {
+  assign_lead_to_user: [{ label: "Assign to", key: "user", type: "users", required: true }],
+  update_lead_stage: [{ label: "Move to stage", key: "stage", type: "lead_stages", required: true }],
+  add_lead_tag: [{ label: "Tag", key: "tag", type: "text", placeholder: "e.g. hot-lead", required: true }],
   create_task: [
-    {
-      label: "Task Title",
-      key: "title",
-      type: "text",
-      placeholder: "Follow up with lead",
-    },
-    {
-      label: "Description",
-      key: "description",
-      type: "textarea",
-      placeholder: "Add task instructions",
-    },
+    { label: "Task title", key: "title", type: "text", placeholder: "Follow up with the lead", required: true },
+    { label: "Description", key: "description", type: "textarea", placeholder: "What should be done" },
     {
       label: "Priority",
       key: "priority",
@@ -75,28 +37,25 @@ const ACTION_CONFIG_FIELDS: Record<
       ],
     },
     {
-      label: "Due In",
+      label: "Due in",
       key: "dueType",
       type: "select",
       options: [
-        { label: "1 Day", value: "1" },
-        { label: "3 Days", value: "3" },
-        { label: "7 Days", value: "7" },
-        { label: "14 Days", value: "14" },
-        { label: "Custom Date", value: "custom" },
+        { label: "1 day", value: "1" },
+        { label: "3 days", value: "3" },
+        { label: "7 days", value: "7" },
+        { label: "14 days", value: "14" },
+        { label: "Pick a date", value: "custom" },
       ],
     },
-    {
-      label: "Assign To",
-      key: "assignedTo",
-      type: "users",
-    },
+    { label: "Assign to", key: "assignedTo", type: "users" },
   ],
   send_notification: [
     {
       label: "Notify",
       key: "target",
       type: "select",
+      required: true,
       options: [
         { label: "Account inbox", value: "account" },
         { label: "Lead owner", value: "lead_owner" },
@@ -105,354 +64,154 @@ const ACTION_CONFIG_FIELDS: Record<
   ],
 };
 
-const ChooseActionsStep: React.FC<ChooseActionsStepProps> = ({
-  trigger,
-  actions,
-  onChange,
-  onBack,
-  onNext,
-}) => {
-  const { getTeams } = useTeamsStore();
-  const { getConfigurationByType } = useConfigurationStore();
-  const availableActions = useMemo(() => actionsForTrigger(trigger), [trigger]);
-  const defaultType = availableActions[0]?.value || "create_task";
+/** The first required field of this action that is still empty, if any. */
+export const missingField = (action: AutomationAction) => ACTION_CONFIG_FIELDS[action.type]?.find((f) => f.required && !String(action.config[f.key] ?? "").trim());
 
-  const addAction = () =>
-    onChange([...actions, { type: defaultType, config: {} }]);
-
-  const [users, setUsers] = useState<{ label: string; key: string }[]>([]);
-  const [stages, setStages] = useState<{ label: string; key: string }[]>([]);
-
-  const handleDueDateChange = (index: number, value: string) => {
-    if (value === "custom") {
-      updateActionConfig(index, "dueType", value);
-      return;
-    }
-
-    const days = Number(value);
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + days);
-
-    updateAction(index, {
-      config: {
-        ...actions[index].config,
-        dueType: value,
-        dueDate: dueDate.toISOString(),
-      },
-    });
-  };
-
-  const updateAction = (index: number, patch: Partial<AutomationAction>) => {
-    onChange(actions.map((a, i) => (i === index ? { ...a, ...patch } : a)));
-  };
-
-  const updateActionConfig = (index: number, key: string, value: string) => {
-    const action = actions[index];
-    onChange(
-      actions.map((a, i) =>
-        i === index ? { ...a, config: { ...action.config, [key]: value } } : a,
-      ),
-    );
-  };
-
-  const removeAction = (index: number) =>
-    onChange(actions.filter((_, i) => i !== index));
-
-  const loadUsers = async () => {
-    if (users.length) return;
-    const team = await getTeams();
-    setUsers(
-      (team || []).map((u: any) => ({
-        label:
-          `${u.userProfile?.firstName || ""} ${u.userProfile?.lastName || ""}`.trim() ||
-          u.email ||
-          "User",
-        key: String(u.userId || u.id),
-      })),
-    );
-  };
-
-  const loadStages = async () => {
-    if (stages.length) return;
-    const values = await getConfigurationByType("lead-status");
-    const list = Array.isArray(values) ? values : [];
-    setStages(
-      list.map((item: any) => ({
-        key: String(item.key || item),
-        label: String(item.label || item.key || item),
-      })),
-    );
-  };
-
-  const handleActionTypeChange = async (index: number, type: ActionType) => {
-    updateAction(index, {
-      type,
-      config: {},
-    });
-    if (
-      type === "assign_lead_to_user" ||
-      type === "create_task" ||
-      type === "send_notification"
-    ) {
-      await loadUsers();
-    }
-    if (type === "update_lead_stage") {
-      await loadStages();
-    }
-  };
+const ChooseActionsStep: React.FC<ChooseActionsStepProps> = ({ trigger, actions, onChange, onBack, onNext }) => {
+  const getTeams = useTeamsStore((s) => s.getTeams);
+  const getConfigurationByType = useConfigurationStore((s) => s.getConfigurationByType);
+  const rememberLabels = useAutomationStore((s) => s.rememberLabels);
+  const available = useMemo(() => actionsForTrigger(trigger), [trigger]);
+  const defaultType = available[0]?.value || "create_task";
+  const [users, setUsers] = useState<{ value: string; label: string }[] | null>(null);
+  const [stages, setStages] = useState<{ value: string; label: string }[] | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
 
   useEffect(() => {
     void (async () => {
-      await loadUsers();
-      await loadStages();
-      const allowed = new Set(availableActions.map((a) => a.value));
-      const cleaned = actions.filter((a) => allowed.has(a.type));
-      if (!cleaned.length) {
-        onChange([{ type: defaultType, config: {} }]);
-      } else if (cleaned.length !== actions.length) {
-        onChange(cleaned);
-      }
+      const [team, values] = await Promise.allSettled([getTeams(), getConfigurationByType("lead-status")]);
+      const people = (team.status === "fulfilled" ? team.value || [] : []).map((u: { userProfile?: { firstName?: string; lastName?: string }; email?: string; userId?: string; id?: string }) => ({
+        value: String(u.userId || u.id),
+        label: `${u.userProfile?.firstName || ""} ${u.userProfile?.lastName || ""}`.trim() || u.email || "Teammate",
+      }));
+      const list = (values.status === "fulfilled" ? values.value : []).map((item) => ({ value: String(item.key), label: String(item.label || item.key) }));
+      setUsers(people);
+      setStages(list);
+      rememberLabels([...people, ...list].map((o) => ({ key: o.value, label: o.label })));
     })();
+    // Actions that don't fit this trigger are dropped; start with one.
+    const allowed = new Set(available.map((a) => a.value));
+    const cleaned = actions.filter((a) => allowed.has(a.type));
+    if (!cleaned.length) onChange([{ type: defaultType, config: {} }]);
+    else if (cleaned.length !== actions.length) onChange(cleaned);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trigger]);
 
-  const renderField = (field: any, action: AutomationAction, index: number) => {
+  const update = (index: number, config: Record<string, string>) => onChange(actions.map((a, i) => (i === index ? { ...a, config } : a)));
+  const setField = (index: number, key: string, value: string) => {
+    const config = { ...actions[index].config, [key]: value };
+    // "Due in N days" also stores the date it works out to; "Pick a date" waits for one.
+    if (key === "dueType" && value !== "custom") {
+      const due = new Date();
+      due.setDate(due.getDate() + Number(value));
+      config.dueDate = due.toISOString();
+    }
+    if (key === "dueType" && value === "custom") delete config.dueDate;
+    update(index, config);
+  };
+
+  const complete = actions.length > 0 && actions.every((a) => !missingField(a));
+
+  const renderField = (field: TField, action: AutomationAction, index: number) => {
+    const id = `action-${index}-${field.key}`;
+    const value = action.config[field.key] || "";
+    const requirement = field.required ? "required" : "optional";
+    const error = showErrors && field.required && !value.trim() ? `Fill in ${field.label.toLowerCase()}.` : undefined;
     switch (field.type) {
       case "text":
-        return (
-          <Input
-            className="w-full input-field"
-            value={action.config[field.key] || ""}
-            placeholder={field.placeholder}
-            onChange={(e) =>
-              updateActionConfig(index, field.key, e.target.value)
-            }
-          />
-        );
-
       case "textarea":
         return (
-          <Textarea
-            className="w-full input-field"
-            value={action.config[field.key] || ""}
-            placeholder={field.placeholder}
-            onChange={(e) =>
-              updateActionConfig(index, field.key, e.target.value)
-            }
+          <div className={cn("grid gap-1.5", field.type === "textarea" && "sm:col-span-2")}>
+            <KyraFieldLabel htmlFor={id} label={field.label} requirement={requirement} />
+            {field.type === "text" ? (
+              <input id={id} value={value} maxLength={200} placeholder={field.placeholder} aria-invalid={!!error || undefined} onChange={(e) => setField(index, field.key, e.target.value)} className={kyraInputClass} />
+            ) : (
+              <textarea id={id} value={value} maxLength={1000} rows={3} placeholder={field.placeholder} onChange={(e) => setField(index, field.key, e.target.value)} className={cn(kyraInputClass, "h-auto min-h-20 resize-y py-2")} />
+            )}
+            {error && <p className="text-xs text-ky-danger">{error}</p>}
+          </div>
+        );
+      default: {
+        const options = field.type === "users" ? users : field.type === "lead_stages" ? stages : (field.options ?? []);
+        return (
+          <KyraSelectField
+            id={id}
+            label={field.label}
+            requirement={requirement}
+            options={options ?? []}
+            value={value}
+            onValueChange={(next) => setField(index, field.key, next)}
+            placeholder={options === null ? "Loading…" : field.type === "users" ? "Choose a teammate" : field.type === "lead_stages" ? "Choose a stage" : `Choose ${field.label.toLowerCase()}`}
+            emptyText={field.type === "users" ? "No teammates yet." : "Nothing to choose from."}
+            disabled={options === null}
+            error={error}
           />
         );
-
-      case "users":
-        return (
-          <Select
-            value={action.config[field.key] || ""}
-            onValueChange={(value) =>
-              updateActionConfig(index, field.key, value)
-            }
-          >
-            <SelectTrigger className="w-full input-field">
-              <SelectValue placeholder="Select User" />
-            </SelectTrigger>
-
-            <SelectContent>
-              {users.map((user) => (
-                <SelectItem key={user.key} value={user.key}>
-                  {user.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        );
-
-      case "lead_stages":
-        return (
-          <Select
-            value={action.config[field.key] || ""}
-            onValueChange={(value) =>
-              updateActionConfig(index, field.key, value)
-            }
-          >
-            <SelectTrigger className="w-full input-field">
-              <SelectValue placeholder="Select stage" />
-            </SelectTrigger>
-            <SelectContent>
-              {stages.map((stage) => (
-                <SelectItem key={stage.key} value={stage.key}>
-                  {stage.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        );
-
-      case "select":
-        return (
-          <Select
-            value={action.config[field.key] || ""}
-            onValueChange={(value) => {
-              if (field.key === "dueType") {
-                handleDueDateChange(index, value);
-                return;
-              }
-
-              updateActionConfig(index, field.key, value);
-            }}
-          >
-            <SelectTrigger className="w-full input-field">
-              <SelectValue placeholder={`Select ${field.label}`} />
-            </SelectTrigger>
-
-            <SelectContent>
-              {field.options?.map((option: any) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        );
-
-      default:
-        return null;
+      }
     }
   };
 
   return (
     <div>
-      <h2 className="text-base font-semibold text-gray-800 mb-1">Actions</h2>
-      <p className="text-xs text-gray-500 mb-4">
-        Define what happens when this automation triggers
-      </p>
+      <StepTitle title="Choose actions" description="What happens, in this order, each time the automation runs." />
 
-      <div className="space-y-3">
-        {actions?.map((action, index) => {
-          const configFields = ACTION_CONFIG_FIELDS[action.type] || [];
-
-          return (
-            <div
-              key={index}
-              className="border border-gray-200 rounded-lg p-3 bg-gray-50 space-y-2"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Action {index + 1}
-                </span>
-                <button
-                  onClick={() => removeAction(index)}
-                  className="text-gray-400 hover:text-red-500 transition-colors"
-                >
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
+      <ol className="space-y-3">
+        {actions.map((action, index) => (
+          <li key={index} className={cn("rounded-xl border bg-[var(--ky-bg-surface-sunken)] p-4", showErrors && missingField(action) ? "border-[var(--ky-danger)]" : "border-[var(--ky-border)]")}>
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ky-text-secondary)]">{index === 0 ? "Then" : "And then"}</span>
+              {actions.length > 1 && (
+                <button type="button" onClick={() => onChange(actions.filter((_, i) => i !== index))} className={kyraButtonClass({ variant: "ghost", size: "icon-sm", className: "text-[var(--ky-text-secondary)] hover:bg-[var(--ky-danger-bg)] hover:text-[var(--ky-danger)]" })} aria-label={`Remove action ${index + 1}`} title="Remove">
+                  <Trash2 className="size-4" aria-hidden />
                 </button>
-              </div>
-
-              <div>
-                <label className="text-xs text-gray-500 mb-1 block">
-                  Action Type
-                </label>
-                <Select
-                  value={action.type}
-                  onValueChange={(value) =>
-                    handleActionTypeChange(index, value as ActionType)
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select action type" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {availableActions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {configFields.map((field) => {
-                return (
-                  <div key={field.key}>
-                    <label className="text-xs text-gray-500 mb-1 block">
-                      {field.label}
-                    </label>
-
-                    <div className="w-full">
-                      {renderField(field, action, index)}
-                    </div>
-
-                    {field.key === "dueType" &&
-                      action.config.dueType === "custom" && (
-                        <div className="mt-3 space-y-2">
-                          <Label>Custom Due Date</Label>
-
-                          <KyraDateTimeField
-                            label="Custom due date"
-                            showTime={false}
-                            value={parseLocalDateTime(action.config.dueDate)}
-                            min={new Date()}
-                            onChange={(date) =>
-                              updateActionConfig(
-                                index,
-                                "dueDate",
-                                toLocalDate(date),
-                              )
-                            }
-                          />
-                        </div>
-                      )}
-                  </div>
-                );
-              })}
+              )}
             </div>
-          );
-        })}
-      </div>
 
-      <Button
-        onClick={addAction}
-        className="flex items-center gap-1.5 text-sm text-primary/90 font-medium hover:text-primary transition-colors cursor-pointer bg-transparent hover:bg-transparent underline"
-      >
-        <Plus />
-        Add {actions.length > 0 ? "another" : ""} Action
-      </Button>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <KyraSelectField
+                  id={`action-${index}-type`}
+                  label="Action"
+                  options={available.map((a) => ({ value: a.value, label: a.label, hint: a.description }))}
+                  value={action.type}
+                  onValueChange={(type) => onChange(actions.map((a, i) => (i === index ? { type: type as ActionType, config: {} } : a)))}
+                />
+              </div>
+              {(ACTION_CONFIG_FIELDS[action.type] ?? []).map((field) => (
+                <React.Fragment key={field.key}>
+                  {renderField(field, action, index)}
+                  {field.key === "dueType" && action.config.dueType === "custom" && (
+                    <KyraDateTimeField
+                      label="Due date"
+                      showTime={false}
+                      value={parseLocalDateTime(action.config.dueDate)}
+                      min={new Date()}
+                      onChange={(date) => setField(index, "dueDate", toLocalDate(date))}
+                    />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
 
-      <div className="flex justify-between mt-6">
-        <Button
-          onClick={onBack}
-          className="px-5 py-2 border border-gray-200 bg-gray-50 text-gray-600 text-sm font-medium rounded-2xl hover:bg-gray-50 transition-colors"
+      {actions.length < 10 && (
+        <KyraButton variant="ghost" size="sm" onClick={() => onChange([...actions, { type: defaultType, config: {} }])} className="mt-3">
+          <Plus className="size-4" aria-hidden /> Add another action
+        </KyraButton>
+      )}
+
+      <StepFooter onBack={onBack}>
+        <KyraButton
+          onClick={() => {
+            if (!complete) return setShowErrors(true);
+            onNext();
+          }}
         >
-          Back
-        </Button>
-        <Button
-          onClick={onNext}
-          disabled={
-            !actions.length ||
-            actions.some((a) => {
-              if (a.type === "assign_lead_to_user") return !a.config.user;
-              if (a.type === "update_lead_stage") return !a.config.stage;
-              if (a.type === "add_lead_tag") return !a.config.tag?.trim();
-              if (a.type === "create_task") return !a.config.title?.trim();
-              if (a.type === "send_notification") return !a.config.target;
-              return false;
-            })
-          }
-          className="px-5 py-2 bg-primary/90 text-white text-sm font-medium rounded-2xl hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        >
-          Next
-        </Button>
-      </div>
+          Next <ArrowRight className="size-4" aria-hidden />
+        </KyraButton>
+      </StepFooter>
     </div>
   );
 };

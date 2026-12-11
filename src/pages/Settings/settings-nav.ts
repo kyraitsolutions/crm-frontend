@@ -12,6 +12,8 @@ import {
   FolderKanban,
   HardDrive,
   History,
+  ListChecks,
+  MessagesSquare,
   Palette,
   ReceiptText,
   ShieldCheck,
@@ -20,6 +22,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -75,7 +78,17 @@ export const SETTINGS_GROUPS: TSettingsGroup[] = [
       { id: "workspaces", icon: FolderKanban, label: "Workspaces", to: `${BASE}/workspace`, permission: PERMISSIONS.ACCOUNTS.VIEW, orgLevel: true },
       { id: "users", icon: Users, label: "Users", to: `${BASE}/users`, permission: PERMISSIONS.TEAMS.VIEW },
       { id: "roles", icon: ShieldCheck, label: "Roles & permissions", to: `${BASE}/roles`, permission: PERMISSIONS.ROLE.VIEW },
-      { id: "configuration", icon: SlidersHorizontal, label: "Configuration", to: `${BASE}/configuration`, permission: PERMISSIONS.CONFIGURATION.VIEW },
+    ],
+  },
+  {
+    // Was one page with tabs; now each part is its own page in the menu.
+    id: "configuration",
+    icon: SlidersHorizontal,
+    label: "Configuration",
+    links: [
+      { id: "lead-statuses", icon: ListChecks, label: "Lead statuses", to: `${BASE}/configuration/lead-statuses`, permission: PERMISSIONS.CONFIGURATION.VIEW },
+      { id: "conversation-statuses", icon: MessagesSquare, label: "Conversation statuses", to: `${BASE}/configuration/conversation-statuses`, permission: PERMISSIONS.CONFIGURATION.VIEW },
+      { id: "automations", icon: Workflow, label: "Automations", to: `${BASE}/configuration/automations`, permission: PERMISSIONS.CONFIGURATION.VIEW },
     ],
   },
   {

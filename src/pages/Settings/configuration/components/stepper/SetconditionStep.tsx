@@ -1,28 +1,14 @@
+import { ArrowRight, Filter, Plus, Trash2, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import {
-  CONDITION_FIELDS_VALUES,
-  CONDITION_OPERATORS,
-  TRIGGER_CONDITIONS_FIELDS,
-  TRIGGER_OPTIONS,
-} from "../../constants/automation.constants";
-import type {
-  AutomationCondition,
-  TriggerType,
-} from "../../store/automation.store";
-import { X } from "lucide-react";
-import { useConfigurationStore } from "../../store/configuration.store";
-import { loadFieldData } from "../../utils/loadFieldData";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
+import { KyraButton, KyraCheckbox, KyraSelectField, kyraButtonClass, kyraInputClass } from "@/components/kyra";
+import { cn } from "@/lib/utils";
 import { useTeamsStore } from "@/stores/team.store";
-import { MultiSelect } from "@/components/ui/MultiSelect";
+import { CONDITION_FIELDS_VALUES, CONDITION_OPERATORS, TRIGGER_CONDITIONS_FIELDS, TRIGGER_OPTIONS } from "../../constants/automation.constants";
+import { useAutomationStore, type AutomationCondition, type TriggerType } from "../../store/automation.store";
+import { useConfigurationStore } from "../../store/configuration.store";
+import { loadFieldData, type FieldOption } from "../../utils/loadFieldData";
+import { StepFooter, StepTitle } from "./SelecttriggerStep";
 
 interface SetConditionStepProps {
   trigger: TriggerType | null;
@@ -32,249 +18,200 @@ interface SetConditionStepProps {
   onNext: () => void;
 }
 
-const NEEDS_VALUES = new Set(["equals", "not_equals", "contains", "not_contains"]);
+export const NEEDS_VALUES = new Set(["equals", "not_equals", "contains", "not_contains"]);
+const OPERATOR_OPTIONS = CONDITION_OPERATORS.map((o) => ({ value: o.value, label: o.label }));
 
-const SetConditionStep: React.FC<SetConditionStepProps> = ({
-  trigger,
-  conditions,
-  onChange,
-  onBack,
-  onNext,
-}) => {
-  const { getConfigurationByType } = useConfigurationStore();
-  const { getTeams } = useTeamsStore();
+/** A condition is complete when it has a field, an operator and (when needed) a value. */
+export const conditionComplete = (c: AutomationCondition) => !!c.field && !!c.operator && (!NEEDS_VALUES.has(c.operator) || c.values.length > 0);
 
-  const [optionsMap, setOptionsMap] = useState<
-    Record<string, { key: string; label: string }[]>
-  >({});
+const SetConditionStep: React.FC<SetConditionStepProps> = ({ trigger, conditions, onChange, onBack, onNext }) => {
+  const getConfigurationByType = useConfigurationStore((s) => s.getConfigurationByType);
+  const getTeams = useTeamsStore((s) => s.getTeams);
+  const rememberLabels = useAutomationStore((s) => s.rememberLabels);
+  const [optionsMap, setOptionsMap] = useState<Record<string, FieldOption[]>>({});
+  const [showErrors, setShowErrors] = useState(false);
 
   const availableFields = trigger ? TRIGGER_CONDITIONS_FIELDS[trigger] : [];
   const triggerMeta = TRIGGER_OPTIONS.find((t) => t.value === trigger);
 
-  const emptyCondition = (): AutomationCondition => ({
-    field: availableFields[0] || "",
-    operator: CONDITION_OPERATORS[0].value,
-    values: [],
-  });
-
-  const addCondition = () => onChange([...conditions, emptyCondition()]);
-
-  const updateCondition = (
-    index: number,
-    patch: Partial<AutomationCondition>,
-  ) => {
-    const updated = conditions.map((c, i) =>
-      i === index ? { ...c, ...patch } : c,
-    );
-    onChange(updated);
-  };
-
-  const removeCondition = (index: number) => {
-    onChange(conditions.filter((_, i) => i !== index));
-  };
-
   const loadOptions = async (field: string) => {
     if (!field || optionsMap[field]) return;
-    const options = await loadFieldData(field, {
-      getConfigurationsByType: getConfigurationByType,
-      getUsers: getTeams,
-    });
-    setOptionsMap((prev) => ({ ...prev, [field]: options }));
-  };
-
-  const handleFieldChange = async (index: number, field: string) => {
-    updateCondition(index, { field, values: [] });
-    await loadOptions(field);
+    try {
+      const options = await loadFieldData(field, { getConfigurationsByType: getConfigurationByType, getUsers: getTeams });
+      rememberLabels(options);
+      setOptionsMap((prev) => ({ ...prev, [field]: options }));
+    } catch {
+      setOptionsMap((prev) => ({ ...prev, [field]: [] }));
+    }
   };
 
   useEffect(() => {
-    // Prefetch options for existing conditions (edit mode)
-    void (async () => {
-      for (const condition of conditions) {
-        if (condition.field) await loadOptions(condition.field);
-      }
-      if (!conditions.length && availableFields[0]) {
-        await loadOptions(availableFields[0]);
-      }
-    })();
+    // Options for conditions already there (editing) and for the first field.
+    void Promise.all([...new Set([...conditions.map((c) => c.field), availableFields[0]].filter(Boolean))].map(loadOptions));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trigger]);
 
-  const canContinue = conditions.every((c) => {
-    if (!c.field || !c.operator) return false;
-    if (NEEDS_VALUES.has(c.operator) && (!c.values || c.values.length === 0)) {
-      return false;
-    }
-    return true;
-  });
+  const update = (index: number, patch: Partial<AutomationCondition>) => onChange(conditions.map((c, i) => (i === index ? { ...c, ...patch } : c)));
+  const add = () => onChange([...conditions, { field: availableFields[0] || "", operator: CONDITION_OPERATORS[0].value, values: [] }]);
+  const remove = (index: number) => onChange(conditions.filter((_, i) => i !== index));
+
+  const complete = conditions.every(conditionComplete);
 
   return (
     <div>
-      <div>
-        <h2 className="text-base font-semibold text-gray-800 mb-1">
-          {triggerMeta?.label || "Conditions"}
-        </h2>
-        <p className="text-xs text-gray-500 mb-4">
-          Optional filters. Leave empty to run for every{" "}
-          {triggerMeta?.label?.toLowerCase() || "event"}.
-        </p>
-      </div>
+      <StepTitle title="Add conditions (optional)" description={`Only run for some ${triggerMeta ? `“${triggerMeta.label.toLowerCase()}” events` : "events"}. With no conditions it runs every time.`} />
 
-      <div className="space-y-3">
-        {conditions.map((condition, index) => {
-          const fieldConfig =
-            CONDITION_FIELDS_VALUES[
-              condition.field as keyof typeof CONDITION_FIELDS_VALUES
-            ];
-          const isTextField = fieldConfig?.type === "text";
+      {conditions.length === 0 ? (
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-[var(--ky-border-strong)] px-6 py-8 text-center">
+          <Filter className="size-5 text-[var(--ky-text-secondary)]" aria-hidden />
+          <p className="mt-2 text-sm text-[var(--ky-text-secondary)]">No conditions: this automation runs every time.</p>
+          {availableFields.length > 0 && (
+            <KyraButton variant="secondary" size="sm" onClick={add} className="mt-4">
+              <Plus className="size-4" aria-hidden /> Add a condition
+            </KyraButton>
+          )}
+        </div>
+      ) : (
+        <ol className="space-y-3">
+          {conditions.map((condition, index) => {
+            const config = CONDITION_FIELDS_VALUES[condition.field as keyof typeof CONDITION_FIELDS_VALUES];
+            const isText = config?.type === "text";
+            const options = optionsMap[condition.field] ?? [];
+            const missing = showErrors && !conditionComplete(condition);
+            return (
+              <li key={index} className={cn("rounded-xl border bg-[var(--ky-bg-surface-sunken)] p-4", missing ? "border-[var(--ky-danger)]" : "border-[var(--ky-border)]")}>
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ky-text-secondary)]">{index === 0 ? "Only if" : "And"}</span>
+                  <button type="button" onClick={() => remove(index)} className={kyraButtonClass({ variant: "ghost", size: "icon-sm", className: "text-[var(--ky-text-secondary)] hover:bg-[var(--ky-danger-bg)] hover:text-[var(--ky-danger)]" })} aria-label={`Remove condition ${index + 1}`} title="Remove">
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </div>
 
-          return (
-          <div
-            key={index}
-            className="border border-gray-200 rounded-2xl p-3 bg-gray-50 space-y-2"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                Condition {index + 1}
-              </span>
-              <button
-                onClick={() => removeCondition(index)}
-                className="text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">Field</label>
-              <Select
-                value={condition.field || ""}
-                onValueChange={(value) => handleFieldChange(index, value)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select field" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableFields.map((field) => (
-                    <SelectItem key={field} value={field}>
-                      {field}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">
-                Operator
-              </label>
-              <Select
-                value={condition.operator}
-                onValueChange={(value) =>
-                  updateCondition(index, {
-                    operator: value,
-                    values: NEEDS_VALUES.has(value) ? condition.values : [],
-                  })
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CONDITION_OPERATORS.map((operator) => (
-                    <SelectItem key={operator.value} value={operator.value}>
-                      {operator.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {NEEDS_VALUES.has(condition.operator) && (
-              <div>
-                <label className="text-xs text-gray-500 mb-1 block">Value</label>
-                {isTextField ? (
-                  <Input
-                    className="w-full input-field"
-                    placeholder="Type a value and press Enter"
-                    value=""
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter") return;
-                      e.preventDefault();
-                      const next = (e.target as HTMLInputElement).value.trim();
-                      if (!next) return;
-                      if (condition.values.includes(next)) return;
-                      updateCondition(index, {
-                        values: [...condition.values, next],
-                      });
-                      (e.target as HTMLInputElement).value = "";
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <KyraSelectField
+                    id={`condition-${index}-field`}
+                    label="Field"
+                    options={availableFields.map((f) => ({ value: f, label: f }))}
+                    value={condition.field}
+                    onValueChange={(field) => {
+                      update(index, { field, values: [] });
+                      void loadOptions(field);
                     }}
                   />
-                ) : (
-                  <MultiSelect
-                    options={optionsMap[condition.field] ?? []}
-                    value={condition.values}
-                    onChange={(values) => updateCondition(index, { values })}
+                  <KyraSelectField
+                    id={`condition-${index}-operator`}
+                    label="Rule"
+                    options={OPERATOR_OPTIONS}
+                    value={condition.operator}
+                    onValueChange={(operator) => update(index, { operator, values: NEEDS_VALUES.has(operator) ? condition.values : [] })}
                   />
-                )}
-                {isTextField && condition.values.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {condition.values.map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() =>
-                          updateCondition(index, {
-                            values: condition.values.filter((x) => x !== v),
-                          })
-                        }
-                        className="text-xs px-2 py-1 rounded-full bg-white border border-gray-200 text-gray-700 hover:border-red-200 hover:text-red-600"
-                      >
-                        {v} ×
-                      </button>
-                    ))}
+                </div>
+
+                {NEEDS_VALUES.has(condition.operator) && (
+                  <div className="mt-3">
+                    <p className="mb-1.5 text-sm font-medium text-[var(--ky-text)]">Value</p>
+                    {isText ? (
+                      <TextValues id={`condition-${index}-value`} values={condition.values} onChange={(values) => update(index, { values })} />
+                    ) : options.length === 0 ? (
+                      <p className="text-xs text-[var(--ky-text-secondary)]">{optionsMap[condition.field] ? "Nothing to choose from yet." : "Loading choices…"}</p>
+                    ) : (
+                      <ValueChecklist id={`condition-${index}`} options={options} values={condition.values} onChange={(values) => update(index, { values })} />
+                    )}
+                    {missing && <p className="mt-1.5 text-xs text-ky-danger">Choose at least one value.</p>}
                   </div>
                 )}
-              </div>
-            )}
-          </div>
-          );
-        })}
-      </div>
-
-      {availableFields.length > 0 && (
-        <button
-          onClick={addCondition}
-          className="mt-3 flex items-center gap-1.5 text-sm text-primary font-medium hover:text-primary transition-colors"
-        >
-          + Add {conditions.length > 0 ? "another" : "a"} condition
-        </button>
+              </li>
+            );
+          })}
+        </ol>
       )}
 
-      {conditions.length === 0 && (
-        <p className="mt-3 text-xs text-gray-500">
-          No conditions → this automation runs every time the trigger fires.
-        </p>
+      {conditions.length > 0 && availableFields.length > 0 && (
+        <KyraButton variant="ghost" size="sm" onClick={add} className="mt-3">
+          <Plus className="size-4" aria-hidden /> Add another condition
+        </KyraButton>
       )}
 
-      <div className="flex justify-between mt-6">
-        <button
-          onClick={onBack}
-          className="px-5 py-2 border border-gray-200 text-gray-600 text-sm font-medium rounded-2xl hover:bg-gray-50 transition-colors"
+      <StepFooter onBack={onBack}>
+        <KyraButton
+          onClick={() => {
+            if (!complete) return setShowErrors(true);
+            onNext();
+          }}
         >
-          Back
-        </button>
-
-        <Button
-          disabled={!canContinue}
-          onClick={onNext}
-          className="px-5 py-2 bg-primary/90 text-white text-sm font-medium rounded-2xl hover:bg-primary transition-colors cursor-pointer disabled:cursor-not-allowed!"
-        >
-          Next
-        </Button>
-      </div>
+          Next <ArrowRight className="size-4" aria-hidden />
+        </KyraButton>
+      </StepFooter>
     </div>
   );
 };
+
+function ValueChecklist({ id, options, values, onChange }: { id: string; options: FieldOption[]; values: string[]; onChange: (values: string[]) => void }) {
+  const all = options.length > 1 && options.every((o) => values.includes(o.key));
+  return (
+    <div className="rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-3">
+      {options.length > 1 && (
+        <div className="mb-2 border-b border-[var(--ky-border)] pb-2">
+          <KyraCheckbox id={`${id}-all`} checked={all} onCheckedChange={(on) => onChange(on ? options.map((o) => o.key) : [])} label={<span className="font-medium">All</span>} />
+        </div>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((option) => (
+          <KyraCheckbox
+            key={option.key}
+            id={`${id}-${option.key}`}
+            checked={values.includes(option.key)}
+            onCheckedChange={(on) => onChange(on ? [...values, option.key] : values.filter((v) => v !== option.key))}
+            label={option.label}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TextValues({ id, values, onChange }: { id: string; values: string[]; onChange: (values: string[]) => void }) {
+  const [text, setText] = useState("");
+  const add = () => {
+    const next = text.trim();
+    if (next && !values.includes(next)) onChange([...values, next]);
+    setText("");
+  };
+  return (
+    <div>
+      <div className="flex gap-2">
+        <input
+          id={id}
+          value={text}
+          maxLength={100}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            add();
+          }}
+          placeholder="Type a value, then press Enter"
+          aria-label="Value"
+          className={kyraInputClass}
+        />
+        <KyraButton variant="secondary" onClick={add} disabled={!text.trim()}>
+          Add
+        </KyraButton>
+      </div>
+      {values.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Values">
+          {values.map((value) => (
+            <li key={value} className="inline-flex items-center gap-1 rounded-full border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] py-0.5 pl-2.5 pr-1 text-xs text-[var(--ky-text)]">
+              {value}
+              <button type="button" onClick={() => onChange(values.filter((v) => v !== value))} className="grid size-5 place-items-center rounded-full text-[var(--ky-text-secondary)] hover:bg-[var(--ky-danger-bg)] hover:text-[var(--ky-danger)]" aria-label={`Remove ${value}`}>
+                <X className="size-3" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default SetConditionStep;

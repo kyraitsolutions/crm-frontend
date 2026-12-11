@@ -50,6 +50,11 @@ export interface AutomationDraft {
 interface AutomationStore {
   automations: Automation[];
   loading: boolean;
+  /** The list couldn't be loaded (and there is nothing to show). */
+  error: boolean;
+  /** Names for ids and keys picked in the builder (users, stages), for the review step. */
+  optionLabels: Record<string, string>;
+  rememberLabels: (options: { key: string; label: string }[]) => void;
   isCreating: boolean;
   editingId: string | null;
   isSaving: boolean;
@@ -111,6 +116,10 @@ export const useAutomationStore = create<AutomationStore>((set, get) => ({
   currentStep: 1,
   draft: defaultDraft,
   loading: false,
+  error: false,
+  optionLabels: {},
+  rememberLabels: (options) =>
+    set((state) => ({ optionLabels: { ...state.optionLabels, ...Object.fromEntries(options.map((o) => [o.key, o.label])) } })),
 
   setIsCreating: (val) =>
     set({
@@ -142,13 +151,12 @@ export const useAutomationStore = create<AutomationStore>((set, get) => ({
 
   fetchAutomations: async (accountId) => {
     try {
-      set({ loading: true });
+      set({ loading: !get().automations.length, error: false });
       const response = await automationService.getAutomations(accountId);
-
-      if (response.status === 200) {
-        const docs = response.data?.docs || [];
-        set({ automations: docs.map(mapDoc) });
-      }
+      const docs = response.data?.docs || [];
+      set({ automations: docs.map(mapDoc) });
+    } catch {
+      if (!get().automations.length) set({ error: true });
     } finally {
       set({ loading: false });
     }
@@ -163,7 +171,9 @@ export const useAutomationStore = create<AutomationStore>((set, get) => ({
       trigger: draft.trigger!,
       conditions: draft.conditions,
       actions: draft.actions,
-      isActive: true,
+      // A new automation starts on; editing one keeps it on or paused as it was
+      // (was always sent as true, so saving a paused automation switched it back on).
+      ...(editingId ? {} : { isActive: true }),
     };
 
     try {
@@ -173,7 +183,8 @@ export const useAutomationStore = create<AutomationStore>((set, get) => ({
           id: editingId,
           data: payload,
         });
-        const doc = mapDoc(response.data?.doc || { ...payload, id: editingId });
+        const existing = get().automations.find((a) => a.id === editingId);
+        const doc = mapDoc(response.data?.doc || { ...existing, ...payload, id: editingId });
         set({
           automations: get().automations.map((a) =>
             a.id === editingId ? doc : a,

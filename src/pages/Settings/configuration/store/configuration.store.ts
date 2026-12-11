@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import { configurationService } from "../services/configuration.service";
-import { CONFIGURATION_MAP } from "../constants/configuration.constants";
+
 import type { ApiResponse } from "@/types";
+import { CONFIGURATION_MAP, type TConfigTab, type TStatusTab } from "../constants/configuration.constants";
+import { configurationService, type TStatusInput } from "../services/configuration.service";
 
 export interface ConfigurationItem {
   _id: string;
@@ -9,143 +10,112 @@ export interface ConfigurationItem {
   label: string;
   color?: string;
   system?: boolean;
+  editable?: boolean;
+  deletable?: boolean;
   order?: number;
 }
 
-interface ConfigurationState {
-  activeTab: string;
-  loading: boolean;
-  configurationItems: ConfigurationItem[];
-  configId?: string | null;
-  setActiveTab: (tab: string) => void;
+type TLists = Partial<Record<TStatusTab, { configId: string | null; items: ConfigurationItem[] }>>;
 
+interface ConfigurationState {
+  activeTab: TConfigTab;
+  /** Per tab, so switching back shows the list at once (refreshed quietly). */
+  lists: TLists;
+  loading: boolean;
+  error: boolean;
+  setActiveTab: (tab: TConfigTab) => void;
   getConfigurations: () => Promise<void>;
-  getConfigurationByType: (
-    configType: string,
-  ) => Promise<ConfigurationItem[] | []>;
-  createConfigurationItem: (payload: any) => Promise<ApiResponse<any>>;
-  updateConfigurationItem: (
-    itemId: string,
-    payload: Partial<ConfigurationItem>,
-  ) => Promise<ApiResponse<any>>;
-  deleteConfigurationItem: (itemId: string) => Promise<ApiResponse<any>>;
+  getConfigurationByType: (configType: string) => Promise<ConfigurationItem[]>;
+  createConfigurationItem: (payload: TStatusInput) => Promise<ApiResponse<unknown>>;
+  updateConfigurationItem: (itemId: string, payload: TStatusInput) => Promise<ApiResponse<unknown>>;
+  deleteConfigurationItem: (itemId: string) => Promise<ApiResponse<unknown>>;
+  reorderConfigurationItems: (ids: string[]) => Promise<void>;
 }
 
-export const useConfigurationStore = create<ConfigurationState>((set, get) => ({
-  activeTab: "lead-status",
-  loading: false,
-  configurationItems: [],
+const isStatusTab = (tab: TConfigTab): tab is TStatusTab => tab in CONFIGURATION_MAP;
+const sorted = (items: ConfigurationItem[]) => [...items].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
-  setActiveTab: (tab) =>
-    set({
-      activeTab: tab,
-    }),
+export const useConfigurationStore = create<ConfigurationState>((set, get) => {
+  const current = () => {
+    const tab = get().activeTab;
+    if (!isStatusTab(tab)) throw new Error("Not a status list");
+    const list = get().lists[tab];
+    if (!list?.configId) throw { message: "This list isn't set up yet. Refresh the page and try again." };
+    return { tab, configId: list.configId, items: list.items };
+  };
+  const setItems = (tab: TStatusTab, items: ConfigurationItem[]) =>
+    set((state) => ({ lists: { ...state.lists, [tab]: { configId: state.lists[tab]?.configId ?? null, items } } }));
 
-  getConfigurations: async () => {
-    try {
-      set({
-        loading: true,
-      });
-      const activeTab = get().activeTab;
-      const config =
-        CONFIGURATION_MAP[activeTab as keyof typeof CONFIGURATION_MAP];
+  return {
+    activeTab: "lead-status",
+    lists: {},
+    loading: false,
+    error: false,
 
-      if (!config) {
-        return;
+    setActiveTab: (tab) => set({ activeTab: tab, error: false }),
+
+    getConfigurations: async () => {
+      const tab = get().activeTab;
+      if (!isStatusTab(tab)) return;
+      const { module, configType } = CONFIGURATION_MAP[tab];
+      // A spinner only the first time; after that the list stays while it refreshes.
+      if (!get().lists[tab]) set({ loading: true, error: false });
+      try {
+        const response = await configurationService.getConfigurations({ module, configType });
+        const doc = (response.data as { doc?: { id?: string; _id?: string; values?: ConfigurationItem[] } } | undefined)?.doc;
+        set((state) => ({ lists: { ...state.lists, [tab]: { configId: doc?.id ?? doc?._id ?? null, items: sorted(doc?.values ?? []) } } }));
+        if (get().activeTab === tab) set({ error: false });
+      } catch {
+        if (get().activeTab === tab && !get().lists[tab]) set({ error: true });
+      } finally {
+        if (get().activeTab === tab) set({ loading: false });
       }
+    },
 
-      const params = {
-        module: config.module,
-        configType: config.configType,
-      };
+    getConfigurationByType: async (configType) => {
+      const config = CONFIGURATION_MAP[configType as TStatusTab];
+      if (!config) return [];
+      const response = await configurationService.getConfigurations({ module: config.module, configType: config.configType });
+      return sorted((response.data as { doc?: { values?: ConfigurationItem[] } } | undefined)?.doc?.values ?? []);
+    },
 
-      const response = await configurationService.getConfigurations(params);
-
-      set({
-        configurationItems: response.data.doc?.values,
-        configId: response.data.doc?.id,
-      });
-    } finally {
-      set({
-        loading: false,
-      });
-    }
-  },
-  getConfigurationByType: async (configType: string) => {
-    const config =
-      CONFIGURATION_MAP[configType as keyof typeof CONFIGURATION_MAP];
-
-    const response = await configurationService.getConfigurations({
-      module: config.module,
-      configType: config.configType,
-    });
-
-    return response.data.doc?.values ?? [];
-  },
-  createConfigurationItem: async (payload: any) => {
-    const configId = get().configId as string;
-    const response = await configurationService.createConfigurationsItem(
-      configId,
-      payload,
-    );
-    await get().getConfigurations();
-
-    return response;
-  },
-  updateConfigurationItem: async (itemId: string, payload: any) => {
-    const configId = get().configId as string;
-    const response = await configurationService.updateConfigItem(
-      configId,
-      itemId,
-      payload,
-    );
-
-    await get().getConfigurations();
-
-    return response;
-  },
-  deleteConfigurationItem: async (itemId: string) => {
-    const configId = get().configId;
-
-    if (!configId) {
-      throw new Error("Configuration id not found");
-    }
-
-    const previousItems = get().configurationItems;
-
-    // Optimistic update
-    set({
-      configurationItems: previousItems.filter((item) => item._id !== itemId),
-    });
-
-    try {
-      const response = await configurationService.deleteConfigurationItem(
-        configId,
-        itemId,
-      );
-
+    createConfigurationItem: async (payload) => {
+      const { configId } = current();
+      const response = await configurationService.createConfigurationsItem(configId, payload);
+      await get().getConfigurations();
       return response;
-    } catch (error) {
-      // Rollback
-      set({
-        configurationItems: previousItems,
-      });
+    },
 
-      throw error;
-    }
-  },
-  // deleteConfigurationItem: async (itemId: string) => {
-  //   const configId = get().configId;
+    updateConfigurationItem: async (itemId, payload) => {
+      const { tab, configId, items } = current();
+      const response = await configurationService.updateConfigItem(configId, itemId, payload);
+      setItems(tab, items.map((item) => (item._id === itemId ? { ...item, ...payload } : item)));
+      void get().getConfigurations();
+      return response;
+    },
 
-  //   if (!configId) {
-  //     throw new Error("Configuration id not found");
-  //   }
-  //   const response = await configurationService.deleteConfigurationItem(
-  //     configId,
-  //     itemId,
-  //   );
-  //   await get().getConfigurations();
+    deleteConfigurationItem: async (itemId) => {
+      const { tab, configId, items } = current();
+      setItems(tab, items.filter((item) => item._id !== itemId));
+      try {
+        return await configurationService.deleteConfigurationItem(configId, itemId);
+      } catch (error) {
+        setItems(tab, items);
+        throw error;
+      }
+    },
 
-  //   return response;
-  // },
-}));
+    reorderConfigurationItems: async (ids) => {
+      const { tab, configId, items } = current();
+      const byId = new Map(items.map((item) => [item._id, item]));
+      const next = ids.map((id, index) => ({ ...byId.get(id)!, order: index + 1 })).filter((item) => item._id);
+      setItems(tab, next);
+      try {
+        await configurationService.reorderConfigItems(configId, next.map((item) => ({ id: item._id, order: item.order! })));
+      } catch (error) {
+        setItems(tab, items);
+        throw error;
+      }
+    },
+  };
+});
