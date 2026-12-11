@@ -1,19 +1,21 @@
+import { lazy } from "react";
 import { ROUTES } from "@/constants";
-import { WhatsappLayout } from "@/layouts/whatsapp.layout";
-import CreateMessage from "@/pages/Channels/whatsapp/components/canned/CreateMessage";
-import { TemplateBuilder } from "@/pages/Channels/whatsapp/components/template-builder/TemplateBuilder";
-import CannedMessage from "@/pages/Channels/whatsapp/pages/CannedMessage";
-import LiveChatSetting from "@/pages/Channels/whatsapp/pages/LiveChatSetting";
 // import AiSalesAgentSetting from "@/pages/Channels/whatsapp/pages/AiSalesAgentSetting";
-import OptinPage from "@/pages/Channels/whatsapp/pages/OptinPage";
-import Setting from "@/pages/Channels/whatsapp/pages/Setting";
-import TemplatesPage from "@/pages/Channels/whatsapp/pages/TemplatesPage";
-import { Whatsapp } from "@/pages/Channels/whatsapp/pages/WhatsAppPage";
-import { WhatsappRouteGuard } from "@/pages/Channels/whatsapp/routes/WhatsappRouteGuard";
-import WhatsAppOverviewPage from "@/pages/Channels/whatsapp/settings/WhatsAppOverviewPage";
 import { PERMISSIONS } from "@/rbac";
 import type { RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
+
+const WhatsappLayout = lazy(() => import("@/layouts/whatsapp.layout").then((m) => ({ default: m.WhatsappLayout })));
+const CreateMessage = lazy(() => import("@/pages/Channels/whatsapp/components/canned/CreateMessage"));
+const TemplateBuilder = lazy(() => import("@/pages/Channels/whatsapp/components/template-builder/TemplateBuilder").then((m) => ({ default: m.TemplateBuilder })));
+const CannedMessage = lazy(() => import("@/pages/Channels/whatsapp/pages/CannedMessage"));
+const LiveChatSetting = lazy(() => import("@/pages/Channels/whatsapp/pages/LiveChatSetting"));
+const OptinPage = lazy(() => import("@/pages/Channels/whatsapp/pages/OptinPage"));
+const Setting = lazy(() => import("@/pages/Channels/whatsapp/pages/Setting"));
+const TemplatesPage = lazy(() => import("@/pages/Channels/whatsapp/pages/TemplatesPage"));
+const Whatsapp = lazy(() => import("@/pages/Channels/whatsapp/pages/WhatsAppPage").then((m) => ({ default: m.Whatsapp })));
+const WhatsappRouteGuard = lazy(() => import("@/pages/Channels/whatsapp/routes/WhatsappRouteGuard").then((m) => ({ default: m.WhatsappRouteGuard })));
+const WhatsAppOverviewPage = lazy(() => import("@/pages/Channels/whatsapp/settings/WhatsAppOverviewPage"));
 
 export const whatsappRoutes: RouteObject[] = [
   {

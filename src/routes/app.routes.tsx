@@ -1,9 +1,9 @@
-import { AppLayout, RootLayout } from "@/layouts";
-import { AuthCallbackPage } from "@/pages";
+import { AppLayout } from "@/layouts/app.layout";
+import { RootLayout } from "@/layouts/root.layout";
+import { AuthCallbackPage } from "@/pages/auth-callback.page";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
-const PublicLeadFormPage = lazy(() => import("@/pages/LeadForms/PublicLeadFormPage"));
 // import { builderRoutes } from "./builder.routes";
 import { dashboardRoutes } from "./dashboard.routes";
 import { formRoutes } from "./form.routes";
@@ -17,7 +17,6 @@ import { contactRoutes } from "./contact.routes";
 import { settingRoutes } from "./setting.routes";
 import { PublicOnly } from "./route-access/PublicOnly";
 import { ProtectedOnly } from "./route-access/ProtectedOnly";
-import Teams from "@/pages/UsersAndControl/teams2.page";
 import { liveChatRoutes } from "./livechat.routes";
 import { chatBotRoutes } from "@/rbac/chat-bot.routes";
 import { dealsRoutes } from "./deal.routes";
@@ -28,6 +27,9 @@ import { ResetPasswordPage } from "@/pages/Auth/ResetPassword/reset-password.pag
 // import { callRoutes } from "./call.routes";
 import { whatsappRoutes } from "./whatspp.routes";
 import { facebookRoutes } from "./facebook.routes";
+
+const PublicLeadFormPage = lazy(() => import("@/pages/LeadForms/PublicLeadFormPage"));
+const Teams = lazy(() => import("@/pages/UsersAndControl/teams2.page"));
 // import { dealsRoutes } from "./deal.routes";
 
 export const appRoutes = createBrowserRouter([

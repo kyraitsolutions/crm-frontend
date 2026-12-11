@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { Outlet } from "react-router-dom";
 
 import { ThemeUtils } from "@/utils/theme.utils";
@@ -11,7 +11,10 @@ export const RootLayout = () => {
 
   return (
     <div className="w-full">
-      <Outlet />
+      {/* Route pages are lazy-loaded: wait here without a blank flash of the whole app. */}
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </div>
   );
 };

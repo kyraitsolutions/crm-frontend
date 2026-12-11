@@ -4,13 +4,15 @@ import path from "path";
 import tailwindcss from "@tailwindcss/vite";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
-    react({
-      babel: {
-        plugins: [["babel-plugin-react-compiler"]],
-      },
-    }),
+    react(
+      // React Compiler is a production optimization. Running Babel over every
+      // file in dev made the first page load very slow, so build only.
+      command === "build"
+        ? { babel: { plugins: [["babel-plugin-react-compiler"]] } }
+        : {},
+    ),
     tailwindcss(),
   ],
   resolve: {
@@ -22,5 +24,10 @@ export default defineConfig({
     host: true,
     port: 5173,
     allowedHosts: ["controversy-farms-reel-carried.trycloudflare.com"],
+    // Compile the entry and app shell as soon as the server starts, before the
+    // browser asks for them.
+    warmup: {
+      clientFiles: ["./src/main.tsx", "./src/layouts/app.layout.tsx"],
+    },
   },
-});
+}));

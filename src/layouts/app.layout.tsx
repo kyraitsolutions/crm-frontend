@@ -12,7 +12,7 @@ import { AccountAccessManager } from "@/stores/account-access.store";
 import { AccountsStoreManager } from "@/stores/accounts.store";
 import type { ApiError } from "@/types";
 import { SocketProvider } from "@/websocket/socket.provider";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import ContactPopup from "@/pages/Contact/components/ContactPopup";
 import { KyraBareFrame } from "@/components/shell/kyra-bare-frame";
@@ -78,7 +78,7 @@ export function AppLayout() {
   // Workspace picker (Figma N1): before a workspace is open, /dashboard is a page of its own
   // with just the logo and Sign out; the sidebar and top bar need a workspace.
   if (!accountId && pathname.replace(/\/+$/, "") === ROUTES.DASHBOARD) {
-    return <KyraBareFrame action="signout"><Outlet /></KyraBareFrame>;
+    return <KyraBareFrame action="signout"><Suspense fallback={null}><Outlet /></Suspense></KyraBareFrame>;
   }
 
   return (
@@ -99,7 +99,10 @@ export function AppLayout() {
               are placed in this scroll area. Without it they were placed against the window and
               stretched it, so the whole page scrolled past the shell into blank space. */}
           <div data-kyra-scroll className="hide-scrollbar relative min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
-            <Outlet />
+            {/* Pages are loaded on demand (routes/*.tsx); the shell stays while one loads. */}
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
           </div>
 
           <KyraBottomBar onMore={() => setDrawerOpen(true)} />

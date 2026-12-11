@@ -1,9 +1,11 @@
+import { lazy } from "react";
 import { ACCOUNT_ROUTES, ROUTES } from "@/constants/routes";
-import { DashboardLayout } from "@/layouts";
-import DashboardHomePage from "@/pages/Dashboard/DashboardHomePage";
-import DashboardHome from "@/pages/Dashboard/home/DashboardHome";
-import { SubscriptionPage } from "@/pages/subscription.page";
 import { type RouteObject } from "react-router-dom";
+
+const DashboardLayout = lazy(() => import("@/layouts/dashboard.laytout").then((m) => ({ default: m.DashboardLayout })));
+const DashboardHomePage = lazy(() => import("@/pages/Dashboard/DashboardHomePage"));
+const DashboardHome = lazy(() => import("@/pages/Dashboard/home/DashboardHome"));
+const SubscriptionPage = lazy(() => import("@/pages/subscription.page").then((m) => ({ default: m.SubscriptionPage })));
 
 export const dashboardRoutes: RouteObject[] = [
   {

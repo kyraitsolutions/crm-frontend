@@ -1,9 +1,12 @@
-import ChatbotFlowEditor from "@/components/chatFlowEditior/ChatbotFlowEditor";
+import { lazy } from "react";
 import { CHATBOT_PATHS, CHATBOT_ROUTES } from "@/constants/routes";
-import { ChatBotNew, ChatBotPage } from "@/pages";
 import { PERMISSIONS } from "@/rbac";
 import { RequirePermission } from "@/routes/route-access/RequirePermission";
 import { type RouteObject } from "react-router-dom";
+
+const ChatbotFlowEditor = lazy(() => import("@/components/chatFlowEditior/ChatbotFlowEditor"));
+const ChatBotNew = lazy(() => import("@/pages/chat-bot-new.page").then((m) => ({ default: m.ChatBotNew })));
+const ChatBotPage = lazy(() => import("@/pages/chat-bot.page").then((m) => ({ default: m.ChatBotPage })));
 
 export const chatBotRoutes: RouteObject[] = [
   {

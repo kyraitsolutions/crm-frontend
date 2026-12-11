@@ -9,6 +9,7 @@ import { RequirePermission } from "./route-access/RequirePermission";
 const LeadFormsPage = lazy(() => import("@/pages/LeadForms/LeadFormsPage"));
 const LeadFormBuilderPage = lazy(() => import("@/pages/LeadForms/LeadFormBuilderPage"));
 
+
 const page = (permission: string, element: React.ReactNode) => (
   <RequirePermission permission={permission}>
     <Suspense fallback={null}>{element}</Suspense>

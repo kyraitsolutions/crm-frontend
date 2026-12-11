@@ -1,13 +1,14 @@
 import { CONTACT_PATHS } from "@/constants/routes/contact.path";
-import Contacts from "@/pages/contacts.page";
-import ContactDetailsPage from "@/pages/Contact/pages/ContactDetailsPage";
-import ImportHistoryPage from "@/pages/Contact/import/pages/ImportHistoryPage";
-import ImportJobPage from "@/pages/Contact/import/pages/ImportJobPage";
-import ImportNewPage from "@/pages/Contact/import/pages/ImportNewPage";
 import { PERMISSIONS } from "@/rbac";
-import { type ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import { type RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
+
+const Contacts = lazy(() => import("@/pages/contacts.page"));
+const ContactDetailsPage = lazy(() => import("@/pages/Contact/pages/ContactDetailsPage"));
+const ImportHistoryPage = lazy(() => import("@/pages/Contact/import/pages/ImportHistoryPage"));
+const ImportJobPage = lazy(() => import("@/pages/Contact/import/pages/ImportJobPage"));
+const ImportNewPage = lazy(() => import("@/pages/Contact/import/pages/ImportNewPage"));
 
 function ImportRoute({ children }: { children: ReactNode }) {
   return (
