@@ -5,6 +5,7 @@ import { KyraButton } from "@/components/kyra";
 import { cn } from "@/lib/utils";
 import { AuthField } from "@/pages/Auth/components/form/auth-field";
 import { CopyButton } from "./TokenDialogs";
+import { API_DOCS_URL } from "@/pages/Settings/settings-nav";
 
 // How to send leads to the incoming webhook: the address, code samples with a placeholder
 // token (never the real one, so screen shares don't leak it) and a "send a test lead" box.
@@ -194,7 +195,11 @@ export function DeveloperGuide({ url, testToken }: { url: string; testToken: str
             <p className="mt-3 text-xs text-[var(--ky-text-secondary)]">
               Replace <code className="font-mono">{PLACEHOLDER}</code> with one of your tokens. Fields: <code className="font-mono">name</code>,{" "}
               <code className="font-mono">email</code>, <code className="font-mono">phone</code>, <code className="font-mono">message</code>, and anything else in{" "}
-              <code className="font-mono">customFields</code>.
+              <code className="font-mono">customFields</code>. Full reference:{" "}
+              <a href={`${API_DOCS_URL}#/Incoming%20webhook`} target="_blank" rel="noreferrer" className="font-medium text-[var(--ky-primary-text)] underline-offset-4 hover:underline">
+                API docs
+              </a>
+              .
             </p>
           </section>
 

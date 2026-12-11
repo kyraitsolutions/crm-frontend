@@ -52,8 +52,10 @@ export type TSettingsLink = {
   match?: string;
 };
 
-/** Live API reference. Set VITE_API_DOCS_URL for another environment. */
-export const API_DOCS_URL = (import.meta.env.VITE_API_DOCS_URL as string | undefined) || "https://api.kyraitsolutions.com/docs";
+/** Live API reference (Swagger, served by the backend at /api/docs). VITE_API_DOCS_URL overrides it. */
+export const apiDocsUrl = (env: { VITE_API_DOCS_URL?: string; VITE_API_URL?: string } = import.meta.env as { VITE_API_DOCS_URL?: string; VITE_API_URL?: string }) =>
+  env.VITE_API_DOCS_URL || `${(env.VITE_API_URL || "https://api.kyraitsolutions.com").replace(/\/+$/, "")}/api/docs`;
+export const API_DOCS_URL = apiDocsUrl();
 export type TSettingsGroup = { id: string; label: string; icon: LucideIcon; links: TSettingsLink[] };
 
 const BASE = `${ROUTES.DASHBOARD}/settings`;

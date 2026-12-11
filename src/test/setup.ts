@@ -15,5 +15,7 @@ if (!("ResizeObserver" in globalThis)) {
   } as unknown as typeof ResizeObserver;
 }
 Element.prototype.scrollIntoView ||= function () {};
+// jsdom logs "Not implemented: window.scrollTo" for every page that scrolls to the top.
+window.scrollTo = (() => {}) as typeof window.scrollTo;
 Element.prototype.hasPointerCapture ||= () => false;
 Element.prototype.releasePointerCapture ||= function () {};

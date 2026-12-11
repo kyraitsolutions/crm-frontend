@@ -124,7 +124,7 @@ export const settingSections: SettingSection[] = [
   {
     title: "Developer Space",
     items: [
-      { label: "APIs", link: "https://api.kyraitsolutions.com/docs" },
+      { label: "APIs", link: `${(import.meta.env.VITE_API_URL || "https://api.kyraitsolutions.com").replace(/\/+$/, "")}/api/docs` },
       {
         label: "Webhook",
         link: "/webhook",

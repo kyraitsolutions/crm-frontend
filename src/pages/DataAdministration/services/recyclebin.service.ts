@@ -1,22 +1,36 @@
 import { ApiService } from "@/services";
 import { API_ENDPOINT_PATH } from "@/constants/api's-path";
-import type { ApiResponse } from "@/types";
 
+export type TRecycleItem = {
+  id: string;
+  name: string;
+  /** "conversation" | "contact" */
+  type: string;
+  deletedAt?: string;
+  expiresAt?: string;
+  deletedBy?: string;
+};
+
+// Each method returns the response's `result`.
 export class RecyclebinService extends ApiService {
-  list(accountId: string): Promise<ApiResponse<any>> {
-    return this.get(API_ENDPOINT_PATH.RECYCLEBIN.list(accountId));
+  private async result<T>(call: Promise<{ data: unknown }>): Promise<T> {
+    return (await call).data as T;
   }
 
-  restore(accountId: string, ids: string[]): Promise<ApiResponse<any>> {
-    return this.post(API_ENDPOINT_PATH.RECYCLEBIN.restore(accountId), { ids });
+  list(accountId: string) {
+    return this.result<{ docs: TRecycleItem[] }>(this.get(API_ENDPOINT_PATH.RECYCLEBIN.list(accountId)));
   }
 
-  remove(accountId: string, ids: string[]): Promise<ApiResponse<any>> {
-    return this.post(API_ENDPOINT_PATH.RECYCLEBIN.remove(accountId), { ids });
+  restore(accountId: string, ids: string[]) {
+    return this.result<{ doc: { restored: number; skipped?: number } }>(this.post(API_ENDPOINT_PATH.RECYCLEBIN.restore(accountId), { ids }));
   }
 
-  empty(accountId: string): Promise<ApiResponse<any>> {
-    return this.post(API_ENDPOINT_PATH.RECYCLEBIN.empty(accountId), {});
+  remove(accountId: string, ids: string[]) {
+    return this.result<{ doc: { deleted: number } }>(this.post(API_ENDPOINT_PATH.RECYCLEBIN.remove(accountId), { ids }));
+  }
+
+  empty(accountId: string) {
+    return this.result<{ doc: { deleted: number } }>(this.post(API_ENDPOINT_PATH.RECYCLEBIN.empty(accountId), {}));
   }
 }
 

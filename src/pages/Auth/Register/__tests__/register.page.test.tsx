@@ -40,8 +40,12 @@ const fillForm = async (overrides: Partial<Record<string, string>> = {}, agree =
     "Confirm password": STRONG,
     ...overrides,
   };
+  // One paste per field instead of a keystroke per character: same result for these
+  // checks, and ~60 re-renders fewer (the per-key typing timed out on a busy full run).
   for (const [label, value] of Object.entries(values)) {
-    if (value) await user.type(screen.getByLabelText(label), value);
+    if (!value) continue;
+    await user.click(screen.getByLabelText(label));
+    await user.paste(value);
   }
   if (agree) await user.click(screen.getByRole("checkbox", { name: /agree to the terms/i }));
   await user.click(screen.getByRole("button", { name: "Create account" }));

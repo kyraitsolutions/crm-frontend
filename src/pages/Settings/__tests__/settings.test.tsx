@@ -17,7 +17,7 @@ import { useAccountAccessStore } from "@/stores/account-access.store";
 import { useAuthStore } from "@/stores";
 import { ThemeUtils } from "@/utils/theme.utils";
 
-import { activeSettingsLink, settingsGroupsFor } from "../settings-nav";
+import { activeSettingsLink, apiDocsUrl, settingsGroupsFor } from "../settings-nav";
 import ProfileSettingsPage, { splitName, timeZoneOptions } from "../profile/ProfileSettingsPage";
 import AppearanceSettingsPage from "../appearance/AppearanceSettingsPage";
 
@@ -29,6 +29,13 @@ describe("settings menu", () => {
     expect(groups.map((group) => group.id)).toEqual(["account", "billing"]);
     const withUsers = settingsGroupsFor([PERMISSIONS.TEAMS.VIEW]);
     expect(withUsers.find((group) => group.id === "workspace")?.links.map((link) => link.id)).toEqual(["users"]);
+  });
+
+  it("opens the API reference on the backend's /api/docs", () => {
+    expect(apiDocsUrl({ VITE_API_URL: "https://api.example.com/" })).toBe("https://api.example.com/api/docs");
+    expect(apiDocsUrl({ VITE_API_URL: "http://localhost:3000" })).toBe("http://localhost:3000/api/docs");
+    expect(apiDocsUrl({ VITE_API_DOCS_URL: "https://docs.example.com", VITE_API_URL: "x" })).toBe("https://docs.example.com");
+    expect(apiDocsUrl({})).toBe("https://api.kyraitsolutions.com/api/docs");
   });
 
   it("knows which pages belong to it", () => {
