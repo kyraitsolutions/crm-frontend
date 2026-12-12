@@ -1,0 +1,62 @@
+/* Flow editor canvas (React Flow 11) in Kyra tokens, light and dark. */
+.kyra-flow .react-flow {
+  background: var(--ky-bg-canvas);
+  --xy-background-pattern-color: var(--ky-border-strong);
+}
+.kyra-flow .react-flow__background pattern circle,
+.kyra-flow .react-flow__background circle {
+  fill: var(--ky-border-strong);
+}
+.kyra-flow .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--ky-border);
+  border-radius: 12px;
+  background: var(--ky-bg-surface);
+  box-shadow: var(--ky-shadow-xs);
+}
+.kyra-flow .react-flow__controls-button {
+  width: 32px;
+  height: 32px;
+  border-bottom: 1px solid var(--ky-border);
+  background: var(--ky-bg-surface);
+  color: var(--ky-text-secondary);
+  fill: currentColor;
+}
+.kyra-flow .react-flow__controls-button:last-child {
+  border-bottom: 0;
+}
+.kyra-flow .react-flow__controls-button:hover {
+  background: var(--ky-bg-surface-sunken);
+  color: var(--ky-text);
+}
+.kyra-flow .react-flow__controls-button svg {
+  fill: currentColor;
+  max-width: 13px;
+  max-height: 13px;
+}
+.kyra-flow .react-flow__minimap {
+  overflow: hidden;
+  border: 1px solid var(--ky-border);
+  border-radius: 12px;
+  background: var(--ky-bg-surface);
+  box-shadow: var(--ky-shadow-xs);
+}
+.kyra-flow .react-flow__minimap-mask {
+  fill: var(--ky-bg-surface-sunken);
+  fill-opacity: 0.7;
+}
+.kyra-flow .react-flow__minimap-node {
+  fill: var(--ky-border-strong);
+  stroke: none;
+}
+.kyra-flow .react-flow__node.selected > div,
+.kyra-flow .react-flow__node:focus-visible > div {
+  box-shadow: 0 0 0 2px var(--ky-ring);
+  border-radius: 16px;
+}
+.kyra-flow .react-flow__edge-path {
+  stroke: var(--ky-border-strong);
+}
+.kyra-flow .react-flow__handle {
+  border-color: var(--ky-bg-surface);
+}

@@ -147,7 +147,7 @@ const Chatbot = ({ nodes, edges }: { nodes: ChatNode[]; edges: Edge[] }) => {
   };
 
   return (
-    <div className="flex flex-col w-full max-w-md mx-auto border rounded-2xl h-[80vh] bg-white shadow-lg">
+    <div className="flex flex-col w-full max-w-md mx-auto border rounded-2xl h-[80vh] bg-[var(--ky-bg-surface)] shadow-lg">
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {messages.map((msg, i) => (
           <div key={i}>
@@ -171,7 +171,7 @@ const Chatbot = ({ nodes, edges }: { nodes: ChatNode[]; edges: Edge[] }) => {
                 {msg.options.map((opt, idx) => (
                   <button
                     key={opt}
-                    className="bg-gray-50 hover:bg-gray-300 border border-slate-200 shadow-md text-gray-800 px-3 py-2 rounded-full text-sm transition cursor-pointer"
+                    className="bg-[var(--ky-bg-surface-sunken)] hover:bg-gray-300 border border-[var(--ky-border)] shadow-md text-[var(--ky-text)] px-3 py-2 rounded-full text-sm transition cursor-pointer"
                     onClick={() =>
                       handleUserReply(opt, msg.optionHandles?.[idx])
                     }

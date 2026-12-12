@@ -550,6 +550,15 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Light and dark, desktop and phone checked (`e2e/chatbots.spec.ts`). The widget preview keeps the widget's own colours in dark mode.
 - [x] Tests: `pages/Chatbots/__tests__/chatbots.test.tsx` (11), e2e (2).
 
+### On `fix/chatbot` (part 2): Chatflows list + flow editor
+- [x] **List** (`pages/ChatFlows/ChatFlows.tsx`, replaces `FlowTable` / `FlowHeader`): cards with status (Live / Draft / Archived), step count, who uses it (chatbots, WhatsApp auto-reply), last edit; sliding status tabs with counts, search; ⋯ menu: edit, make a copy, make live, move to drafts, archive / restore, delete (says who stops using it). "Draft with AI" opens the editor with the AI dialog. View-only users see no change actions.
+- [x] **Editor frame** (`components/chatFlowEditior/ChatbotFlowEditor.tsx`): new top bar (back, rename, Live / Draft / Unsaved changes, steps and version, Draft with AI, Add step, Save draft, Make live / Update live flow), the canvas below it (it used to sit under the bar), fits the flow on open, new steps drop in the middle of the screen, Ctrl+S saves, a warning before leaving with unsaved changes, the name asked before the first save, the address changes to the saved flow, validation opens the step that needs fixing.
+  - Step library and step settings dock inside the canvas; their colours (and the nodes') follow light / dark (`--ky-*` tokens; the settings panel was dark slate in light mode and white-on-white in dark mode). Canvas, controls and mini map styled in `flow-editor.css`.
+  - Fixed: the permission check only ever looked at "create"; publishing without a name; a reload after the first save lost the new flow; the "jhg" validation message.
+  - The Settings breadcrumb bar is gone on Chatflows and AI Agent (they have their own headers).
+- [x] Light and dark, desktop and phone checked (`e2e/chatflows.spec.ts`).
+- [x] Tests: `pages/ChatFlows/__tests__/chatflows.test.tsx` (7), e2e (2).
+
 ### On `fix/whatsapp-campaigns`: WhatsApp marketing (Figma N7: overview, campaigns, templates, PDF reports), Exotel logo, deploy guide (cut from `fix/inbox-whatsapp-look`)
 - [x] **Deploy guide**: `DEPLOY.md` (frontend steps, `VITE_*` keys, backend first) next to `crm-backend/DEPLOY.md`; `CLAUDE.md` tells an AI assistant to go through both before any deploy.
 - [x] **Exotel logo**: the traced SVG (46 KB, 145 paths) reduced to 3 KB, two shapes, same look (`src/assets/logos/exotel.svg`); shown on the Integrations card (Exotel stays "coming soon"). Calling has no other screen yet.

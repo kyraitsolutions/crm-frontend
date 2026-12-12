@@ -254,12 +254,12 @@ const CarouselNodeSetting = ({
   }, [payload]);
 
   return (
-    <div className="h-full flex flex-col bg-ternary text-white">
+    <div className="h-full flex flex-col bg-ternary text-[var(--ky-text)]">
       {/* HEADER */}
-      <div className="px-5 py-4 border-b border-white/10 flex justify-between items-center">
+      <div className="px-5 py-4 border-b border-[var(--ky-border)] flex justify-between items-center">
         <div>
           <h2 className="text-lg font-semibold">Carousel Message</h2>
-          <p className="text-xs text-gray-400">Configure carousel cards</p>
+          <p className="text-xs text-[var(--ky-text-secondary)]">Configure carousel cards</p>
         </div>
         <ButtonClose onClose={() => onClose && onClose()} />
       </div>
@@ -268,16 +268,16 @@ const CarouselNodeSetting = ({
       <div ref={listRef} className="flex-1 overflow-y-auto p-5 space-y-4">
         {/* MAIN BODY */}
         <div className="space-y-2">
-          <label className="text-sm text-gray-400">Body *</label>
+          <label className="text-sm text-[var(--ky-text-secondary)]">Body *</label>
           <Textarea
             value={bodyText}
             onChange={(e) => {
               if (e.target.value.length > MAX_BODY) return;
               setBodyText(e.target.value);
             }}
-            className="input-field bg-white/5 border-white/15! text-white min-h-40"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)] min-h-40"
           />
-          <p className="text-right text-[10px] text-gray-500">
+          <p className="text-right text-[10px] text-[var(--ky-text-secondary)]">
             {bodyText.length}/{MAX_BODY}
           </p>
         </div>
@@ -291,8 +291,8 @@ const CarouselNodeSetting = ({
               <Button
                 key={m}
                 onClick={() => handleModeSwitch(m as TMode)}
-                className={`px-3 py-1! text-xs rounded cursor-pointer hover:bg-emerald-500 hover:text-white ${
-                  mode === m ? "bg-emerald-500" : "bg-white/5 text-gray-400"
+                className={`px-3 py-1! text-xs rounded cursor-pointer hover:bg-emerald-500 hover:text-[var(--ky-text)] ${
+                  mode === m ? "bg-emerald-500" : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]"
                 }`}
               >
                 {m}
@@ -317,7 +317,7 @@ const CarouselNodeSetting = ({
       </div>
 
       {/* FOOTER */}
-      <div className="p-4 border-t border-white/10 flex justify-end gap-2">
+      <div className="p-4 border-t border-[var(--ky-border)] flex justify-end gap-2">
         <Button className="node-setting-footer-btns" onClick={onClose}>
           Cancel
         </Button>
@@ -448,10 +448,10 @@ const CarouselCardItem = ({
   };
 
   return (
-    <div className="group/card border border-white/5 rounded-2xl p-2 space-y-4 relative shadow-sm bg-black/10">
+    <div className="group/card border border-[var(--ky-border)] rounded-2xl p-2 space-y-4 relative shadow-sm bg-black/10">
       {/* 🔹 HEADER SECTION */}
-      <div className="space-y-3 bg-white/6 p-3 rounded-2xl">
-        <label className="text-sm text-gray-400 inline-block">
+      <div className="space-y-3 bg-[var(--ky-bg-surface-sunken)] p-3 rounded-2xl">
+        <label className="text-sm text-[var(--ky-text-secondary)] inline-block">
           Header Media *
         </label>
 
@@ -473,7 +473,7 @@ const CarouselCardItem = ({
                   className={`node-setting-header-types rounded-full! ${
                     card.header.type === type
                       ? "bg-emerald-500 text-white"
-                      : "bg-white/5 text-gray-400 hover:bg-white/10"
+                      : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)]"
                   }`}
                 >
                   {type}
@@ -485,7 +485,7 @@ const CarouselCardItem = ({
         {/* UPLOAD UI */}
         <div className="space-y-2">
           {headerUrl ? (
-            <div className="relative group border border-white/15 p-1 rounded-lg overflow-hidden">
+            <div className="relative group border border-[var(--ky-border)] p-1 rounded-lg overflow-hidden">
               {card.header.type === "image" ? (
                 <img
                   src={headerUrl}
@@ -499,12 +499,12 @@ const CarouselCardItem = ({
                 />
               )}
 
-              <label className="absolute inset-0 flex flex-col items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition cursor-pointer border-2 border-dashed border-white/20 bg-black/40 backdrop-blur-sm rounded-lg">
+              <label className="absolute inset-0 flex flex-col items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition cursor-pointer border-2 border-dashed border-[var(--ky-border)] bg-black/40 backdrop-blur-sm rounded-lg">
                 <div className="size-10 flex items-center justify-center rounded-full bg-blue-100 text-blue-600">
                   <Upload size={18} />
                 </div>
 
-                <p className="text-sm text-white">Replace {card.header.type}</p>
+                <p className="text-sm text-[var(--ky-text)]">Replace {card.header.type}</p>
 
                 <Input
                   type="file"
@@ -515,12 +515,12 @@ const CarouselCardItem = ({
               </label>
             </div>
           ) : (
-            <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-white/15 bg-white/5 hover:bg-white/10 rounded-lg cursor-pointer transition">
+            <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] hover:bg-[var(--ky-bg-surface-sunken)] rounded-lg cursor-pointer transition">
               <div className="size-10 flex items-center justify-center rounded-full bg-blue-100 text-blue-600 mb-2">
                 <Upload size={18} />
               </div>
 
-              <p className="text-sm text-white/60">Upload {card.header.type}</p>
+              <p className="text-sm text-[var(--ky-text-secondary)]">Upload {card.header.type}</p>
 
               <Input
                 type="file"
@@ -535,7 +535,7 @@ const CarouselCardItem = ({
             </label>
           )}
 
-          <p className="text-xs text-right text-gray-400">
+          <p className="text-xs text-right text-[var(--ky-text-secondary)]">
             {card.header.type === "image"
               ? "jpg, jpeg, png (Max 5MB)"
               : "mp4 (Max 16MB)"}
@@ -544,9 +544,9 @@ const CarouselCardItem = ({
       </div>
 
       {/* 🔹 BODY SECTION */}
-      <div className="space-y-2 bg-white/6 p-3 rounded-2xl">
+      <div className="space-y-2 bg-[var(--ky-bg-surface-sunken)] p-3 rounded-2xl">
         <label
-          className="text-sm text-gray-400 inline-block"
+          className="text-sm text-[var(--ky-text-secondary)] inline-block"
           htmlFor={`card-body-${card.card_index}`}
         >
           Card Body (Optional)
@@ -556,7 +556,7 @@ const CarouselCardItem = ({
           id={`card-body-${card.card_index}`}
           value={bodyText}
           placeholder="Enter card message..."
-          className="input-field bg-white/5 border-white/15! text-white min-h-30"
+          className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)] min-h-30"
           onChange={(e) => {
             const value = e.target.value;
 
@@ -573,7 +573,7 @@ const CarouselCardItem = ({
         />
 
         {/* Helper text */}
-        <div className="flex justify-between text-xs text-gray-400">
+        <div className="flex justify-between text-xs text-[var(--ky-text-secondary)]">
           <span className="text-xs">Up to 2 line breaks</span>
           <span>
             {bodyText.length}/{MAX_CARD_BODY}
@@ -582,8 +582,8 @@ const CarouselCardItem = ({
       </div>
 
       {/* 🔹 ACTION SECTION */}
-      <div className="space-y-2 bg-white/6 p-3 rounded-2xl">
-        <label className="text-sm text-gray-400 inline-block">
+      <div className="space-y-2 bg-[var(--ky-bg-surface-sunken)] p-3 rounded-2xl">
+        <label className="text-sm text-[var(--ky-text-secondary)] inline-block">
           {mode === "url" ? "CTA Button" : "Quick Replies"}
         </label>
 
@@ -599,7 +599,7 @@ const CarouselCardItem = ({
                 <Input
                   placeholder="Button text"
                   value={action.parameters.display_text}
-                  className="input-field bg-white/5 border-white/15! text-white"
+                  className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
                   onChange={(e) =>
                     onUpdateCard(card.card_index, "action", {
                       ...action,
@@ -614,7 +614,7 @@ const CarouselCardItem = ({
                 <Input
                   placeholder="https://example.com"
                   value={action.parameters.url}
-                  className="input-field bg-white/5 border-white/15! text-white"
+                  className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
                   onChange={(e) =>
                     onUpdateCard(card.card_index, "action", {
                       ...action,
@@ -640,7 +640,7 @@ const CarouselCardItem = ({
                 <Input
                   placeholder={`Option ${i + 1}`}
                   value={btnData?.title ?? ""}
-                  className="input-field bg-white/5 border-white/15! text-white"
+                  className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
                 />
               </div>
             );
@@ -661,8 +661,8 @@ const CarouselCardItem = ({
 };
 
 {
-  /* <div className="space-y-2 bg-white/6 p-3 rounded-2xl">
-  <label className="text-sm text-gray-400 inline-block">
+  /* <div className="space-y-2 bg-[var(--ky-bg-surface-sunken)] p-3 rounded-2xl">
+  <label className="text-sm text-[var(--ky-text-secondary)] inline-block">
     {mode === "url" ? "CTA Button" : "Quick Replies"}
   </label>
 
@@ -678,7 +678,7 @@ const CarouselCardItem = ({
           <Input
             placeholder="Button text"
             value={action.parameters.display_text}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
             onChange={(e) =>
               onUpdateCard(card.card_index, "action", {
                 ...action,
@@ -693,7 +693,7 @@ const CarouselCardItem = ({
           <Input
             placeholder="https://example.com"
             value={action.parameters.url}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
             onChange={(e) =>
               onUpdateCard(card.card_index, "action", {
                 ...action,
@@ -720,7 +720,7 @@ const CarouselCardItem = ({
           <Input
             placeholder={`Option ${i + 1}`}
             value={btnData?.title ?? ""}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
           />
         </div>
       );

@@ -117,11 +117,11 @@ const TemplateNodeSetting = ({ id, data, onClose }: TTemplateNodeSettingProps) =
   };
 
   return (
-    <div className="flex h-full flex-col bg-slate-900 text-white">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <div className="flex h-full flex-col bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
+      <div className="flex items-center justify-between border-b border-[var(--ky-border)] px-5 py-4">
         <div>
           <h2 className="text-lg font-semibold">WhatsApp template</h2>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-[var(--ky-text-secondary)]">
             Choose an approved template to send
           </p>
         </div>
@@ -130,26 +130,26 @@ const TemplateNodeSetting = ({ id, data, onClose }: TTemplateNodeSettingProps) =
 
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
         <div className="space-y-2">
-          <label className="inline-block text-sm text-gray-400">
+          <label className="inline-block text-sm text-[var(--ky-text-secondary)]">
             Approved template
           </label>
           <div className="relative">
             <Search
               size={14}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ky-text-secondary)]"
             />
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search approved templates"
-              className="input-field border-white/15! bg-white/5 pl-8 text-white"
+              className="input-field border-[var(--ky-border)]! bg-[var(--ky-bg-surface-sunken)] pl-8 text-[var(--ky-text)]"
             />
           </div>
         </div>
 
         <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
           {loading ? (
-            <p className="text-sm text-gray-400">Loading templates...</p>
+            <p className="text-sm text-[var(--ky-text-secondary)]">Loading templates...</p>
           ) : visibleTemplates.length ? (
             visibleTemplates.map((template) => {
               const active = template.id === selectedId;
@@ -161,16 +161,16 @@ const TemplateNodeSetting = ({ id, data, onClose }: TTemplateNodeSettingProps) =
                   className={`w-full rounded-lg px-3 py-2.5 text-left transition ${
                     active
                       ? "bg-emerald-500 text-white"
-                      : "bg-white/5 text-gray-200 hover:bg-white/10"
+                      : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-medium">{template.name}</p>
-                    <span className={`shrink-0 text-[10px] ${active ? "text-white/80" : "text-gray-400"}`}>
+                    <span className={`shrink-0 text-[10px] ${active ? "text-[var(--ky-text)]" : "text-[var(--ky-text-secondary)]"}`}>
                       {template.language}
                     </span>
                   </div>
-                  <p className={`mt-0.5 line-clamp-1 text-xs ${active ? "text-white/80" : "text-gray-400"}`}>
+                  <p className={`mt-0.5 line-clamp-1 text-xs ${active ? "text-[var(--ky-text)]" : "text-[var(--ky-text-secondary)]"}`}>
                     {template.category}
                     {bodyText(template.components)
                       ? ` · ${bodyText(template.components)}`
@@ -180,7 +180,7 @@ const TemplateNodeSetting = ({ id, data, onClose }: TTemplateNodeSettingProps) =
               );
             })
           ) : (
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-[var(--ky-text-secondary)]">
               {templates.length ? "No templates match that search." : "No approved templates yet. "}
               {!templates.length ? (
                 <Link className="text-emerald-300 underline" to={WHATSAPP_PATHS.createTemplates()}>
@@ -192,7 +192,7 @@ const TemplateNodeSetting = ({ id, data, onClose }: TTemplateNodeSettingProps) =
         </div>
 
         <div className="space-y-2">
-          <label className="inline-block text-sm text-gray-400">Preview</label>
+          <label className="inline-block text-sm text-[var(--ky-text-secondary)]">Preview</label>
           {selected ? (
             <GlobalTemplatePreview
               embedded
@@ -201,14 +201,14 @@ const TemplateNodeSetting = ({ id, data, onClose }: TTemplateNodeSettingProps) =
               onClose={() => undefined}
             />
           ) : (
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-8 text-center text-sm text-gray-400">
+            <div className="rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] px-4 py-8 text-center text-sm text-[var(--ky-text-secondary)]">
               Select a template to preview the message.
             </div>
           )}
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 border-t border-white/10 bg-[#0f172a] p-3">
+      <div className="flex justify-end gap-2 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-3">
         <Button className="node-setting-footer-btns" onClick={() => onClose?.()}>
           Cancel
         </Button>

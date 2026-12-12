@@ -45,10 +45,10 @@ type ChatNodeData = {
 };
 
 const headerColors = {
-  coral: { bg: "bg-[var(--node-coral)]", icon: "text-white" },
-  orange: { bg: "bg-[var(--node-orange)]", icon: "text-white" },
-  green: { bg: "bg-[var(--node-green)]", icon: "text-white" },
-  blue: { bg: "bg-[var(--node-blue)]", icon: "text-white" },
+  coral: { bg: "bg-[var(--node-coral)]", icon: "text-[var(--ky-text)]" },
+  orange: { bg: "bg-[var(--node-orange)]", icon: "text-[var(--ky-text)]" },
+  green: { bg: "bg-[var(--node-green)]", icon: "text-[var(--ky-text)]" },
+  blue: { bg: "bg-[var(--node-blue)]", icon: "text-[var(--ky-text)]" },
 };
 
 // const tagColors: Record<string, string> = {
@@ -190,7 +190,7 @@ export const ChatNode = ({ id, data }: ChatNodeData) => {
           <div className="flex items-center gap-2">
             <span className={colorStyle.icon}>{icon}</span>
             <input
-              className="bg-transparent text-[13px] font-semibold text-white outline-none placeholder:text-white/60 w-full"
+              className="bg-transparent text-[13px] font-semibold text-[var(--ky-text)] outline-none placeholder:text-[var(--ky-text-secondary)] w-full"
               value={data?.label}
               onChange={(e) => data.updateNodeLabel(id, e.target.value)}
             />
@@ -198,7 +198,7 @@ export const ChatNode = ({ id, data }: ChatNodeData) => {
           <div className="relative">
             <button
               onClick={() => setShowMenu(!showMenu)}
-              className="p-0.5 text-white/80 hover:text-white transition-colors"
+              className="p-0.5 text-[var(--ky-text)] hover:text-[var(--ky-text)] transition-colors"
             >
               <MdMoreVert size={18} />
             </button>
@@ -339,7 +339,7 @@ export const ChatNode = ({ id, data }: ChatNodeData) => {
           </button>
         ))}
       </div> */}
-      <div className="flex gap-1 bg-white p-2">
+      <div className="flex gap-1 bg-[var(--ky-bg-surface)] p-2">
         {data?.value?.toLowerCase() === "email" && (
           // <button
           //   className="text-xs bg-blue-500 text-white px-2 py-1 rounded flex-1"

@@ -19,10 +19,21 @@ function useSettingsGroups() {
   return useMemo(() => settingsGroupsFor(permissions ?? [], userPermissions ?? []), [permissions, userPermissions]);
 }
 
+/** Automation pages (sidebar › Automation) carry their own header: no settings breadcrumb bar. */
+const OWN_HEADER = /^\/dashboard\/settings\/(chatflows|ai-agent)(\/|$)/;
+
 const SettingLayout = () => {
   const { pathname } = useLocation();
   const active = activeSettingsLink(pathname);
   const groups = useSettingsGroups();
+
+  if (!active && OWN_HEADER.test(pathname)) {
+    return (
+      <main className="min-h-full w-full bg-[var(--ky-bg-canvas)]">
+        <Outlet />
+      </main>
+    );
+  }
 
   if (!active) {
     // The hub (/settings) and tool pages: unchanged.

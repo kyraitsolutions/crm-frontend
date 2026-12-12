@@ -99,7 +99,7 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
       <div className="p-4 space-y-4">
         {/* TOP BAR */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-gray-500">
+          <div className="flex items-center gap-2 text-xs text-[var(--ky-text-secondary)]">
             <Sparkles size={14} />
             Ask user for information
           </div>
@@ -109,7 +109,7 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
             value={question?.inputType || "text"}
             onValueChange={(value: TQuestionInputType) => patchQuestion({ inputType: value })}
           >
-            <SelectTrigger className="h-8 w-auto bg-white border border-gray-200 text-xs text-gray-700 focus:ring-2 focus:ring-violet-300">
+            <SelectTrigger className="h-8 w-auto bg-[var(--ky-bg-surface)] border border-[var(--ky-border)] text-xs text-[var(--ky-text)] focus:ring-2 focus:ring-violet-300">
               <SelectValue placeholder="Select type" />
             </SelectTrigger>
 
@@ -135,7 +135,7 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
             className="max-h-90 input-field border-violet-300! focus:border-violet-400! nodrag"
           />
 
-          <div className="flex items-center justify-between text-[11px] text-gray-400">
+          <div className="flex items-center justify-between text-[11px] text-[var(--ky-text-secondary)]">
             <span>Example: "Can you share your booking ID?"</span>
 
             <span>
@@ -145,7 +145,7 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
         </div>
 
         <div className="space-y-2 nodrag">
-          <label className="text-[10px] font-medium tracking-wide text-gray-500 uppercase">
+          <label className="text-[10px] font-medium tracking-wide text-[var(--ky-text-secondary)] uppercase">
             Save answer as
           </label>
           <Input
@@ -166,14 +166,14 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
               })
             }
           />
-          <p className="text-[11px] text-gray-400">
+          <p className="text-[11px] text-[var(--ky-text-secondary)]">
             Later nodes read this as {`{{${question?.attribute || "reply"}}}`}. The latest message is always {`{{reply}}`}.
           </p>
         </div>
 
         {question?.inputType === "buttons" ? (
           <div className="space-y-2 nodrag">
-            <label className="text-[10px] font-medium tracking-wide text-gray-500 uppercase">
+            <label className="text-[10px] font-medium tracking-wide text-[var(--ky-text-secondary)] uppercase">
               Button options
             </label>
             <Textarea
@@ -186,11 +186,11 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
                 })
               }
             />
-            <p className="text-[11px] text-gray-400">One option per line. WhatsApp allows up to 3.</p>
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">One option per line. WhatsApp allows up to 3.</p>
           </div>
         ) : null}
 
-        <label className="flex items-center gap-2 text-xs text-gray-600 nodrag">
+        <label className="flex items-center gap-2 text-xs text-[var(--ky-text-secondary)] nodrag">
           <input
             type="checkbox"
             checked={question?.required !== false}
@@ -201,7 +201,7 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
 
         {question?.required !== false ? (
           <div className="space-y-2 nodrag">
-            <label className="text-[10px] font-medium tracking-wide text-gray-500 uppercase">
+            <label className="text-[10px] font-medium tracking-wide text-[var(--ky-text-secondary)] uppercase">
               If the answer is invalid
             </label>
             <Input
@@ -215,7 +215,7 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
 
         {/* QUICK SUGGESTIONS */}
         <div className="space-y-2">
-          <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wide">
+          <p className="text-[10px] font-medium text-[var(--ky-text-secondary)] uppercase tracking-wide">
             Suggestions
           </p>
 

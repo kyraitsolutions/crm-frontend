@@ -461,10 +461,10 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                 text: e.target.value,
               }));
             }}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
           />
 
-          <div className="text-right text-[10px] text-gray-500">
+          <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
             {header.text.length}/{MAX_HEADER}
           </div>
         </div>
@@ -474,7 +474,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
     return (
       <div className="space-y-2">
         {currentMediaUrl ? (
-          <div className="relative group border border-white/15 p-1 rounded-lg overflow-hidden">
+          <div className="relative group border border-[var(--ky-border)] p-1 rounded-lg overflow-hidden">
             {/* PREVIEW */}
             {header.type === "image" && (
               <img
@@ -509,7 +509,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                 <div className="text-center space-y-1 px-4">
                   <p className={`text-sm font-medium`}>{doc.label}</p>
 
-                  <p className="text-xs text-white/50 truncate max-w-[220px]">
+                  <p className="text-xs text-[var(--ky-text-secondary)] truncate max-w-[220px]">
                     {decodeURIComponent(
                       currentMediaUrl?.split("/").pop() || "",
                     )}
@@ -519,7 +519,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
             )}
 
             {/* OVERLAY */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition border-2 border-dashed border-white/20 bg-black/40 backdrop-blur-sm rounded-lg">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition border-2 border-dashed border-[var(--ky-border)] bg-black/40 backdrop-blur-sm rounded-lg">
               {/* ▶ PLAY BUTTON */}
               {/* {header.type === "video" && (
                 <button
@@ -543,8 +543,8 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                   }}
                   className={` relative size-10 flex items-center justify-center rounded-full cursor-pointer z-50 transition-all duration-300 ease-out shadow-xl border backdrop-blur-xl hover:scale-110 active:scale-95 ${
                     isPlaying
-                      ? "bg-red-500/90 border-red-300/40 text-white hover:bg-red-500"
-                      : "bg-white/90 border-white/30 text-black hover:bg-white"
+                      ? "bg-red-500/90 border-red-300/40 text-[var(--ky-text)] hover:bg-red-500"
+                      : "bg-[var(--ky-bg-surface)] border-[var(--ky-border-strong)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface)]"
                   }`}
                 >
                   {/* Icon */}
@@ -564,7 +564,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="relative size-10 flex items-center justify-center rounded-full cursor-pointer z-50 transition-all duration-300 ease-out shadow-xl border backdrop-blur-xl hover:scale-110 active:scale-95 bg-white/60 border-white/30 text-black hover:bg-white"
+                  className="relative size-10 flex items-center justify-center rounded-full cursor-pointer z-50 transition-all duration-300 ease-out shadow-xl border backdrop-blur-xl hover:scale-110 active:scale-95 bg-[var(--ky-bg-surface)] border-[var(--ky-border-strong)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface)]"
                 >
                   <Eye size={14} />
                 </Link>
@@ -573,7 +573,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
               {/* ⬆ UPLOAD BUTTON */}
               <label className="cursor-pointer flex flex-col items-center gap-1">
                 <Upload size={18} />
-                <p className="text-sm text-white">Replace {header.type}</p>
+                <p className="text-sm text-[var(--ky-text)]">Replace {header.type}</p>
 
                 <Input
                   type="file"
@@ -585,9 +585,9 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
             </div>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-white/15 bg-white/5 hover:bg-white/10 rounded-lg cursor-pointer transition h-40">
+          <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] hover:bg-[var(--ky-bg-surface-sunken)] rounded-lg cursor-pointer transition h-40">
             <Upload size={18} className="text-blue-400" />
-            <p className="text-sm text-white/60">Upload {header.type}</p>
+            <p className="text-sm text-[var(--ky-text-secondary)]">Upload {header.type}</p>
 
             <Input
               type="file"
@@ -598,7 +598,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
           </label>
         )}
 
-        <p className="text-end p-1 text-xs text-gray-300">
+        <p className="text-end p-1 text-xs text-[var(--ky-text-secondary)]">
           {`(${config.acceptLabels})`} / (Max size:{" "}
           {config.maxSize / (1024 * 1024)}
           MB)
@@ -608,12 +608,12 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
   };
 
   return (
-    <div className="h-full flex flex-col bg-slate-900 text-white">
+    <div className="h-full flex flex-col bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
       {/* HEADER */}
-      <div className="px-5 py-4 border-b border-white/10 flex justify-between items-center">
+      <div className="px-5 py-4 border-b border-[var(--ky-border)] flex justify-between items-center">
         <div>
           <h2 className="text-lg font-semibold">Button Message</h2>
-          <p className="text-xs text-gray-400">Configure interactive buttons</p>
+          <p className="text-xs text-[var(--ky-text-secondary)]">Configure interactive buttons</p>
         </div>
         <ButtonClose onClose={() => onClose && onClose()} />
       </div>
@@ -622,7 +622,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
       <div className="flex-1 overflow-y-auto p-5 space-y-3">
         {/* HEADER INPUT */}
         <div className="space-y-3">
-          <label className="text-sm text-gray-400 inline-block">
+          <label className="text-sm text-[var(--ky-text-secondary)] inline-block">
             Header (optional)
           </label>
           {/* TYPE SELECTOR  */}
@@ -634,7 +634,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                 className={`node-setting-header-types ${
                   header.type === type.toLowerCase()
                     ? "bg-emerald-500 text-white"
-                    : "bg-white/5 text-gray-400 hover:bg-white/10"
+                    : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)]"
                 }`}
               >
                 {type}
@@ -648,7 +648,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
 
         {/* BODY */}
         <div className="space-y-2">
-          <label className="text-sm text-gray-400 inline-block">Body *</label>
+          <label className="text-sm text-[var(--ky-text-secondary)] inline-block">Body *</label>
 
           <Textarea
             value={bodyText}
@@ -656,18 +656,18 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
               if (e.target.value.length > MAX_BODY) return;
               setBodyText(e.target.value);
             }}
-            className="input-field bg-white/5 border-white/15! text-white min-h-40"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)] min-h-40"
             placeholder="Enter message content"
           />
 
-          <div className="text-right text-[10px] text-gray-500">
+          <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
             {bodyText.length}/{MAX_BODY}
           </div>
         </div>
 
         {/* FOOTER */}
         <div className="space-y-2">
-          <label className="text-sm inline-block text-gray-400">
+          <label className="text-sm inline-block text-[var(--ky-text-secondary)]">
             Footer (optional)
           </label>
 
@@ -677,11 +677,11 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
               if (e.target.value.length > MAX_FOOTER) return;
               setFooterText(e.target.value);
             }}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
             placeholder="footer"
           />
 
-          <div className="text-right text-[10px] text-gray-500">
+          <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
             {footerText.length}/{MAX_FOOTER}
           </div>
         </div>
@@ -698,8 +698,8 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                 <Button
                   key={m}
                   onClick={() => handleButtonModeSwitch(m as TMode)}
-                  className={`px-3 py-1! text-xs rounded cursor-pointer hover:bg-emerald-500 hover:text-white ${
-                    mode === m ? "bg-emerald-500" : "bg-white/5 text-gray-400"
+                  className={`px-3 py-1! text-xs rounded cursor-pointer hover:bg-emerald-500 hover:text-[var(--ky-text)] ${
+                    mode === m ? "bg-emerald-500" : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]"
                   }`}
                 >
                   {m}
@@ -711,9 +711,9 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
           {mode === "quick_reply" && (
             <div className="flex justify-between items-center">
               <div className="flex-1">
-                <label className="text-xs text-slate-500">Buttons</label>
+                <label className="text-xs text-[var(--ky-text-secondary)]">Buttons</label>
 
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[var(--ky-text-secondary)]">
                   WhatsApp supports only 3 buttons. Extra buttons work in
                   chatbot
                 </p>
@@ -751,7 +751,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                       >
                         <motion.div
                           layout
-                          className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2"
+                          className="flex items-center gap-2 bg-[var(--ky-bg-surface-sunken)] rounded-lg px-3 py-2"
                         >
                           <Input
                             value={btnData?.title}
@@ -774,7 +774,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
                                 }),
                               )
                             }
-                            className="bg-transparent border-none text-white input-field"
+                            className="bg-transparent border-none text-[var(--ky-text)] input-field"
                           />
 
                           {index !== 0 && (
@@ -794,7 +794,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
               <Input
                 placeholder="Button text"
                 value={urlButton.text}
-                className="input-field bg-white/5 border-white/15! text-white"
+                className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
                 onChange={(e) =>
                   setUrlButton((prev) => ({
                     ...prev,
@@ -806,7 +806,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
               <Input
                 placeholder="https://example.com"
                 value={urlButton.url}
-                className="input-field bg-white/5 border-white/15! text-white"
+                className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
                 onChange={(e) =>
                   setUrlButton((prev) => ({
                     ...prev,
@@ -820,7 +820,7 @@ const ButtonNodeSetting = ({ id, data, onClose }: TButtonNodeSettingProps) => {
       </div>
 
       {/* FOOTER ACTIONS (STICKY) */}
-      <div className="p-3 border-t border-white/10 flex justify-end gap-2 bg-[#0f172a]">
+      <div className="p-3 border-t border-[var(--ky-border)] flex justify-end gap-2 bg-[var(--ky-bg-surface)]">
         <Button className="node-setting-footer-btns" onClick={onClose}>
           Cancel
         </Button>
@@ -963,10 +963,10 @@ export default ButtonNodeSetting;
 //     <div className="w-full h-full bg-gradient-to-b from-slate-50 to-white p-5 overflow-y-auto">
 //       {/* Header */}
 //       <div className="mb-6">
-//         <h2 className="text-lg font-semibold text-slate-800">
+//         <h2 className="text-lg font-semibold text-[var(--ky-text)]">
 //           Button Configuration
 //         </h2>
-//         <p className="text-xs text-slate-500">
+//         <p className="text-xs text-[var(--ky-text-secondary)]">
 //           Design interactive message buttons
 //         </p>
 //       </div>
@@ -983,8 +983,8 @@ export default ButtonNodeSetting;
 //       {/* Card Section */}
 //       <div className="space-y-4">
 //         {/* Header */}
-//         <div className="p-2 rounded-2xl bg-gray-50 border border-gray-200">
-//           <label className="text-xs text-slate-500">Header (optional)</label>
+//         <div className="p-2 rounded-2xl bg-[var(--ky-bg-surface-sunken)] border border-[var(--ky-border)]">
+//           <label className="text-xs text-[var(--ky-text-secondary)]">Header (optional)</label>
 
 //           <Input
 //             value={header}
@@ -995,28 +995,28 @@ export default ButtonNodeSetting;
 //             className="input-field mt-1"
 //             placeholder="Enter header text"
 //           />
-//           <div className="text-right text-[11px] text-slate-400 mt-1">
+//           <div className="text-right text-[11px] text-[var(--ky-text-secondary)] mt-1">
 //             {header.length}/{MAX_HEADER}
 //           </div>
 //         </div>
 
 //         {/* Body */}
-//         <div className="p-2 rounded-2xl bg-gray-50 border border-gray-200">
-//           <label className="text-xs text-slate-500">Body (required)</label>
+//         <div className="p-2 rounded-2xl bg-[var(--ky-bg-surface-sunken)] border border-[var(--ky-border)]">
+//           <label className="text-xs text-[var(--ky-text-secondary)]">Body (required)</label>
 //           <Textarea
 //             value={body}
 //             onChange={(e) => setBody(e.target.value)}
 //             className="input-field min-h-28 mt-2"
 //             placeholder="Enter message content"
 //           />
-//           <div className="text-right text-[11px] text-slate-400 mt-1">
+//           <div className="text-right text-[11px] text-[var(--ky-text-secondary)] mt-1">
 //             {body.length}/{MAX_BODY}
 //           </div>
 //         </div>
 
 //         {/* Footer */}
-//         <div className="p-2 rounded-2xl bg-gray-50 border border-gray-200">
-//           <label className="text-xs text-slate-500">Footer (optional)</label>
+//         <div className="p-2 rounded-2xl bg-[var(--ky-bg-surface-sunken)] border border-[var(--ky-border)]">
+//           <label className="text-xs text-[var(--ky-text-secondary)]">Footer (optional)</label>
 //           <Input
 //             value={footer}
 //             onChange={(e) => {
@@ -1026,16 +1026,16 @@ export default ButtonNodeSetting;
 //             className="input-field mt-1"
 //             placeholder="Enter footer text"
 //           />
-//           <div className="text-right text-[11px] text-slate-400 mt-1">
+//           <div className="text-right text-[11px] text-[var(--ky-text-secondary)] mt-1">
 //             {footer.length}/{MAX_FOOTER}
 //           </div>
 //         </div>
 
 //         {/* Buttons */}
-//         <div className="p-2 rounded-2xl bg-white border border-gray-200 space-y-4">
+//         <div className="p-2 rounded-2xl bg-[var(--ky-bg-surface)] border border-[var(--ky-border)] space-y-4">
 //           <div>
-//             <label className="text-xs text-slate-500">Buttons</label>
-//             <p className="text-[11px] text-slate-400">
+//             <label className="text-xs text-[var(--ky-text-secondary)]">Buttons</label>
+//             <p className="text-[11px] text-[var(--ky-text-secondary)]">
 //               WhatsApp supports only {MAX_BUTTONS} buttons. Extra buttons work
 //               in chatbot
 //             </p>
@@ -1069,7 +1069,7 @@ export default ButtonNodeSetting;
 //                               ),
 //                             )
 //                           }
-//                           className="flex-1 text-slate-700 bg-transparent input-field border-none"
+//                           className="flex-1 text-[var(--ky-text)] bg-transparent input-field border-none"
 //                           placeholder="Button text"
 //                         />
 
@@ -1088,7 +1088,7 @@ export default ButtonNodeSetting;
 //           <div className="flex justify-end">
 //             <Button
 //               onClick={handleAddButton}
-//               className="text-sm px-3 py-1 rounded-lg bg-slate-800 text-white hover:bg-slate-800 transition"
+//               className="text-sm px-3 py-1 rounded-lg bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] transition"
 //             >
 //               + Add
 //             </Button>
@@ -1118,7 +1118,7 @@ export default ButtonNodeSetting;
 // export default ButtonNodeSetting;
 
 //   <div className="space-y-3">
-//           <label className="text-xs text-gray-400">Header</label>
+//           <label className="text-xs text-[var(--ky-text-secondary)]">Header</label>
 
 //           TYPE SELECTOR
 //           <div className="flex gap-2">
@@ -1129,7 +1129,7 @@ export default ButtonNodeSetting;
 //                 className={`node-setting-header-types ${
 //                   headerType === type.toLowerCase()
 //                     ? "bg-emerald-500 text-white"
-//                     : "bg-white/5 text-gray-400 hover:bg-white/10"
+//                     : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)]"
 //                 }`}
 //               >
 //                 {type}
@@ -1146,11 +1146,11 @@ export default ButtonNodeSetting;
 //                   if (e.target.value.length > MAX_HEADER) return;
 //                   setHeaderText(e.target.value);
 //                 }}
-//                 className="input-field bg-white/5 border-white/15! text-white"
+//                 className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
 //                 placeholder="Enter header text"
 //               />
 
-//               <div className="text-right text-[10px] text-gray-500">
+//               <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
 //                 {headerText.length}/{MAX_HEADER}
 //               </div>
 //             </div>
@@ -1160,19 +1160,19 @@ export default ButtonNodeSetting;
 //           {headerType === "image" && (
 //             <div className="space-y-2">
 //               {headerImage && (
-//                 <div className="relative group border border-white/15! p-1">
+//                 <div className="relative group border border-[var(--ky-border)]! p-1">
 //                   <img
 //                     src={headerImage}
 //                     alt="preview"
 //                     className="w-full h-40 object-cover rounded-lg"
 //                   />
 
-//                   <label className="group-hover:opacity-100 opacity-0 flex justify-center items-center flex-col  absolute top-0 left-0 w-full h-full  p-6 cursor-pointer border-2 border-dashed border-white/20 rounded-lg  transition-all duration-500 backdrop-blur-xs bg-black/10">
+//                   <label className="group-hover:opacity-100 opacity-0 flex justify-center items-center flex-col  absolute top-0 left-0 w-full h-full  p-6 cursor-pointer border-2 border-dashed border-[var(--ky-border)] rounded-lg  transition-all duration-500 backdrop-blur-xs bg-black/10">
 //                     <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-600 mb-2">
 //                       <Upload size={18} />
 //                     </div>
 
-//                     <p className="text-sm font-medium text-white">
+//                     <p className="text-sm font-medium text-[var(--ky-text)]">
 //                       Replace Image
 //                     </p>
 
@@ -1189,12 +1189,12 @@ export default ButtonNodeSetting;
 //               Upload Box
 //               {!headerImage && (
 //                 <div>
-//                   <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-white/15 bg-white/5 hover:bg-white/10 ounded-lg transition-all duration-200">
+//                   <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] hover:bg-[var(--ky-bg-surface-sunken)] ounded-lg transition-all duration-200">
 //                     <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-600 mb-2">
 //                       <Upload size={18} />
 //                     </div>
 
-//                     <p className="text-sm font-medium text-white/60">
+//                     <p className="text-sm font-medium text-[var(--ky-text-secondary)]">
 //                       Upload Image
 //                     </p>
 
@@ -1206,7 +1206,7 @@ export default ButtonNodeSetting;
 //                     />
 //                   </label>
 
-//                   <p className="text-end p-1 text-xs text-gray-300">
+//                   <p className="text-end p-1 text-xs text-[var(--ky-text-secondary)]">
 //                     (png, jpg, jpeg) / (Max size: 5mb)
 //                   </p>
 //                 </div>

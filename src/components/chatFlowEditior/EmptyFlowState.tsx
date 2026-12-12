@@ -1,51 +1,32 @@
-import { Button } from "@/components/ui/button";
-import { Workflow, Plus } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Plus, Workflow } from "lucide-react";
+import { Link } from "react-router-dom";
 
-const EmptyFlowState = () => {
-  const navigate = useNavigate();
+import { KyraButton } from "@/components/kyra";
+import { CHATFLOW_PATHS } from "@/constants/routes/chat-flow.path";
 
-  return (
-    <div className="flex justify-center items-start min-h-screen bg-primary/10">
-      <div className="w-full max-w-lg border rounded-2xl bg-card p-10 shadow-sm mt-12">
-        <div className="flex flex-col items-center text-center">
-          <div className="flex items-center justify-center size-20 rounded-2xl bg-muted">
-            <Workflow className="size-10 text-muted-foreground" />
-          </div>
-
-          <h1 className="mt-6 text-2xl font-bold tracking-tight">
-            No Flow Found
-          </h1>
-
-          <p className="mt-3 text-sm leading-6 text-muted-foreground max-w-md">
-            This chatbot flow does not exist or has not been created yet. Start
-            building your conversation flow to automate user interactions and
-            customer journeys.
-          </p>
-
-          <div className="flex items-center gap-3 mt-8">
-            <Button
-              size="lg"
-              onClick={() =>
-                navigate("/dashboard/settings/chatflows/flow-builder")
-              }
-            >
-              <Plus className="mr-2 size-4" />
-              Create New Flow
-            </Button>
-
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => navigate("/dashboard/settings/chatflows")}
-            >
-              Back to Flows
-            </Button>
-          </div>
-        </div>
+/** The flow id doesn't exist in this workspace (deleted, or another company's). */
+const EmptyFlowState = () => (
+  <div className="grid h-[calc(100dvh-4rem)] min-h-[420px] place-items-center bg-[var(--ky-bg-canvas)] px-6">
+    <div className="w-full max-w-md rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-8 text-center">
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]" aria-hidden>
+        <Workflow className="size-6" />
+      </span>
+      <h1 className="mt-4 text-base font-semibold text-[var(--ky-text)]">Flow not found</h1>
+      <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">It may have been deleted, or it belongs to another workspace.</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <KyraButton asChild variant="secondary">
+          <Link to={CHATFLOW_PATHS.list()}>
+            <ArrowLeft aria-hidden /> Back to chatflows
+          </Link>
+        </KyraButton>
+        <KyraButton asChild>
+          <Link to={CHATFLOW_PATHS.create()}>
+            <Plus aria-hidden /> New flow
+          </Link>
+        </KyraButton>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 export default EmptyFlowState;
