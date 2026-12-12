@@ -9,9 +9,7 @@ const SettingLayout = lazy(() =>
     default: m.SettingLayout,
   })),
 );
-const ChatBotPage = lazy(() =>
-  import("@/pages/chat-bot.page").then((m) => ({ default: m.ChatBotPage })),
-);
+const ChatBotPage = lazy(() => import("@/pages/Chatbots/ChatbotsPage"));
 const Instagram = lazy(() => import("@/pages/Channels/instagram.page"));
 const Telegram = lazy(() => import("@/pages/Channels/telegram.page"));
 const ChatFlows = lazy(() => import("@/pages/ChatFlows/ChatFlows"));

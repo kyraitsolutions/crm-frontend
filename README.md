@@ -542,6 +542,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Fixed: the template pop-up crashed on a template without a name.
 - [x] Tests: `pages/LiveChat/__tests__/message-bubble.test.tsx` (4).
 
+### On `fix/chatbot`: Chatbots list + builder (cut from `fix/whatsapp-campaigns`)
+- [x] **List** (`pages/Chatbots/ChatbotsPage.tsx`, also at Settings › chatbot): cards with name, description, attached flow (warns when it's a draft), created date, on / off switch (sends only `{ status }`), Edit, ⋯ menu (copy install code, manage flows, delete with a clear confirmation; it used to say "Delete Account"). Search, counts, loading / empty / error states.
+- [x] **Builder** (`pages/Chatbots/ChatbotBuilderPage.tsx`, `/chatbot/create` and `/chatbot/:id/builder`): one page with a jump bar (Basics · Look · Launcher · Messages · Behaviour · Branding · Install) instead of the in-page tab bar, and a sticky **live preview** (`ChatbotPreview.tsx`) of the widget on a mock website. Basics (name, on / off, description, conversation flow), Look (main colour swatches + hex with readable text colour picked automatically, bot text colour, font, size, corners, times, picture), Launcher (position, animation, button, size, label), Messages (welcome, didn't understand, connecting, end of chat: these were never editable), Behaviour (auto-open, start, language, reply speed, typing, rating, transcript, voice notes), Branding, Install code (HTML and Next.js, copy).
+  - Fixed: the brand text field was enabled by "Powered by" instead of "use your own text"; sliders showed no value (now plain choices); native colour / number inputs replaced; after create the page stayed on "create" (now opens the new chatbot); unsaved-changes bar with Discard; read-only for people without edit access; "not found" page.
+  - Old `components/chat-bot-builder*.tsx`, `chatbot-preview.tsx`, `chat-bot-integration.tsx`, `pages/chat-bot.page.tsx`, `chat-bot-new.page.tsx` removed.
+- [x] Light and dark, desktop and phone checked (`e2e/chatbots.spec.ts`). The widget preview keeps the widget's own colours in dark mode.
+- [x] Tests: `pages/Chatbots/__tests__/chatbots.test.tsx` (11), e2e (2).
+
 ### On `fix/whatsapp-campaigns`: WhatsApp marketing (Figma N7: overview, campaigns, templates, PDF reports), Exotel logo, deploy guide (cut from `fix/inbox-whatsapp-look`)
 - [x] **Deploy guide**: `DEPLOY.md` (frontend steps, `VITE_*` keys, backend first) next to `crm-backend/DEPLOY.md`; `CLAUDE.md` tells an AI assistant to go through both before any deploy.
 - [x] **Exotel logo**: the traced SVG (46 KB, 145 paths) reduced to 3 KB, two shapes, same look (`src/assets/logos/exotel.svg`); shown on the Integrations card (Exotel stays "coming soon"). Calling has no other screen yet.
@@ -577,7 +585,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
 6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Dashboard home + date range picker (on `fix/dashboard`)
-8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp marketing done (overview, campaigns, templates, PDF reports; `fix/whatsapp-campaigns`). Next: Chatbots. Each on its own `fix/<area>` branch, cut from the previous one
+8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp marketing done (overview, campaigns, templates, PDF reports; `fix/whatsapp-campaigns`); Chatbots list + builder done (`fix/chatbot`). Next: Chatflows editor and AI Agent. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 
