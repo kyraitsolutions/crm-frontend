@@ -1,5 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { Rocket, Save } from "lucide-react";
+import { Bot, Rocket, Save } from "lucide-react";
+import { KyraButton } from "@/components/kyra";
+import { cn } from "@/lib/utils";
 import { useAiAgentStudioStore } from "../../store/ai-agent.store";
 
 const AiAgentHeader = () => {
@@ -12,60 +13,60 @@ const AiAgentHeader = () => {
   const publish = useAiAgentStudioStore((state) => state.publish);
 
   const name = config.identity.name || agent?.name || "Chat agent";
+  const busy = saving || publishing;
 
   return (
-    <div className="border-b border-slate-200/80 bg-white px-5 py-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-4 py-2.5 sm:px-5">
+      <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-3">
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]"
+          aria-hidden
+        >
+          <Bot className="size-4" />
+        </span>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-[0.18em] text-slate-400 uppercase">
-            Agent studio
-          </p>
-          <div className="mt-0.5 flex items-center gap-2">
-            <h1 className="truncate text-base font-semibold tracking-tight text-slate-950">
-              {name}
-            </h1>
+          <p className="text-xs text-[var(--ky-text-secondary)]">AI agent</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="truncate text-[15px] font-semibold text-[var(--ky-text)]">{name}</h1>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${
-                live ? "bg-primary/10 text-primary" : "bg-slate-100 text-slate-500"
-              }`}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                live
+                  ? "bg-[var(--ky-success-bg)] text-[var(--ky-success)]"
+                  : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]",
+              )}
             >
-              <span className={`size-1.5 rounded-full ${live ? "bg-primary" : "bg-slate-400"}`} />
+              <span className={cn("size-1.5 rounded-full", live ? "bg-[var(--ky-success)]" : "bg-[var(--ky-border-strong)]")} />
               {live ? "Live" : "Draft"}
             </span>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* <Button
-            variant="outline"
-            size="sm"
-            className="h-9 rounded-2xl border-slate-200 px-3.5 text-xs text-slate-700"
-            onClick={() => document.getElementById("ai-agent-train-input")?.focus()}
-          >
-            Test
-          </Button> */}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 rounded-2xl border-slate-200 px-3.5 text-xs text-slate-700"
-            disabled={saving || publishing}
-            onClick={() => void saveDraft()}
-          >
-            <Save className="size-3.5" />
-            {saving ? "Saving..." : "Save draft"}
-          </Button>
-          <Button
-            size="sm"
-            className="h-9 rounded-2xl px-4 text-xs shadow-sm"
-            disabled={saving || publishing}
-            onClick={() => void publish()}
-          >
-            <Rocket className="size-3.5" />
-            {publishing ? "Publishing..." : "Go live"}
-          </Button>
-        </div>
       </div>
-    </div>
+
+      <div className="flex items-center gap-2">
+        <KyraButton
+          variant="secondary"
+          size="sm"
+          disabled={busy && !saving}
+          loading={saving}
+          loadingText="Saving…"
+          onClick={() => void saveDraft()}
+        >
+          <Save aria-hidden />
+          Save draft
+        </KyraButton>
+        <KyraButton
+          size="sm"
+          disabled={busy && !publishing}
+          loading={publishing}
+          loadingText="Publishing…"
+          onClick={() => void publish()}
+        >
+          <Rocket aria-hidden />
+          Go live
+        </KyraButton>
+      </div>
+    </header>
   );
 };
 

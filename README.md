@@ -367,7 +367,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - Live chat rules: new header and tokens
 - Tests: `settings/__tests__/whatsapp-settings.test.tsx` (8: menu, overview figures / period / empty / not connected / retry, keyword cleaning)
 
-- [x] **Overview, round 2:** everything the old screen showed is back. **Connection status** (connected, receiving messages with **Fix now**, number registered, onboarding, official business account); **Phone number** (ID with copy, number, display name, name status, quality, messaging limit, **account mode**, number status, throughput); **Business** (business ID / name, WABA ID / name, time zone, marketing messages); **plan** (WhatsApp messaging included, AI agent). "Not receiving" is checked live with WhatsApp (it was a stale flag); when WhatsApp can't be reached it says "Couldn't check" instead of a false alarm. **Check now** re-asks WhatsApp. AI agent page is back in the menu (it was linked but switched off; not restyled yet)
+- [x] **Overview, round 2:** everything the old screen showed is back. **Connection status** (connected, receiving messages with **Fix now**, number registered, onboarding, official business account); **Phone number** (ID with copy, number, display name, name status, quality, messaging limit, **account mode**, number status, throughput); **Business** (business ID / name, WABA ID / name, time zone, marketing messages); **plan** (WhatsApp messaging included, AI agent). "Not receiving" is checked live with WhatsApp (it was a stale flag); when WhatsApp can't be reached it says "Couldn't check" instead of a false alarm. **Check now** re-asks WhatsApp. AI agent page is back in the menu (it was linked but switched off; restyled on `fix/chatbot`)
 - [x] **Saved replies:** every media type WhatsApp sends (image, video, **audio**, document), with its formats and size limits checked before upload (`utils/canned-media.ts`). Picking a file shows a preview (picture, playable video / audio, **PDF pages**, document card) and asks **Upload this…?** first; Replace / Remove ask first too. New **edit page** (`…/canned-messages/:id/edit`), shortcut field with clash check, live WhatsApp-style preview, **Preview** dialog in the list. In the inbox, audio replies leave any text in the box to send separately
 - Tests: `settings/__tests__/whatsapp-settings.test.tsx` (now 11), `components/canned/__tests__/canned-media.test.tsx` (6)
 
@@ -559,6 +559,16 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Light and dark, desktop and phone checked (`e2e/chatflows.spec.ts`).
 - [x] Tests: `pages/ChatFlows/__tests__/chatflows.test.tsx` (7), e2e (2).
 
+### On `fix/chatbot` (part 3): AI Agent studio
+- [x] **Frame** (`pages/Settings/ai-agent/AiAgentPage.tsx`): new header (AI agent name, Live / Draft, Save draft and Go live as `KyraButton`s with spinners), sliding section tabs with icons (Profile, Voice, Skills, Knowledge, Actions, Settings; `KyraSlidingTabs`, sticky), the "draft not live yet" note in warning colours, sections centred up to 896 px. The fixed pinkish-grey background is gone.
+- [x] **Test chat**: docked on the right on wide screens; below 1024 px a "Test agent" button opens it as a slide-over (Esc, backdrop or × closes). It was 360 px wide on every screen, so phones could not use the page.
+- [x] **Light / dark**: every hard-coded slate / white / red / amber / green colour across the 21 studio files moved to `--ky-*` tokens (status chips use the success / warning / danger tokens).
+- [x] **Controls**: dropdowns are `KyraCombobox` (voice preset, response length, contact attribute, connect an API, action sensitivity, request method, auth), buttons are `KyraButton`, checkboxes are the Kyra box; icon-only buttons have names for screen readers.
+- [x] **Phone height**: full-height pages (AI Agent, the flow editor) now leave room for the phone bottom bar; before, their bottom edge sat under it.
+- [x] Backend checked: every AI agent route sits under `/account/:accountId` with a permission check, and versions and knowledge are looked up within that workspace's own agent. No changes needed.
+- [x] Light and dark, desktop and phone checked (`e2e/ai-agent.spec.ts`).
+- [x] Tests: `pages/Settings/ai-agent/__tests__/ai-agent.test.tsx` (5), e2e (2).
+
 ### On `fix/whatsapp-campaigns`: WhatsApp marketing (Figma N7: overview, campaigns, templates, PDF reports), Exotel logo, deploy guide (cut from `fix/inbox-whatsapp-look`)
 - [x] **Deploy guide**: `DEPLOY.md` (frontend steps, `VITE_*` keys, backend first) next to `crm-backend/DEPLOY.md`; `CLAUDE.md` tells an AI assistant to go through both before any deploy.
 - [x] **Exotel logo**: the traced SVG (46 KB, 145 paths) reduced to 3 KB, two shapes, same look (`src/assets/logos/exotel.svg`); shown on the Integrations card (Exotel stays "coming soon"). Calling has no other screen yet.
@@ -594,7 +604,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
 6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Dashboard home + date range picker (on `fix/dashboard`)
-8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp marketing done (overview, campaigns, templates, PDF reports; `fix/whatsapp-campaigns`); Chatbots list + builder done (`fix/chatbot`). Next: Chatflows editor and AI Agent. Each on its own `fix/<area>` branch, cut from the previous one
+8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp marketing done (overview, campaigns, templates, PDF reports; `fix/whatsapp-campaigns`); Automation done: Chatbots list + builder, Chatflows list + editor, AI Agent studio (`fix/chatbot`). Next: Email templates. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

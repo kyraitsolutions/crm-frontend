@@ -1,5 +1,5 @@
+import { KyraButton } from "@/components/kyra";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToastMessageService } from "@/services";
 import { useAuthStore } from "@/stores";
@@ -62,21 +62,21 @@ const TestSection = () => {
   };
 
   return (
-    <section className="rounded-2xl bg-white p-6 space-y-4">
+    <section className="rounded-2xl bg-[var(--ky-bg-surface)] p-6 space-y-4">
       <div>
-        <h2 className="font-medium text-[#111827]">Test console</h2>
-        <p className="text-sm text-slate-500 mt-1">
+        <h2 className="font-medium text-[var(--ky-text)]">Test console</h2>
+        <p className="text-sm text-[var(--ky-text-secondary)] mt-1">
           Talk to the draft agent. This does not send WhatsApp messages.
         </p>
       </div>
-      <div className="h-96 overflow-y-auto space-y-3 rounded-xl bg-slate-50 p-4">
+      <div className="h-96 overflow-y-auto space-y-3 rounded-xl bg-[var(--ky-bg-surface-sunken)] p-4">
         {messages.map((msg, index) => (
           <div key={index} className={msg.role === "user" ? "text-right" : "text-left"}>
             <div
               className={`inline-block max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
                 msg.role === "user"
                   ? "bg-primary text-white"
-                  : "bg-white text-slate-800 border border-slate-100"
+                  : "bg-[var(--ky-bg-surface)] text-[var(--ky-text)] border border-[var(--ky-border)]"
               }`}
             >
               {msg.image?.link ? (
@@ -87,7 +87,7 @@ const TestSection = () => {
               ) : null}
               <p className="whitespace-pre-wrap">{msg.content}</p>
               {msg.interactive?.footer?.text ? (
-                <p className="mt-1 text-xs text-slate-400">{msg.interactive.footer.text}</p>
+                <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">{msg.interactive.footer.text}</p>
               ) : null}
               {msg.role === "assistant" ? (
                 <InteractiveReply
@@ -98,7 +98,7 @@ const TestSection = () => {
               ) : null}
             </div>
             {msg.meta ? (
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
                 {msg.meta.detectedIntent || "intent"} · {msg.meta.routeTaken || "route"} ·{" "}
                 {msg.meta.latencyMs}ms
                 {msg.meta.shouldHandoff ? " · handoff" : ""}
@@ -107,7 +107,7 @@ const TestSection = () => {
           </div>
         ))}
         {!messages.length ? (
-          <p className="text-sm text-slate-400">Send a message to try the draft agent.</p>
+          <p className="text-sm text-[var(--ky-text-secondary)]">Send a message to try the draft agent.</p>
         ) : null}
       </div>
       <div className="flex gap-2">
@@ -120,9 +120,9 @@ const TestSection = () => {
             if (e.key === "Enter") void send();
           }}
         />
-        <Button className="rounded-xl" disabled={sending} onClick={() => void send()}>
+        <KyraButton disabled={sending} onClick={() => void send()}>
           {sending ? "Sending..." : "Send"}
-        </Button>
+        </KyraButton>
       </div>
     </section>
   );

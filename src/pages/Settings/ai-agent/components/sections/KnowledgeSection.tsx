@@ -1,5 +1,5 @@
+import { KyraButton } from "@/components/kyra";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToastMessageService } from "@/services";
@@ -10,10 +10,10 @@ import StudioSection, { fieldHint, fieldLabel } from "../layout/StudioSection";
 const toast = new ToastMessageService();
 
 const statusClass = (status: string) => {
-  if (status === "ready") return "bg-emerald-50 text-emerald-700";
-  if (status === "failed") return "bg-red-50 text-red-700";
-  if (status === "processing" || status === "pending") return "bg-amber-50 text-amber-700";
-  return "bg-slate-100 text-slate-600";
+  if (status === "ready") return "bg-[var(--ky-success-bg)] text-[var(--ky-success)]";
+  if (status === "failed") return "bg-[var(--ky-danger-bg)] text-[var(--ky-danger)]";
+  if (status === "processing" || status === "pending") return "bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]";
+  return "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]";
 };
 
 const statusLabel = (status: string) => {
@@ -117,34 +117,31 @@ const KnowledgeSection = () => {
         description="The shared corpus your agent answers from."
       >
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant={composer === "crawl" ? "default" : "outline"}
+          <KyraButton
+            variant={composer === "crawl" ? "primary" : "secondary"}
             size="sm"
-            className="h-8 rounded-lg text-xs! actions-btn px-4!"
             onClick={() => setComposer(composer === "crawl" ? "idle" : "crawl")}
           >
             <Globe className="size-3.5" />
             Crawl page
-          </Button>
-          <Button
-            variant="outline"
+          </KyraButton>
+          <KyraButton
+            variant="secondary"
             size="sm"
-            className="h-8 rounded-lg text-xs! actions-btn px-4!"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
           >
             <Upload className="size-3.5" />
             Upload file
-          </Button>
-          <Button
-            variant={composer === "paste" ? "default" : "outline"}
+          </KyraButton>
+          <KyraButton
+            variant={composer === "paste" ? "primary" : "secondary"}
             size="sm"
-            className="h-8 rounded-lg text-xs! actions-btn px-4!"
             onClick={() => setComposer(composer === "paste" ? "idle" : "paste")}
           >
             <FileText className="size-3.5" />
             Paste text
-          </Button>
+          </KyraButton>
           <input
             ref={fileRef}
             type="file"
@@ -160,7 +157,7 @@ const KnowledgeSection = () => {
         </p>
 
         {composer === "crawl" ? (
-          <div className="mt-5 space-y-4 rounded-xl border border-slate-200 p-4">
+          <div className="mt-5 space-y-4 rounded-xl border border-[var(--ky-border)] p-4">
             <div>
               <p className={fieldLabel}>URL</p>
               <Input
@@ -174,18 +171,18 @@ const KnowledgeSection = () => {
               Kyra reads the public pages on this site and uses them to answer customers.
             </p>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" className="h-8 rounded-lg text-xs" onClick={() => setComposer("idle")}>
+              <KyraButton variant="secondary" size="sm" onClick={() => setComposer("idle")}>
                 Cancel
-              </Button>
-              <Button size="sm" className="h-8 rounded-lg text-xs" disabled={busy} onClick={() => void crawlPage()}>
+              </KyraButton>
+              <KyraButton size="sm" disabled={busy} onClick={() => void crawlPage()}>
                 {busy ? "Starting..." : "Crawl page"}
-              </Button>
+              </KyraButton>
             </div>
           </div>
         ) : null}
 
         {composer === "paste" ? (
-          <div className="mt-5 space-y-4 rounded-xl border border-slate-200 p-4">
+          <div className="mt-5 space-y-4 rounded-xl border border-[var(--ky-border)] p-4">
             <div>
               <p className={fieldLabel}>Title</p>
               <Input
@@ -204,12 +201,12 @@ const KnowledgeSection = () => {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => setComposer("idle")}>
+              <KyraButton variant="secondary" size="sm" onClick={() => setComposer("idle")}>
                 Cancel
-              </Button>
-              <Button size="sm" className="h-8 rounded-xl text-xs" disabled={busy} onClick={() => void pasteText()}>
+              </KyraButton>
+              <KyraButton size="sm" disabled={busy} onClick={() => void pasteText()}>
                 {busy ? "Saving..." : "Save"}
-              </Button>
+              </KyraButton>
             </div>
           </div>
         ) : null}
@@ -217,11 +214,11 @@ const KnowledgeSection = () => {
 
       <div className="space-y-2.5">
         {knowledge.map((source) => (
-          <div key={source.id} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div key={source.id} className="rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-4 shadow-[var(--ky-shadow-xs)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900">{source.title}</p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="text-sm font-medium text-[var(--ky-text)]">{source.title}</p>
+                <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
                   {sourceKind(source.type)}
                   {source.uri ? ` · ${source.uri}` : ""}
                   {source.type === "url" && source.documentCount
@@ -230,7 +227,7 @@ const KnowledgeSection = () => {
                   {source.chunkCount ? ` · ${source.chunkCount} knowledge sections` : ""}
                 </p>
                 {source.status === "pending" || source.status === "processing" ? (
-                  <p className="mt-1 text-xs text-amber-700">
+                  <p className="mt-1 text-xs text-[var(--ky-warning)]">
                     {source.progressMessage || "Preparing your knowledge..."}
                   </p>
                 ) : null}
@@ -240,30 +237,29 @@ const KnowledgeSection = () => {
               </span>
             </div>
             {source.errorMessage ? (
-              <p className="mt-2 text-xs text-red-600">{source.errorMessage}</p>
+              <p className="mt-2 text-xs text-[var(--ky-danger)]">{source.errorMessage}</p>
             ) : null}
             <div className="mt-3 flex gap-2">
-              <Button
-                variant="outline"
+              <KyraButton
+                variant="secondary"
                 size="sm"
-                className="h-8 rounded-lg text-xs"
                 onClick={() => void reindexKnowledge(source.id)}
               >
                 Refresh
-              </Button>
+              </KyraButton>
               {source.type !== "legacy_whatsapp" ? (
-                <Button
+                <KyraButton
                   variant="ghost"
                   size="sm"
-                  className="h-8 rounded-lg text-xs text-red-600"
+                  className="text-[var(--ky-danger)]"
                   onClick={() =>
                     void removeKnowledge(source.id).catch((error) => toast.error(error?.message))
                   }
                 >
                   Remove
-                </Button>
+                </KyraButton>
               ) : (
-                <p className="self-center text-xs text-slate-400">
+                <p className="self-center text-xs text-[var(--ky-text-secondary)]">
                   Managed from the existing WhatsApp knowledge editor
                 </p>
               )}
@@ -272,7 +268,7 @@ const KnowledgeSection = () => {
         ))}
         
         {!knowledge.length && composer === "idle" ? (
-          <p className="px-1 text-xs text-slate-400">
+          <p className="px-1 text-xs text-[var(--ky-text-secondary)]">
             No knowledge sources yet. Crawl a page or paste text to get started.
           </p>
         ) : null}

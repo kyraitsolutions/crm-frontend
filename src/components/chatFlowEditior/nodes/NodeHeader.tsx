@@ -25,13 +25,10 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
     const source = getNode(nodeId);
     if (!source) return;
 
-    const {
-      position,
-      data,
-      selected: _selected,
-      dragging: _dragging,
-      ...rest
-    } = source;
+    // The copy starts unselected and not mid-drag.
+    const { position, data, ...rest } = source;
+    delete rest.selected;
+    delete rest.dragging;
     const nodes = getNodes();
     let x = position.x + 48;
     let y = position.y + 48;

@@ -1,5 +1,5 @@
+import { KyraButton } from "@/components/kyra";
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -76,10 +76,9 @@ const AddCapabilitiesDialog = ({
                   Browse prebuilt skills, or create your own.
                 </DialogDescription>
               </div>
-              <Button
-                variant="outline"
+              <KyraButton
+                variant="secondary"
                 size="sm"
-                className="h-8 rounded-lg text-xs"
                 onClick={() => {
                   onOpenChange(false);
                   setCustomOpen(true);
@@ -87,12 +86,12 @@ const AddCapabilitiesDialog = ({
               >
                 <Sparkles className="size-3.5" />
                 Create custom
-              </Button>
+              </KyraButton>
             </div>
           </DialogHeader>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ky-text-secondary)]" />
             <Input
               className="input-field pl-9"
               placeholder="Search capabilities..."
@@ -107,17 +106,17 @@ const AddCapabilitiesDialog = ({
               return (
                 <div
                   key={item.type}
-                  className="rounded-xl border border-slate-200 p-4"
+                  className="rounded-xl border border-[var(--ky-border)] p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <SkillIconTile icon={item.icon} size="sm" />
-                      <p className="text-sm font-medium text-slate-900">{item.name}</p>
+                      <p className="text-sm font-medium text-[var(--ky-text)]">{item.name}</p>
                     </div>
-                    <Button
-                      variant="outline"
+                    <KyraButton
+                      variant="secondary"
                       size="sm"
-                      className="h-8 shrink-0 rounded-lg px-3 text-xs"
+                      className="shrink-0 px-3"
                       disabled={added}
                       onClick={() => {
                         onAdd([catalogToSkill(item)]);
@@ -126,14 +125,14 @@ const AddCapabilitiesDialog = ({
                     >
                       <Plus className="size-3.5" />
                       {added ? "Added" : "Add"}
-                    </Button>
+                    </KyraButton>
                   </div>
-                  <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-500">{item.whenToUse}</p>
+                  <p className="mt-2 line-clamp-3 text-xs leading-5 text-[var(--ky-text-secondary)]">{item.whenToUse}</p>
                 </div>
               );
             })}
             {!filtered.length ? (
-              <p className="col-span-full py-8 text-center text-xs text-slate-400">
+              <p className="col-span-full py-8 text-center text-xs text-[var(--ky-text-secondary)]">
                 No capabilities match that search.
               </p>
             ) : null}

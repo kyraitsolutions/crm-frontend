@@ -1,6 +1,5 @@
+import { KyraButton, KyraCheckboxBox } from "@/components/kyra";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { isBuiltInSkill } from "../../constants/skill-catalog.constant";
@@ -88,13 +87,13 @@ const SkillsSection = () => {
       title="Skills"
       description="Jobs your agent can handle. Expand a skill to set when it runs and what to collect."
       action={
-        <Button size="sm" className="h-8 rounded-xl text-xs" onClick={() => setOpen(true)}>
+        <KyraButton size="sm" onClick={() => setOpen(true)}>
           <Plus className="size-3.5" />
           Add
-        </Button>
+        </KyraButton>
       }
     >
-      <p className="mb-4 text-xs text-slate-400">
+      <p className="mb-4 text-xs text-[var(--ky-text-secondary)]">
         {enabledCount} of {config.skills.length} enabled
       </p>
 
@@ -106,7 +105,7 @@ const SkillsSection = () => {
             <div
               key={skill.key}
               className={`overflow-hidden rounded-2xl border ${
-                isOpen ? "border-primary/20 bg-primary/[0.03]" : "border-slate-200/80 bg-white"
+                isOpen ? "border-primary/20 bg-primary/[0.03]" : "border-[var(--ky-border)] bg-[var(--ky-bg-surface)]"
               }`}
             >
               <div className="flex items-center gap-3 px-3.5 py-3">
@@ -119,23 +118,26 @@ const SkillsSection = () => {
                 >
                   <SkillIconTile icon={skill.icon} size="sm" />
                   <span className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-slate-900">{skill.name}</p>
-                    <p className="mt-0.5 line-clamp-1 text-xs leading-5 text-slate-500">
+                    <p className="text-sm font-medium text-[var(--ky-text)]">{skill.name}</p>
+                    <p className="mt-0.5 line-clamp-1 text-xs leading-5 text-[var(--ky-text-secondary)]">
                       {skill.whenToUse || skill.instructions || "No description yet."}
                     </p>
                   </span>
                 </button>
-                <Checkbox
-                  checked={skill.enabled}
-                  onCheckedChange={(checked) =>
-                    updateSkill(skill.key, { enabled: Boolean(checked) })
-                  }
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={skill.enabled}
                   aria-label={`Enable ${skill.name}`}
-                />
+                  onClick={() => updateSkill(skill.key, { enabled: !skill.enabled })}
+                  className="shrink-0 cursor-pointer rounded-[5px] outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ky-ring)]"
+                >
+                  <KyraCheckboxBox checked={skill.enabled} />
+                </button>
                 <button
                   type="button"
                   aria-label={isOpen ? `Collapse ${skill.name}` : `Expand ${skill.name}`}
-                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]"
                   onClick={() =>
                     setExpanded((prev) => (prev === skill.key ? null : skill.key))
                   }
@@ -147,16 +149,16 @@ const SkillsSection = () => {
               </div>
 
               {isOpen ? (
-                <div className="space-y-5 border-t border-slate-200 bg-white px-4 py-5">
+                <div className="space-y-5 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-4 py-5">
                   <div>
                     <p className={fieldLabel}>
                       When it’s used
                       {builtIn ? (
-                        <span className="ml-1.5 font-normal text-slate-400">managed by Kyra</span>
+                        <span className="ml-1.5 font-normal text-[var(--ky-text-secondary)]">managed by Kyra</span>
                       ) : null}
                     </p>
                     {builtIn ? (
-                      <p className="mt-2 text-xs leading-5 text-slate-600">{skill.whenToUse}</p>
+                      <p className="mt-2 text-xs leading-5 text-[var(--ky-text-secondary)]">{skill.whenToUse}</p>
                     ) : (
                       <Textarea
                         className="input-field mt-2 resize-none text-xs"
@@ -227,10 +229,10 @@ const SkillsSection = () => {
                     {builtIn ? (
                       <span />
                     ) : (
-                      <Button
+                      <KyraButton
                         variant="ghost"
                         size="sm"
-                        className="h-8 rounded-lg text-xs text-red-600"
+                        className="text-[var(--ky-danger)]"
                         onClick={() => {
                           persistSkills(config.skills.filter((item) => item.key !== skill.key));
                           setExpanded(null);
@@ -238,16 +240,15 @@ const SkillsSection = () => {
                       >
                         <Trash2 className="size-3.5" />
                         Remove
-                      </Button>
+                      </KyraButton>
                     )}
-                    <Button
+                    <KyraButton
                       size="sm"
-                      className="h-8 rounded-lg text-xs"
                       disabled={saving}
                       onClick={() => void saveDraft({ skills: config.skills })}
                     >
                       {saving ? "Saving..." : "Save skill"}
-                    </Button>
+                    </KyraButton>
                   </div>
                 </div>
               ) : null}
@@ -255,7 +256,7 @@ const SkillsSection = () => {
           );
         })}
         {!config.skills.length ? (
-          <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400">
+          <p className="rounded-xl border border-dashed border-[var(--ky-border)] px-4 py-8 text-center text-xs text-[var(--ky-text-secondary)]">
             No skills yet. Add a pre-built capability or create a custom one.
           </p>
         ) : null}

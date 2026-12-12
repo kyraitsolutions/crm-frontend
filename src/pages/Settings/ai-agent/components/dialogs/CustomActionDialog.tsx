@@ -1,5 +1,5 @@
+import { KyraButton, KyraCombobox } from "@/components/kyra";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,13 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ToastMessageService } from "@/services";
 import clsx from "clsx";
 import { Trash2 } from "lucide-react";
@@ -33,7 +26,7 @@ import {
 } from "../../utils/action.utils";
 
 const toast = new ToastMessageService();
-const field = "text-xs font-medium text-slate-600";
+const field = "text-xs font-medium text-[var(--ky-text-secondary)]";
 
 type RequestTab = "headers" | "params" | "auth";
 
@@ -65,24 +58,23 @@ const KvEditor = ({
             )
           }
         />
-        <Button
+        <KyraButton
           type="button"
           variant="ghost"
-          className="rounded-2xl"
           onClick={() => onChange(rows.filter((_, i) => i !== index))}
         >
           <Trash2 className="size-4" />
-        </Button>
+        </KyraButton>
       </div>
     ))}
-    <Button
+    <KyraButton
       type="button"
       variant="ghost"
-      className="rounded-xl px-0 text-primary"
+      className="px-0 text-primary"
       onClick={() => onChange([...rows, { key: "", value: "" }])}
     >
       + Add row
-    </Button>
+    </KyraButton>
   </div>
 );
 
@@ -186,7 +178,7 @@ const CustomActionDialog = ({
             />
           </div>
 
-          <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+          <p className="rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] p-3 text-xs leading-5 text-[var(--ky-text-secondary)]">
             Examples are sample customer phrases, not the API response. A URL with {"{id}"} runs
             after the customer picks one item from the list.
           </p>
@@ -203,31 +195,23 @@ const CustomActionDialog = ({
             </div>
             <div>
               <p className={field}>Sensitivity</p>
-              <Select
+              <KyraCombobox
+                aria-label="Sensitivity"
+                className="mt-1.5 w-full"
+                options={SENSITIVITY_OPTIONS}
                 value={form.sensitivity}
                 onValueChange={(sensitivity) => setForm((prev) => ({ ...prev, sensitivity }))}
-              >
-                <SelectTrigger className="input-field mt-1.5 w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  {SENSITIVITY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between">
               <p className={field}>Examples (optional, 1-5)</p>
-              <Button
+              <KyraButton
                 type="button"
                 variant="ghost"
-                className="rounded-xl text-primary"
+                className="text-primary"
                 onClick={() =>
                   setForm((prev) =>
                     prev.examples.length >= 5
@@ -237,7 +221,7 @@ const CustomActionDialog = ({
                 }
               >
                 + Add example
-              </Button>
+              </KyraButton>
             </div>
             <div className="mt-2 space-y-2">
               {form.examples.map((example, index) => (
@@ -268,10 +252,10 @@ const CustomActionDialog = ({
               value={curl}
               onChange={(e) => setCurl(e.target.value)}
             />
-            <Button
+            <KyraButton
               type="button"
-              variant="outline"
-              className="mt-2 rounded-xl"
+              variant="secondary"
+              className="mt-2"
               onClick={() => {
                 const parsed = parseCurl(curl);
                 if (!parsed.endpoint) {
@@ -288,27 +272,20 @@ const CustomActionDialog = ({
               }}
             >
               Apply cURL
-            </Button>
+            </KyraButton>
           </div>
 
           <div>
             <p className={field}>Request</p>
             <div className="mt-1 flex gap-2">
-              <Select
+              <KyraCombobox
+                aria-label="Request method"
+                className="w-28 shrink-0"
+                searchable={false}
+                options={HTTP_METHODS.map((method) => ({ value: method, label: method }))}
                 value={form.method}
                 onValueChange={(method) => setForm((prev) => ({ ...prev, method }))}
-              >
-                <SelectTrigger className="input-field w-28">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  {HTTP_METHODS.map((method) => (
-                    <SelectItem key={method} value={method}>
-                      {method}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
               <Input
                 className="input-field"
                 placeholder="https://fakestoreapi.com/products"
@@ -316,7 +293,7 @@ const CustomActionDialog = ({
                 onChange={(e) => setForm((prev) => ({ ...prev, endpoint: e.target.value }))}
               />
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
               For one product after a tap, use the same URL plus {"{id}"}, for example
               https://fakestoreapi.com/products/{"{id}"}.
             </p>
@@ -342,12 +319,12 @@ const CustomActionDialog = ({
               />
             </div>
           </div>
-          <p className="-mt-2 text-xs text-slate-400">
+          <p className="-mt-2 text-xs text-[var(--ky-text-secondary)]">
             Image field is the JSON key for the photo, usually image. What happens after a product
             is tapped is a ground rule on the Voice tab.
           </p>
 
-          <div className="flex gap-4 border-b border-slate-200 text-sm">
+          <div className="flex gap-4 border-b border-[var(--ky-border)] text-sm">
             {(["headers", "params", "auth"] as const).map((tab) => (
               <button
                 key={tab}
@@ -355,8 +332,8 @@ const CustomActionDialog = ({
                 className={clsx(
                   "border-b-2 px-1 pb-2 capitalize",
                   requestTab === tab
-                    ? "border-slate-900 font-medium text-slate-900"
-                    : "border-transparent text-slate-500",
+                    ? "border-[var(--ky-text)] font-medium text-[var(--ky-text)]"
+                    : "border-transparent text-[var(--ky-text-secondary)]",
                 )}
                 onClick={() => setRequestTab(tab)}
               >
@@ -380,20 +357,18 @@ const CustomActionDialog = ({
           ) : null}
           {requestTab === "auth" ? (
             <div className="space-y-3">
-              <Select
+              <KyraCombobox
+                aria-label="Authentication"
+                className="w-full"
+                options={[
+                  { value: "none", label: "No auth" },
+                  { value: "bearer", label: "Bearer token" },
+                ]}
                 value={form.authType}
-                onValueChange={(authType: "none" | "bearer") =>
-                  setForm((prev) => ({ ...prev, authType }))
+                onValueChange={(authType) =>
+                  setForm((prev) => ({ ...prev, authType: authType as "none" | "bearer" }))
                 }
-              >
-                <SelectTrigger className="input-field w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  <SelectItem value="none">No auth</SelectItem>
-                  <SelectItem value="bearer">Bearer token</SelectItem>
-                </SelectContent>
-              </Select>
+              />
               {form.authType === "bearer" ? (
                 <Input
                   className="input-field"
@@ -408,32 +383,30 @@ const CustomActionDialog = ({
         </div>
 
         <div className="flex items-start justify-between gap-3">
-          <Button
+          <KyraButton
             type="button"
-            variant="outline"
-            className="rounded-2xl"
+            variant="secondary"
             disabled={testing}
             onClick={() => void testCall()}
           >
             {testing ? "Testing..." : "Test call"}
-          </Button>
+          </KyraButton>
           {preview ? (
-            <pre className="max-h-32 flex-1 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+            <pre className="max-h-32 flex-1 overflow-auto whitespace-pre-wrap rounded-xl bg-[var(--ky-bg-surface-sunken)] p-3 text-xs text-[var(--ky-text)]">
               {preview}
             </pre>
           ) : (
-            <p className="pt-2 text-xs text-slate-400">
+            <p className="pt-2 text-xs text-[var(--ky-text-secondary)]">
               Try GET https://fakestoreapi.com/products before saving.
             </p>
           )}
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" className="rounded-2xl" onClick={() => onOpenChange(false)}>
+          <KyraButton variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
-          </Button>
-          <Button
-            className="rounded-2xl"
+          </KyraButton>
+          <KyraButton
             onClick={() => {
               if (!form.name.trim()) {
                 toast.error("Action name is required");
@@ -452,7 +425,7 @@ const CustomActionDialog = ({
             }}
           >
             Save changes
-          </Button>
+          </KyraButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

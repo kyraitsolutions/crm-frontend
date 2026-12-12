@@ -1,14 +1,7 @@
+import { KyraButton, KyraCombobox } from "@/components/kyra";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import {
   RESPONSE_LENGTH_OPTIONS,
@@ -30,43 +23,27 @@ const VoiceSection = () => {
         <div className="grid gap-5 md:grid-cols-3">
           <div>
             <p className={fieldLabel}>Preset</p>
-            <Select
+            <KyraCombobox
+              aria-label="Preset"
+              className="mt-1.5 w-full"
+              options={VOICE_PRESET_OPTIONS}
               value={config.voice.preset}
               onValueChange={(preset) =>
                 patchConfig({ voice: { ...config.voice, preset } })
               }
-            >
-              <SelectTrigger className="input-field mt-1.5 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                {VOICE_PRESET_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
           <div>
             <p className={fieldLabel}>Response length</p>
-            <Select
+            <KyraCombobox
+              aria-label="Response length"
+              className="mt-1.5 w-full"
+              options={RESPONSE_LENGTH_OPTIONS}
               value={config.voice.responseLength}
               onValueChange={(responseLength) =>
                 patchConfig({ voice: { ...config.voice, responseLength } })
               }
-            >
-              <SelectTrigger className="input-field mt-1.5 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                {RESPONSE_LENGTH_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
           <div>
             <p className={fieldLabel}>Language</p>
@@ -92,10 +69,10 @@ const VoiceSection = () => {
             }
           />
         </div>
-        <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 px-4 py-3">
+        <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-[var(--ky-border)] px-4 py-3">
           <div>
             <p className={fieldLabel}>WhatsApp buttons and lists</p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-[var(--ky-text-secondary)]">
               On, the agent can send buttons, lists, and links. Off, every reply is text only.
             </p>
           </div>
@@ -114,15 +91,14 @@ const VoiceSection = () => {
         title="Ground rules"
         description="Facts the agent must never invent."
         action={
-          <Button
-            variant="outline"
+          <KyraButton
+            variant="secondary"
             size="sm"
-            className="h-8 rounded-lg text-xs"
             onClick={() => patchConfig({ groundRules: [...config.groundRules, ""] })}
           >
             <Plus className="size-3.5" />
             Add
-          </Button>
+          </KyraButton>
         }
       >
         <div className="space-y-2.5">
@@ -138,10 +114,11 @@ const VoiceSection = () => {
                   patchConfig({ groundRules: next });
                 }}
               />
-              <Button
+              <KyraButton
                 variant="ghost"
-                size="icon"
-                className="mt-1 rounded-lg"
+                size="icon-sm"
+                aria-label={`Remove rule ${index + 1}`}
+                className="mt-1"
                 onClick={() =>
                   patchConfig({
                     groundRules: config.groundRules.filter((_, i) => i !== index),
@@ -149,7 +126,7 @@ const VoiceSection = () => {
                 }
               >
                 <Trash2 className="size-4" />
-              </Button>
+              </KyraButton>
             </div>
           ))}
         </div>
@@ -167,7 +144,7 @@ const VoiceSection = () => {
             ] as const
           ).map(([key, title]) => (
             <div key={key} className="flex items-center justify-between gap-4">
-              <p className="text-xs text-slate-700">{title}</p>
+              <p className="text-xs text-[var(--ky-text)]">{title}</p>
               <Switch
                 checked={Boolean(config.safety[key])}
                 onCheckedChange={(checked) =>

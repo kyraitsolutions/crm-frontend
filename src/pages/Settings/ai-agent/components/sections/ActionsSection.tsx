@@ -1,5 +1,5 @@
+import { KyraButton } from "@/components/kyra";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ToastMessageService } from "@/services";
 import { Copy, Pencil, Plus, Trash2, Zap } from "lucide-react";
@@ -45,7 +45,7 @@ const ActionsSection = () => {
         title="Actions"
         description="The agent calls a custom API when the customer message matches that action."
       >
-        <p className="mb-3 text-[10px] font-medium tracking-[0.14em] text-slate-400 uppercase">
+        <p className="mb-3 text-[10px] font-medium tracking-[0.14em] text-[var(--ky-text-secondary)] uppercase">
           Business
         </p>
         {business.length ? (
@@ -56,8 +56,8 @@ const ActionsSection = () => {
                 className={`flex items-center justify-between px-3.5 py-3 ${studioRow}`}
               >
                 <div>
-                  <p className="text-sm font-medium text-slate-900">{tool.name}</p>
-                  <p className="mt-0.5 text-xs text-slate-400">{tool.description}</p>
+                  <p className="text-sm font-medium text-[var(--ky-text)]">{tool.name}</p>
+                  <p className="mt-0.5 text-xs text-[var(--ky-text-secondary)]">{tool.description}</p>
                 </div>
                 <Switch
                   checked={tool.enabled}
@@ -81,10 +81,10 @@ const ActionsSection = () => {
         {groups.map(([group, tools]) => (
           <div key={group} className="space-y-2 mt-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ky-text-secondary)]">
                 {group.replaceAll("_", ", ")}
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--ky-text-secondary)]">
                 {tools.length} action{tools.length === 1 ? "" : "s"}
               </p>
             </div>
@@ -103,15 +103,15 @@ const ActionsSection = () => {
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-medium text-slate-950">{tool.name}</p>
-                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+                        <p className="text-sm font-medium text-[var(--ky-text)]">{tool.name}</p>
+                        <span className="rounded-md bg-[var(--ky-bg-surface-sunken)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ky-text-secondary)]">
                           {method}
                         </span>
                       </div>
                       {endpoint ? (
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">{endpoint}</p>
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--ky-text-secondary)]">{endpoint}</p>
                       ) : (
-                        <p className="mt-0.5 font-mono text-[11px] text-slate-400">{tool.key}</p>
+                        <p className="mt-0.5 font-mono text-[11px] text-[var(--ky-text-secondary)]">{tool.key}</p>
                       )}
                     </div>
                   </div>
@@ -120,32 +120,33 @@ const ActionsSection = () => {
                     <span className="mr-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                       Connected
                     </span>
-                    <Button
+                    <KyraButton
                       variant="ghost"
-                      size="icon"
-                      className="rounded-xl"
+                      size="icon-sm"
+                      aria-label={`Copy ${tool.name} endpoint`}
                       onClick={() => {
                         void navigator.clipboard.writeText(endpoint || tool.key);
                         toast.success("Copied");
                       }}
                     >
                       <Copy className="size-4" />
-                    </Button>
-                    <Button
+                    </KyraButton>
+                    <KyraButton
                       variant="ghost"
-                      size="icon"
-                      className="rounded-xl"
+                      size="icon-sm"
+                      aria-label={`Edit ${tool.name}`}
                       onClick={() => {
                         setEditing(tool);
                         setOpen(true);
                       }}
                     >
                       <Pencil className="size-4" />
-                    </Button>
-                    <Button
+                    </KyraButton>
+                    <KyraButton
                       variant="ghost"
-                      size="icon"
-                      className="rounded-xl text-red-500"
+                      size="icon-sm"
+                      aria-label={`Remove ${tool.name}`}
+                      className="text-[var(--ky-danger)]"
                       onClick={() =>
                         patchConfig({
                           tools: config.tools.filter((item) => item.key !== tool.key),
@@ -153,7 +154,7 @@ const ActionsSection = () => {
                       }
                     >
                       <Trash2 className="size-4" />
-                    </Button>
+                    </KyraButton>
                   </div>
                 </div>
               );
@@ -163,7 +164,7 @@ const ActionsSection = () => {
 
         <button
           type="button"
-          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-3 text-xs font-medium text-slate-600 transition-colors hover:border-primary/40 hover:bg-white hover:text-primary"
+          className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--ky-border-strong)] bg-[var(--ky-bg-surface-sunken)] px-4 py-3 text-xs font-medium text-[var(--ky-text-secondary)] transition-colors hover:border-primary/40 hover:bg-[var(--ky-bg-surface)] hover:text-primary"
           onClick={() => {
             setEditing(null);
             setOpen(true);
@@ -179,7 +180,7 @@ const ActionsSection = () => {
           {system.map((tool) => (
             <span
               key={tool.key}
-              className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-[10px] text-slate-600"
+              className="rounded-lg bg-[var(--ky-bg-surface-sunken)] px-2 py-1 font-mono text-[10px] text-[var(--ky-text-secondary)]"
             >
               {tool.key}
             </span>
@@ -190,7 +191,7 @@ const ActionsSection = () => {
           <div className="mt-4 space-y-3">
             {system.map((tool) => (
               <div key={tool.key} className={`flex items-center justify-between px-3.5 py-2.5 ${studioRow}`}>
-                <span className="text-xs text-slate-700">{tool.name}</span>
+                <span className="text-xs text-[var(--ky-text)]">{tool.name}</span>
                 <Switch
                   checked={tool.enabled}
                   onCheckedChange={(enabled) =>

@@ -9,7 +9,7 @@ type InteractiveReplyProps = {
 };
 
 const choiceClass =
-  "w-full cursor-pointer rounded-2xl border border-primary/20 bg-white px-2.5 py-1.5 text-left text-[12px] font-medium text-primary transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full cursor-pointer rounded-2xl border border-primary/20 bg-[var(--ky-bg-surface)] px-2.5 py-1.5 text-left text-[12px] font-medium text-primary transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50";
 
 type ReplyCard = NonNullable<NonNullable<TAgentInteractive["action"]>["cards"]>[number];
 type ReplyButton = NonNullable<NonNullable<TAgentInteractive["action"]>["buttons"]>[number];
@@ -66,18 +66,18 @@ const CarouselSlider = ({
 
   return (
     <div className="mt-2 space-y-2">
-      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+      <div className="relative overflow-hidden rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)]">
         {image ? (
           <img src={image} alt="" className="h-40 w-full object-cover" />
         ) : (
-          <div className="h-40 w-full bg-slate-100" />
+          <div className="h-40 w-full bg-[var(--ky-bg-surface-sunken)]" />
         )}
         {count > 1 ? (
           <>
             <button
               type="button"
               aria-label="Previous image"
-              className="absolute top-1/2 left-1.5 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm"
+              className="absolute top-1/2 left-1.5 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[var(--ky-bg-surface)] text-[var(--ky-text)] shadow-sm"
               onClick={() => show(index - 1)}
             >
               <ChevronLeft className="size-4" />
@@ -85,7 +85,7 @@ const CarouselSlider = ({
             <button
               type="button"
               aria-label="Next image"
-              className="absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm"
+              className="absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[var(--ky-bg-surface)] text-[var(--ky-text)] shadow-sm"
               onClick={() => show(index + 1)}
             >
               <ChevronRight className="size-4" />
@@ -96,7 +96,7 @@ const CarouselSlider = ({
           </>
         ) : null}
       </div>
-      {card.body?.text ? <p className="text-[12px] leading-4 text-slate-700">{card.body.text}</p> : null}
+      {card.body?.text ? <p className="text-[12px] leading-4 text-[var(--ky-text)]">{card.body.text}</p> : null}
       {link ? (
         <a href={link} target="_blank" rel="noreferrer" className={`${choiceClass} block text-center`}>
           {card.action?.parameters?.display_text || "Open"}
@@ -109,7 +109,7 @@ const CarouselSlider = ({
               key={dot}
               type="button"
               aria-label={`Show image ${dot + 1}`}
-              className={`size-1.5 cursor-pointer rounded-full ${dot === index ? "bg-primary" : "bg-slate-300"}`}
+              className={`size-1.5 cursor-pointer rounded-full ${dot === index ? "bg-primary" : "bg-[var(--ky-border-strong)]"}`}
               onClick={() => setIndex(dot)}
             />
           ))}
@@ -139,7 +139,7 @@ const InteractiveReply = ({ interactive, disabled, onChoose }: InteractiveReplyP
     if (!rows.length) return null;
     return (
       <div className="mt-2 flex flex-col gap-1.5">
-        <p className="text-[11px] font-medium text-slate-400">{action?.button || "Options"}</p>
+        <p className="text-[11px] font-medium text-[var(--ky-text-secondary)]">{action?.button || "Options"}</p>
         {rows.map((row) => (
           <button
             key={row.id || row.title}
@@ -150,7 +150,7 @@ const InteractiveReply = ({ interactive, disabled, onChoose }: InteractiveReplyP
           >
             <span className="block">{row.title}</span>
             {row.description ? (
-              <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
+              <span className="mt-0.5 block text-[11px] font-normal text-[var(--ky-text-secondary)]">
                 {row.description}
               </span>
             ) : null}

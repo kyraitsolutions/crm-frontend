@@ -1,14 +1,6 @@
+import { KyraButton, KyraCheckbox, KyraCombobox } from "@/components/kyra";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Trash2 } from "lucide-react";
 import { SKILL_CONTACT_ATTRIBUTES } from "../../constants/skill-catalog.constant";
 import type { TAiAgentSkillCollectField } from "../../types/ai-agent.type";
@@ -51,43 +43,32 @@ const SkillCollectFields = ({
           value={draft.question}
           onChange={(e) => setDraft((prev) => ({ ...prev, question: e.target.value }))}
         />
-        <Select
-          value={draft.attribute || undefined}
+        <KyraCombobox
+          aria-label="Contact attribute"
+          className="w-full"
+          options={SKILL_CONTACT_ATTRIBUTES}
+          placeholder="Select an attribute"
+          value={draft.attribute || ""}
           onValueChange={(attribute) => setDraft((prev) => ({ ...prev, attribute }))}
-        >
-          <SelectTrigger className="input-field w-full">
-            <SelectValue placeholder="Select An Attribute..." />
-          </SelectTrigger>
-          <SelectContent className="rounded-xl">
-            {SKILL_CONTACT_ATTRIBUTES.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-xs text-slate-600">
-          <Checkbox
-            checked={draft.required}
-            onCheckedChange={(checked) =>
-              setDraft((prev) => ({ ...prev, required: Boolean(checked) }))
-            }
-          />
-          Required
-        </label>
-        <Button
+        <KyraCheckbox
+          id="skill-field-required"
+          label="Required"
+          checked={draft.required}
+          onCheckedChange={(required) => setDraft((prev) => ({ ...prev, required }))}
+        />
+        <KyraButton
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
-          className="h-8 rounded-lg text-xs"
           disabled={!draft.question.trim() || !draft.attribute.trim()}
           onClick={addVariable}
         >
           + Add variable
-        </Button>
+        </KyraButton>
       </div>
 
       {fields.length ? (
@@ -95,25 +76,26 @@ const SkillCollectFields = ({
           {fields.map((field, index) => (
             <div
               key={`${field.attribute}-${index}`}
-              className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-white px-3 py-2"
+              className="flex items-start justify-between gap-3 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 py-2"
             >
               <div className="min-w-0">
-                <p className="text-xs text-slate-800">{field.question}</p>
-                <p className="mt-0.5 text-[11px] text-slate-400">
+                <p className="text-xs text-[var(--ky-text)]">{field.question}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--ky-text-secondary)]">
                   {SKILL_CONTACT_ATTRIBUTES.find((item) => item.value === field.attribute)
                     ?.label || field.attribute}
                   {field.required ? " · required" : ""}
                 </p>
               </div>
-              <Button
+              <KyraButton
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="rounded-lg text-slate-400 hover:text-red-500"
+                size="icon-sm"
+                aria-label={`Remove ${field.attribute || "field"}`}
+                className="text-[var(--ky-text-secondary)] hover:text-[var(--ky-danger)]"
                 onClick={() => onChange(fields.filter((_, i) => i !== index))}
               >
                 <Trash2 className="size-4" />
-              </Button>
+              </KyraButton>
             </div>
           ))}
         </div>

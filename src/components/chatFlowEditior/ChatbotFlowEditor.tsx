@@ -284,7 +284,7 @@ function FlowEditor() {
         : { text: flowId ? "Draft" : "New", tone: "neutral" as const };
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-[520px] flex-col bg-[var(--ky-bg-canvas)]">
+    <div className="flex h-[calc(100dvh_-_8rem_-_env(safe-area-inset-bottom))] sm:h-[calc(100dvh-4rem)] min-h-[520px] flex-col bg-[var(--ky-bg-canvas)]">
       {/* Top bar */}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-4 py-2.5 sm:px-5">
         <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-3">

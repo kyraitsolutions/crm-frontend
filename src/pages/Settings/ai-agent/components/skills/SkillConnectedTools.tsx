@@ -1,11 +1,4 @@
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { KyraButton, KyraCombobox } from "@/components/kyra";
 import { X } from "lucide-react";
 import type { TAiAgentToolConfig } from "../../types/ai-agent.type";
 import { fieldHint, fieldLabel } from "../layout/StudioSection";
@@ -42,12 +35,12 @@ const SkillConnectedTools = ({
           {connected.map((tool) => (
             <span
               key={tool.key}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 py-1 text-xs text-[var(--ky-text)]"
             >
               {tool.name}
               <button
                 type="button"
-                className="rounded-full p-0.5 text-slate-400 hover:text-slate-700"
+                className="rounded-full p-0.5 text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]"
                 onClick={() => onDisconnect(tool.key)}
                 aria-label={`Disconnect ${tool.name}`}
               >
@@ -59,26 +52,20 @@ const SkillConnectedTools = ({
       ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Select
-          key={connectedKeys.join("|")}
+        <KyraCombobox
+          aria-label="Connect an existing API"
+          className="w-full"
+          options={available.map((tool) => ({ value: tool.key, label: tool.name }))}
+          placeholder="Connect an existing API"
+          emptyText="No APIs left to connect"
+          value=""
           onValueChange={(key) => {
             if (key) onConnect(key);
           }}
-        >
-          <SelectTrigger className="input-field w-full">
-            <SelectValue placeholder="Connect An Existing API..." />
-          </SelectTrigger>
-          <SelectContent className="rounded-xl">
-            {available.map((tool) => (
-              <SelectItem key={tool.key} value={tool.key}>
-                {tool.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button type="button" size="sm" className="h-8 shrink-0 rounded-lg text-xs" onClick={onDefineNew}>
+        />
+        <KyraButton type="button" size="sm" className="shrink-0" onClick={onDefineNew}>
           Define a new API
-        </Button>
+        </KyraButton>
       </div>
     </div>
   );
