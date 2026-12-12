@@ -1,18 +1,20 @@
 import { useAuthStore } from "@/stores";
-import CompanyProfileForm from "./components/CompanyProfile";
 import CompanyProfileView from "./components/CompanyProfileForm";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { OrganizationService } from "@/services/organization.service";
+import { validatePhone } from "@/utils/phone.utils";
+import type { TAddress } from "@/components/kyra/kyra-address-fields";
+import { ToastMessageService } from "@/services";
 
 type FormDataType = {
   name: string;
   address: {
-    line1: string,
-    line2: string,
-    city: string,
-    state: string,
-    country: string,
-    pincode: string,
+    line1: string;
+    line2: string;
+    city: string;
+    state: string;
+    country: string;
+    pincode: string;
   };
   website: string;
   phone: string;
@@ -48,8 +50,11 @@ const initialData: FormDataType = {
   taxId: "",
   companySize: "",
   currency: "",
-  slug: ""
+  slug: "",
 };
+
+// The edit form carries the country/state lists: loaded on "Edit", not with every page.
+const CompanyProfileForm = lazy(() => import("./components/CompanyProfile"));
 
 const CompanyDetails = () => {
   const { user } = useAuthStore((state) => state);
@@ -113,21 +118,63 @@ const CompanyDetails = () => {
   /* =========================
      SAVE HANDLER
   ========================= */
+  const [phoneError, setPhoneError] = useState<string>();
+  const [addressErrors, setAddressErrors] = useState<
+    Partial<Record<keyof TAddress, string>>
+  >({});
+
   const handleSave = async () => {
-    // console.log("Updated Data:", formData);
+    // Shared phone rules (optional). A stored number the field can't read is left as is.
+    const phone = String(formData.phone || "");
+    const phoneProblem = /^\+\d*$/.test(phone)
+      ? validatePhone(phone, { label: "company phone number" })
+      : undefined;
+    setPhoneError(phoneProblem);
+    if (phoneProblem) {
+      document.getElementById("company-phone")?.focus();
+      return;
+    }
+    // Same address rules as onboarding (state of the country, PIN / ZIP format and state).
+    const address = Object.fromEntries(
+      Object.entries(formData.address ?? {}).map(([k, v]) => [
+        k,
+        String(v ?? ""),
+      ]),
+    ) as TAddress;
+    const { validateAddress, verifyPostalCode } =
+      await import("@/components/kyra/kyra-address-fields");
+    const problems = validateAddress(address);
+    if (!problems.pincode) {
+      const pincode = await verifyPostalCode(address);
+      if (pincode) problems.pincode = pincode;
+    }
+    setAddressErrors(problems);
+    const first = Object.keys(problems).find(
+      (k) => problems[k as keyof TAddress],
+    );
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
     try {
-      const res = await organizationService.updateOrganizationProfile(user?.organization?.id as string, { ...formData, slug: formData.slug });
+      const res = await organizationService.updateOrganizationProfile(
+        user?.organization?.id as string,
+        { ...formData, slug: formData.slug },
+      );
 
       // console.log(res)
       if (res.status === 200) {
-        fetchCompanyDetails()
+        fetchCompanyDetails();
         setIsEdit(false);
       }
     } catch (err) {
-      console.log(err);
+      // Was silent: the server's reason (e.g. "Enter a valid PIN code for India.") is shown now.
+      new ToastMessageService().error(
+        (err as { message?: string })?.message ||
+          "Couldn't save the company details. Try again.",
+      );
     }
   };
-
 
   return (
     <div className="p-10 mx-24">
@@ -141,13 +188,24 @@ const CompanyDetails = () => {
           {/* <OrganizationInfo user={user} /> */}
         </>
       ) : (
-        <CompanyProfileForm
-          formData={formData}
-          setFormData={setFormData}
-          onCancel={() => setIsEdit(false)}
-          onSave={handleSave}
-          isEdit={isEdit}
-        />
+        <Suspense fallback={null}>
+          <CompanyProfileForm
+            formData={formData}
+            setFormData={setFormData}
+            onCancel={() => setIsEdit(false)}
+            onSave={handleSave}
+            phoneError={phoneError}
+            onPhoneEdited={() => setPhoneError(undefined)}
+            addressErrors={addressErrors}
+            onAddressEdited={(keys: string[]) =>
+              setAddressErrors((current) => ({
+                ...current,
+                ...Object.fromEntries(keys.map((k) => [k, undefined])),
+              }))
+            }
+            isEdit={isEdit}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { useEffect, useRef, useState } from "react";
 import { endOfDay, startOfDay } from "date-fns";
 import { Search, X } from "lucide-react";
@@ -11,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DateRangePicker } from "@/components/common/DateRangePicker";
+import { KyraDateRangePicker } from "@/components/kyra";
 import { ACTION_CONFIG } from "../config/action.config";
 import { ENTITY_CONFIG } from "../config/entity.config";
 
@@ -117,9 +118,20 @@ export const ActivityLogHeader = ({
           </SelectContent>
         </Select>
 
-        <DateRangePicker
-          dateRange={filters.dateRange}
-          onDateRangeChange={(range) => onChange({ ...filters, dateRange: range })}
+        <KyraDateRangePicker
+          label="Activity date"
+          allowClear
+          align="end"
+          value={{
+            from: filters.dateRange?.from ? format(filters.dateRange.from, "yyyy-MM-dd") : "",
+            to: filters.dateRange?.to || filters.dateRange?.from ? format((filters.dateRange.to ?? filters.dateRange.from)!, "yyyy-MM-dd") : "",
+          }}
+          onChange={(range) =>
+            onChange({
+              ...filters,
+              dateRange: range.from ? { from: new Date(`${range.from}T00:00:00`), to: new Date(`${range.to || range.from}T00:00:00`) } : undefined,
+            })
+          }
         />
 
         {hasFilters ? (

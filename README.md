@@ -11,6 +11,8 @@ React 19 + TypeScript + Vite 7, Tailwind CSS v4, shadcn/ui (Radix), zustand, rea
 npm install
 # .env (not committed)
 #   VITE_API_URL=http://localhost:<backend-port>
+#   VITE_SUPPORT_URL=   (optional: help button link; hidden when empty)
+# See .env.example for every variable.
 npm run dev          # http://localhost:5173
 ```
 
@@ -62,6 +64,32 @@ The Figma design system is in code as **`--ky-*` CSS tokens**. These sit **next 
 Use **framer-motion** (already a dependency) with the shared presets in [`src/lib/motion.ts`](src/lib/motion.ts): `fadeUp`, `fadeIn`, `staggerContainer()`, `alertSlide`, `shake`, `floatLoop()`.
 Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so users who prefer reduced motion get fades only.
 
+## Auth code map (where to look when something breaks)
+
+```
+src/components/kyra/          reusable on any page (ky-* tokens)
+  kyra-logo · kyra-checkbox · kyra-radio-group · otp-code-input · password-strength
+src/hooks/use-countdown.ts    "Resend in 0:30" timers
+src/utils/password.utils.ts   password rules (same as backend) + strength score
+
+src/pages/Auth/
+  Login/login.page.tsx        step switcher only (password → OTP request → OTP code)
+  Register/register.page.tsx  layout + form + ID card wiring only
+  components/
+    layout/   auth-layout (shell, theme) · brand-panel · benefit-showcase · product-previews · form-backdrop
+    form/     auth-heading · auth-alert · auth-field (+ PasswordToggle) · auth-buttons (primary, link, Google, back, divider)
+    login/    password-sign-in-step · otp-request-step · otp-code-step   (each owns its fields, errors and API call)
+    register/ register-form · account-card-preview · member-id-card · setup-progress
+    recovery/ forgot-email-step · check-inbox-step · set-password-step · password-updated · reset-link-problem · recovery-illustration
+  ForgotPassword/forgotPassword.page.tsx   email → check inbox (link or code) → new password → done
+  ResetPassword/reset-password.page.tsx    opened from the email link (#token=…), public even when signed in
+  hooks/      use-send-login-code · use-send-reset-email · use-register-form (all sign-up state and rules)
+  utils/      auth-errors (API error → message) · auth-validation · auth-session (cookie, Google redirect) · mail-provider ("Open Gmail")
+  components/layout/auth-steps.tsx   step cross-fade + shake, shared by Login and recovery
+```
+
+Rule: a component goes in `src/components/kyra/` only if another area can use it; anything auth-specific stays in `src/pages/Auth/components/`.
+
 ## Status tracker
 
 ### Done (branch `fix/login`)
@@ -72,22 +100,238 @@ Wrap a page in `<MotionConfig reducedMotion="user">` (as `AuthLayout` does), so 
 - [x] Login fixes: the password field was plain text (now masked, with show/hide); the error message was always "Invalid username and password" (now specific: wrong credentials, network, rate limit, server); a 200 response without a token is no longer silently ignored; email is trimmed (case kept, because the backend matches email exactly); double submit is blocked; `autocomplete` works for password managers; the dead "Continue with Apple" button is removed
 - [x] The "Enable notifications" overlay no longer covers the login form (it now appears only after sign-in)
 - [x] Login tests: success, wrong credentials, network down, missing token, validation, password mask, loading state
+- [x] Login rebuilt from Figma "N1 · Authentication" (desktop 1440 / tablet 834 / phone 390): Google, email + password, Remember me (30 days on, 7 days off), Forgot password, "Sign in with OTP instead", "New to Kyra? Create account"
+- [x] Sign in with OTP (email): request → six-digit code → verify; resend countdown; invalid / expired states. Phone/SMS is shown but returns "SMS codes aren't available yet" (no phone field or SMS provider on the backend)
+- [x] Brand panel: WhatsApp inbox / Lead tracking / Campaigns switch the product preview; they also auto-rotate every 5 s (paused on hover/focus, off for reduced motion); brand-tinted gradient; legal footer
+- [x] Light/dark switch on the sign-in screens only (`_kyra-auth-mode` in localStorage, scoped `.dark` wrapper, so the dashboard is unaffected)
+- [x] Subtle SVG backdrop behind the form (static dot grid + rings); no blur filters, so it stays cheap to paint
+- [x] `KyraLoader` (`components/Loader/kyra-loader.tsx`): branded CSS-only loader
+- [x] Google callback: Figma "Loading" and "Failed" screens; a missing token now shows "Google sign-in failed" instead of a loader that never ends
+- [x] Login tests extended: OTP success, invalid code, expired code, SMS not available
+- [x] Removed `console.log` calls in `AuthService` (one logged the new password on reset)
+- [x] Register rebuilt from Figma "11 · Create account" (7:124) on `AuthLayout`: Google, first/last name, work email, phone, password with strength meter + rule checklist, confirm password, Terms checkbox, "Already have an account? Sign in". Fixes: password was shown as plain text, the API response (token) was logged to the console, the Google URL was hard-coded to production, the Apple button did nothing. `409` offers "Go to sign in". Same password rules as the backend
+- [x] Brand panel tabs are side by side (segmented control). The active pill slides between tabs and a pink outline traces around it as the rotation timer (one CSS stroke animation)
+- [x] Light mode: soft grey canvas with brand washes; the form sits directly on it (no card or border)
+- [x] Register left panel: a "Kyra member ID" card fills in live as the user types (initials, name, email, phone, password strength), with a 4-step progress list; it switches to "Ready" with one light sweep when complete. "Back to sign in" at the top of the form. `AuthLayout` takes an `aside` prop for page-specific panel content
+- [x] Auth code split into small components, hooks and utils (see "Auth code map"); pages are now ~80 and ~30 lines
+- [x] Motion slowed and softened: presets in `lib/motion.ts` (0.6 s ease-out), slower stagger, gentler tab spring, rotation every 6.5 s
+- [x] Checkbox and radio redone: 18px box/circle with an animated tick/dot, readable in light and dark
+- [x] Register tests: success payload (email lowercased, phone normalised), client validation blocks the API, already-registered → sign in
+- [x] Password recovery from Figma 13–16 on `AuthLayout`: Forgot password → Check your inbox (Open Gmail/Outlook/Yahoo/iCloud when the domain is known, resend with a 30 s timer, "Have a code? Enter it instead") → Set new password (same meter and rules as sign-up) → Password updated. No auto-redirect
+- [x] `/reset-password#token=…` for the email link: checks the link first and shows "expired" / "already used" / "not valid" with "Request a new link". The token is removed from the address bar on load. Public even if someone is signed in on that browser
+- [x] Removed the old `components/ForgotPassword.tsx` (logged the reset token and API responses; accepted 8-char passwords the backend now refuses)
+- [x] Recovery tests: send, Open Gmail, validation, rate limit, code → new password → done, expired code, weak/mismatched password, link valid / expired / missing / already used
+- [x] `vitest` `testTimeout` 15 s: form tests that type character by character hit the 5 s default on a busy machine
 
-### Next
+### Done on `fix/onboarding`: workspace setup (Figma "N1 · Onboarding", 7:203–7:220)
 
-- [ ] Compare the login page against the Figma "Login (all states)" frames when the Figma connector is available, and adjust spacing and copy
-- [ ] Register, Forgot password, OTP, Reset password and Google callback on `AuthLayout`
-- [ ] "Remember me" (needs a decision on session length with the backend JWT expiry)
-- [ ] Settings → Appearance (brand swatches + Light/Dark/System) using `ThemeUtils`
-- [ ] App shell: sidebar and top bar on the `ky-*` tokens
+- [x] New `/on-boarding` flow (`pages/Onboarding/`): Personal information → Company information → Workspace goals → Connect channels → Invite team → Workspace ready. Desktop step list (288px), phone/tablet "Step N of 4" progress bar, sticky Back / Continue bar
+- [x] "Continue" on Workspace goals sends **one** request that creates the workspace (company, address, GSTIN, currency, policies, your name/role/phone/photo, goals). A retry after a lost response (`409 ORGANIZATION_EXISTS`) carries on instead of failing
+- [x] **Progress saved to the database:** every "Continue" on steps 1–2 saves the draft (`PUT /organization/onboarding/draft`), so there is no separate Save button. Signing in again (any device) resumes on the saved step with the fields filled; the newer copy wins against the tab's `sessionStorage` copy (kept so a refresh never loses typing). A failed save shows a "Progress not saved" warning but doesn't block. The draft is deleted when the workspace is created
+- [x] **Log out** button in the top bar: saves the draft first; if that fails it asks ("Your progress isn't saved" → "Log out anyway")
+- [x] Profile photo upload (PNG/JPG/WebP ≤ 5 MB) with progress, through the presigned URL
+- [x] Country → state from `country-state-city`; currency follows the country; GSTIN checked only for India
+- [x] Connect channels opens the existing WhatsApp / Instagram / Facebook / Chatbot settings pages; "Skip for now" per channel. Invite team uses `POST /team` (roles from `/roles`, Owner hidden, Account manager by default) and shows per-email errors
+- [x] Icons from Lucide / react-icons (no Figma SVG files). "Take a quick tour" left out: there is no tour yet
+- [x] `/on-boarding` is lazy-loaded: the country/state data (~690 kB) is no longer in the main bundle
+- [x] The "Enable notifications" overlay no longer covers onboarding (shows once they reach the dashboard)
+- [x] Removed the old `pages/on-boarding/*` (single long form) and the `console.log` calls in `ProtectedOnly`
+- [x] Uploads send the exact `Content-Type` the URL was signed with (`uploadFileToS3WithPresignedUrl(…, contentType)`)
+- [x] **`KyraCombobox` / `KyraSelectField`** (`components/kyra`): the one dropdown for the whole app. Field-style trigger, popover list (Radix Popover + cmdk), a search box when there are **more than 3** options (`SEARCH_THRESHOLD`), keyboard (↓/Enter/Esc, type to filter), optional `leading` (flag/icon), `hint` and `keywords`. Replaces the native `<select>` in onboarding
+- [x] **`KyraPhoneField`**: searchable country picker with SVG flags (emoji flags show as letters on Windows) + calling code; as-you-type formatting; value in E.164; changing the country keeps the digits typed. Validated against the country's numbering plan (`react-phone-number-input`, already installed)
+- [x] **Country detection** (`utils/detect-country.ts`, `useDetectedCountry`): time zone → country (handles old names like `Asia/Calcutta`), then the browser language region, then India. No IP lookup, nothing leaves the browser. Sets the phone country and the company country + currency until the user picks one
+- [x] Required/optional markers: red `*` + "Fields marked * are required", "(optional)" tags, `aria-required` (`KyraFieldLabel`; sign-in forms unchanged)
+- [x] Phone field shows numbers in international format without the code (`88204 45101`); the national format added India's trunk "0" (`088204 45101`) when the step was reopened
+- [x] Onboarding form follows the available width (container queries): 688px up to the 1440 Figma desktop, then 1040px with 3-column field grids and 2-column goal/channel cards, 1280px on very wide screens; 1 column on phones
+- [x] **Country code on every phone input** (`KyraPhoneField`): sign-up, phone OTP sign-in, Create/Edit contact, Add lead (phone + WhatsApp), team member, My profile, Company profile, Make a call, WhatsApp test broadcast, WhatsApp template "Call phone" button, lead-form preview. Starts on the visitor's country (time zone), follows a saved number's country, validates per country. Old `CountryCodeSelect` and the import "Default country" use the same flag picker (`KyraCountrySelect`; import still has no default)
+- [x] Saved numbers in older shapes ("9876543210", "919876543210") are read as E.164 by `toE164`. Numbers the field can't read are saved unchanged unless the user types a new one (profile, team, company)
+- [x] What each form sends is unchanged in shape: E.164 for contacts/leads/profiles/calls (Twilio needs it); broadcast test keeps "919876543210"; the template button keeps country / "+91" / national digits. Contacts no longer assume 10-digit Indian numbers (any country)
+- [x] Dropdown lists (`KyraCombobox`) follow the dark sign-in theme (they render outside the page)
+- [x] **Light / Dark / System** (Figma "Settings · Appearance" → Interface mode): one saved preference (`_kyra-theme-mode`, default System; the old sign-in-only `_kyra-auth-mode` is carried over). One sun/moon button (`KyraThemeToggle`, animated, respects reduced motion) on the sign-in screens and in the onboarding top bar: a click picks Light or Dark; choosing System again belongs in Settings → Appearance. Follows the OS live in System, syncs across tabs, survives refresh (inline script in `index.html` paints it before the app loads)
+- [x] Applied only on screens built on the Kyra tokens: sign-in, sign-up, password reset, Google callback, onboarding (`useThemedScreen()`). The app loader keeps the current theme (`useThemedScreen("inherit")`), so sign-in → Google → onboarding never flashes light. **The dashboard stays light** until each module moves to `ky-*` tokens (~2,000 fixed light classes today); new redesigned screens add `useThemedScreen()`
+- [x] Dropdowns/popovers on themed screens are dark too (theme is on `<html>`); app loader moved to Kyra tokens
+- [x] "Enable notifications" prompt waits for the dashboard layout (`data-kyra-app-shell`). It covered onboarding after Google sign-in, because the URL still read `/dashboard` while onboarding loaded
+- [x] Onboarding "Log out" no longer wraps on 360px phones
+- [x] **One set of phone rules** (`utils/phone.utils.ts`, also exported from `components/kyra`): `validatePhone(value, { required, label, country })`, `phoneSchema()` for zod forms, `isPhoneValid`, `toE164`, `formatPhone`. Messages name the country and the field: "This WhatsApp number is too short for India.", "Check the country code of this phone number.", "Enter a valid mobile number for India." (`libphonenumber-js`, now a direct dependency)
+- [x] `KyraPhoneField` checks the number when you leave the box (not while typing, not when empty) and clears the message once it's fixed; `validationLabel` names the field; `role="alert"` + `aria-invalid`
+- [x] Used by: sign-up, phone OTP sign-in, onboarding, Create/Edit contact, Add lead (phone + WhatsApp), team member, My profile, Company profile (only when the number is edited), Make a call, WhatsApp test broadcast, WhatsApp template "Call phone" buttons (main + carousel). The template form now toasts its first error on submit (errors there had no visible message)
+- [x] **Address: Country → State → City → Address → PIN** (`KyraAddressFields`, `components/kyra/kyra-address-fields.tsx`; rules in `utils/address.utils.ts`). Each list follows the one before: a new country clears state, city and PIN; a new state clears the city. City list per state from `GET /geo/cities` (search, plus "Use “…”" for towns not listed). State hidden for countries without states; PIN field hidden where there are no postal codes (UAE, Hong Kong…); label follows the country (PIN code / ZIP code / Postcode)
+- [x] PIN / ZIP checked for the country's format ("Enter a valid PIN code for India."), then looked up when you leave the field: "✓ Kolkata, West Bengal", or "This PIN code is in Karnataka, not West Bengal." which blocks Continue. Unknown code → warning only; lookup down → never blocks. Before, State was a free text box when a country had no state list, and Chrome's saved addresses popped over it
+- [x] Used in onboarding and Settings → Company profile (edit form now lazy; its save errors were silent, now a toast). Country/state data left the main bundle (−670 kB, −144 kB gzip)
+- [x] `.env.example` added (no address keys on the frontend)
+- [x] Workspace goals use the sign-in / sign-up checkbox (`KyraCheckboxBox`, the box part of `KyraCheckbox`); the whole card stays clickable with a hidden native checkbox
+- [x] "Free trial isn't set up" (`TRIAL_PLAN_MISSING`) gets its own message instead of "Something went wrong"
+- [x] Fixed a flaky sign-in OTP test (it typed into the outgoing password form's Email field during the step animation)
+- [x] Onboarding tests: full flow + payload, validation and focus, draft after refresh, save on Continue, restore saved draft, log out (saved / save failed), server error, already-created retry, channel hand-off, failed invite
+
+ (Figma 12 · 7:136): needs a backend endpoint first
+- [ ] Terms and Privacy links: no pages yet (Figma "04 · Terms & Privacy")
+- [ ] "Remember me" sets the cookie lifetime only; the backend JWT expiry still decides the real session length
+- [ ] Account locked / Email not verified states are ready in the UI, but the backend does not send those codes yet
+- [ ] Phone OTP (SMS) needs a phone field on users and an SMS provider
+- [ ] Code-split routes (`React.lazy`): the main bundle is over 500 kB, which slows the first load of every page, including login (`/on-boarding` is already split)
+- [ ] Settings → Appearance "Whole workspace" + custom hex colour (needs a workspace setting on the backend)
+- [ ] Remove the old `components/app-sidebar.tsx`, `nav-main.tsx`, `nav-user.tsx`, `site-header.tsx` and `pages/Profile/UserProfile/pages/Profile.tsx` once the new shell has been live for a while (no longer used)
 - [ ] Migrate modules to the `ky-*` tokens one by one, then retire the legacy `--primary` (78% alpha pink) and `--radius: 0`
 - [ ] Unify icons on Lucide (Tabler is used in 9 files, react-icons in 37)
+- [ ] Move remaining dropdowns to `KyraSelectField` / `KyraCombobox` module by module (e.g. `components/common/CountryCodeSelect` in the WhatsApp template builder and broadcast dialog → `KyraPhoneField`)
+- [ ] Address suggestions (Google Places) and company auto-fill from the email domain: waiting for API keys
+
+### Done on `fix/sidebar-settings`: app shell + Settings (Figma "N2 Shell" 12:1028–12:1464, Settings 12:7522, Appearance 1:462)
+
+- [x] New sidebar (`components/shell/kyra-sidebar.tsx`): dark navy, Kyra logo, workspace switcher with search, sections Home / CRM / Marketing / Automation / Grow with Lucide icons and expandable groups, Notifications + Settings footer, plan card (plan name and the monthly allowance closest to its limit, or trial days left from the real trial dates), user menu with Profile / Settings / Log out. Accent colours follow the brand theme (`--ky-brand-*`)
+- [x] One menu definition for every layout (`components/shell/nav-config.ts`): each link sits behind the same permission its route checks, groups drop sub-pages the user can't open, and pages that don't exist yet (Deals, Tasks, Reports, …) are left out. The active link is the deepest match, so detail pages (`/leads/123`) and tool pages under `/settings` (`/settings/whatsapp/template-messages`) highlight the right item
+- [x] Groups (WhatsApp / Email Marketing, Meta, Channels): each sub-page has its own icon and hangs off a guide line under the parent icon; the open page lights its piece of the line in the brand colour (same icons in the collapsed-rail flyout)
+- [x] Collapse to a 72px rail with tooltips and hover/click flyouts for groups; remembered on the device
+- [x] Under 1024px: hamburger opens the sidebar as a drawer. Phones: bottom bar Home / Inbox / Leads / Marketing / More
+- [x] Top bar (`kyra-topbar.tsx`): breadcrumb + page title, search field with ⌘K / Ctrl K (now waits for a pause in typing instead of calling the API on every key), Add menu, notifications bell with unread count, help link (`VITE_SUPPORT_URL`, hidden when empty), avatar
+- [x] Settings layout: from 1024px the Account / Workspace / Billing / System menu is a panel docked beside the main sidebar, styled like the sidebar groups (group icon, page icons on a guide line, open page in the brand colour). Groups fold, and the whole panel folds to an icon rail with tooltips; both are remembered on the device. Phones/tablets: scrolling tabs with icons. Tool pages under `/settings` keep their own full-width layout
+- [x] Settings → Profile rebuilt: photo (PNG/JPG/WebP up to 5 MB, remove), full name, work email (read-only), phone (`KyraPhoneField`), time zone (searchable, with UTC offsets; old browser names like Asia/Calcutta shown as Asia/Kolkata). Fixes: saving showed nothing (no message, errors only in the console), the sidebar/header kept the old name until a reload, and the form posted every address field
+- [x] Settings → Appearance: Light / Dark / System and the 10 brand colours, applied straight away, with a live Light + Dark preview. Saved on the device ("whole workspace" and custom colours need a server setting; not offered yet)
+- [x] Tests: nav permissions and active matching, sidebar groups/rail, plan-card maths, settings menu, profile save payload and errors, appearance (143 tests in total)
+- [x] Light / dark button (sun / moon) in the top bar for every app page. The dashboard opens in light until the user picks a mode; the choice is saved on the device and survives reloads
+- [x] Dark mode for the older pages (`styles/kyra-dark-legacy.css`): inside the app content, dialogs and popovers, the gray/slate scales, `bg-white`, pastel backgrounds (`bg-*-50/100/200`), dark text shades and the common neutral hex colours switch to a dark palette. The brand colour no longer turns blue in dark
+- [x] Rounded corners everywhere: `--radius` was `0rem` (made every `rounded-sm/md/lg/xl` square); now 10px (sm 6 · md 8 · lg 10 · xl 14)
+
+### Done on `fix/leads`: Leads Centre list (Figma "Tables" 2:134 desktop, 2:1112 tablet, 2:1559 phone)
+
+- [x] New list (`pages/LeadCentre/list/`): heading, Add lead (+ Import CSV), card with lead count and Export, search, Filters panel (status with live counts, stage, source, owner incl. Unassigned), created-date presets + custom range, sort (newest, oldest, recent activity, name, score), Columns (show/hide, saved on the device), removable filter chips with Clear all
+- [x] Table: avatar + name + email, phone, source, stage (change it right in the row), status (Open / Pending / Closed), owner, score bar, last activity, created; sortable headers; row menu (open, copy phone, copy email). Phones get cards instead of the table
+- [x] Select rows (page checkbox with mixed state, "Select all N") → bulk bar: Assign, Change stage, Export; Export alone works for "all matching"
+- [x] Rows per page 10 / 25 / 50 / 100 and numbered pages
+- [x] The whole query lives in the URL (`?status=pending&sort=score&page=2`), so Back from a lead returns to the same filtered page and a link can be shared
+- [x] Fixes from the old list: it loaded twice on every change, search waited 2 s, the table was replaced by a spinner on every change, page size was stuck at 10, the "Today / This week / Last week" views were wrong (last week = this week), unread filter did nothing. New leads arriving live refresh the list
+- [x] Loading skeleton, "no leads yet" (Add / Import), "no leads match" (Clear filters), and an error with Try again
+- [x] Permissions: Add needs `leads.create`, stage/assign `leads.edit`, export `leads.export`
+- [x] `ApiService` can download files (`responseType: "blob"`)
+- [x] Summary cards above the list: Total leads, Open, Contacted, Follow up, Converted (with conversion %). Counts follow the search, owner, source and date filters; clicking a card filters the list (`?stage=…` / `?status=…`) and marks it active. A card whose stage is not set up in Settings → Lead status is greyed out with a hint. Phones scroll the cards sideways
+- [x] Download report: a one-page-plus PDF (`list/lead-report.ts`, jsPDF loaded only when clicked) for the current filters: KPIs, leads per day (chosen range or last 30 days), and breakdowns by stage, status, source and owner. Header actions are Download report, Export, Import CSV, Add lead; on phones they fold into a "More actions" menu
+- [x] "Assigned to" quick filter in the toolbar (Everyone / Unassigned / one person; several people still in Filters). With the Converted card it shows who converted what; the cards and report follow it
+- [x] Icons: column headers have icons; WhatsApp, Instagram, Meta and Google Ads sources show their brand mark (name in the tooltip), other sources show their name; a lead without a name gets a person icon instead of initials
+- [x] Tests: query ⇄ URL, payload, dates, loading, filtering, URL restore, bulk assign, permissions, error/empty states, summary cards, report, owner filter and icons (156 tests in total)
+- [ ] Not in this pass: bulk Delete / Tag / Send WhatsApp / Send email, column reordering and pinning, Priority column (no such field yet), lead detail redesign (only phone frames in Figma)
+- Old list components (`components/list/*`, `pages/leadCentre.page.tsx`) are no longer used; remove in the cleanup PR
+
+### Done on `fix/new-account-onboarding`: new accounts skipped onboarding
+
+- [x] Bug: after **Log out**, signing up (or in) in the same tab reused the previous user kept in memory. The route guard only loads the user when none is there, so a brand-new account was treated as already onboarded and sent to the dashboard (and a different person signing in briefly saw the previous person's workspace)
+- [x] Fix (`pages/Auth/utils/auth-session.ts`): `clearSession()` on every log out (sidebar, old nav menu, onboarding page) and `saveAuthToken()` on every sign-in / sign-up / Google return now also clear the user, workspace, permissions and workspace list in memory
+- [x] Checked in Chrome: log in → log out → create account in the same tab → onboarding form. Tests: `auth-session.test.ts` (158 tests in total)
+- No backend change; the backend branch has the same code as `fix/leads`
+
+### Done on `fix/onboarding-preview`: onboarding layout refresh
+
+- [x] Form sits right next to the step list (no longer centred in the page)
+- [x] Live preview on the right (1280px and wider, `components/onboarding-preview.tsx`): profile, company, address, goals, channels/team as typed, with a "Setup N% complete" bar; the section for the current step is highlighted
+- [x] Background art (inline SVG, decorative only): brand glow, dot grid, contour lines; works in light and dark
+- [x] Icons: each step in the list and each step heading; text fields (name, company, website, tax ID, policy links) get an icon inside the input (`AuthField` has a new optional `icon` prop)
+- [x] Log out moved from the top bar to the foot of the step list, under the signed-in name and email; on phones and tablets (no step list) it stays in the top bar
+- [x] Tests updated (158 in total)
+
+### Done on `fix/notifications`: bell panel (Figma "N10 Notifications" · Bell panel 51:7777 desktop, 51:7798 phone, 51:7819 empty)
+
+- [x] Rebuilt the panel the bell opens (`pages/Notification/`). Before, it was an `absolute` box inside the top bar, so it was positioned relative to the header, ran under/over the sidebar, was cut off or misplaced on pages with their own scroll or stacking, and was a fixed 400px (wider than a 390px phone)
+- [x] Now matches Figma: a 420×600 dropdown under the bell from 640px up, full screen on phones, portaled to `<body>` (Radix Dialog), so no page can clip it or sit on top of it. Escape, a click outside or (phones) the close button closes it
+- [x] Header: "Notifications" + "N unread", "Mark all read" link (disabled when nothing is unread), settings gear. The "Open filters" button that did nothing is gone
+- [x] Tabs All / Leads / Chats / Email / Campaigns / System as plain labels with an underline and unread counts; they scroll sideways instead of wrapping. "Unread only" row with a switch. (Email is not in the Figma frame; kept because email bounces/replies have their own module)
+- [x] Today / Earlier cards with divided rows; row = unread dot, icon per kind (or the sender's photo with the icon as a badge), title and body clamped to 2 lines, "Lead · 5 min ago", "3 new" for grouped chats. "Mute 24h" sat on top of the title and the New badge; it is now in a "…" menu in its own column (with Mark as read). "You're all caught up in this view." under the list when nothing in view is unread
+- [x] Loading skeleton, empty state "You're all caught up / New updates will appear here." (Figma 51:7819), and "Couldn't load notifications" with Try again (the store now keeps `notificationsError`; the failure was only logged to the console)
+- [x] Fix: notifications filed by event key (`lead.created`, `chatbot.handoff`, `whatsapp.*`) never showed under their tab (the prefix `lead` was compared with `leads`)
+- [x] Light and dark from the `--ky-*` tokens (surface, border, text, `--ky-primary-text`), which switch with `.dark` on `<html>`. Was a fixed green-to-orange gradient. Note for later screens: `kyra-dark-legacy.css` only darkens *descendants* of a dialog, so a `bg-white` on a dialog/sheet panel itself stays white in dark; and the `dark:` variant only matches `<html>` itself (`&:is(.dark)`), so `dark:` classes inside the app do nothing. Use `--ky-*` tokens
+- [x] Tests: helpers, portal, grouping, tabs + counts, unread only, mark all / one, mute, settings link, Escape, loading / empty / error (169 tests in total)
+- [x] Top bar: the workspace name and a greeting ("Good morning, Sumit" with a sunrise / sun / sunset / moon icon, turns over on the hour) instead of repeating the page title the page already shows. The page title now names the browser tab ("Leads Centre · Kyra AI CRM")
+- [x] Smaller, lighter headings: Leads Centre 32px bold → 20px semibold, summary numbers 24px bold → 20px semibold, Settings Profile / Appearance 20px bold → 18px semibold, onboarding 32 → 24px, sign-in/up headings 32 → 28px
+- Backend: two indexes for the panel's query (`organizationId + createdAt`, `organizationId + isRead`)
+
+### Done on `fix/notification-settings`: notification settings, sound, pop-ups, Notifications page, Lead Forms fix
+
+- [x] **Settings → Notifications** rebuilt from Figma "N10" (51:7893 desktop, 51:8008 phone): "My notifications" tab with the event × channel grid (In-app / Pop-up / Sound / Browser / Email) grouped by Leads / Chats / Email / Campaigns / System, critical alerts locked on for in-app and email (lock + tooltip), phones get one card per event. "Lead alerts by source" checkboxes (saved as the source filter on New lead; Figma's "Web form" and "Website" are one source in the backend). "Save preferences" bar with Discard, enabled only when something changed
+- [x] Added from the design spec (not in the frame): notification sound (4 tones + No sound, Play to preview, volume, saved on this device), browser permission status with "Allow" / how to unblock, "Send test notification", quiet hours (from / to, crosses midnight, critical alerts still come through) and email Right away / Hourly / Daily digest. The old owner set-up is the "Team alerts" tab, unchanged inside
+- [x] **Notification tones** (`alerts/notification-sound.ts`): made with the Web Audio API, so there are no audio files or licences; under a second each; one sound per 1.5 s even when many notifications arrive at once
+- [x] **Pop-ups** (`components/NotificationPopups.tsx`): new notifications appear top-right under the top bar (full-width banner on phones): icon, title, 2-line body, "Lead · just now", Open, ×, a 6 s countdown line that pauses on hover; critical ones stay until closed; at most 3, then "+N more · Dismiss all"
+- [x] What happens on arrival follows the user's own switches (`alerts/notification-alerts.ts`): pop-up and sound when the tab is open, a browser notification instead when the tab is in the background (click opens the record), nothing during quiet hours except critical. Before, every notification fired a browser notification regardless of settings
+- [x] **Notifications page** `/dashboard/notifications` (design spec 11B · 5): categories with unread counts (All, Unread, Leads, Chats, Email, Campaigns, System) as a rail from 1024px and chips below, search, Today / Earlier, Load more (20 a page), mark read / mute per row, Mark all read, Settings; filters in the URL. Linked from "View all notifications" in the bell panel and from Notifications in the sidebar footer (that link opened the settings page before). Lazy-loaded (9 kB)
+- [x] **Fix: personal notifications were shown to everyone.** A notification meant for one person ("Lead assigned to you") appeared in every teammate's bell, and "Mark all read" marked it read for them too. The list, unread count, mark read and mark all now cover only shared notifications plus the user's own; live ones for someone else are ignored in the browser
+- [x] **Fix: Lead Forms page crashed on load** (also on `main`): since July it read the list as `data.doc`, but the API sends `docs`, so the page hit `undefined.length`. Also: the delete dialog said "Delete Account / delete this account?" (now names the form and says leads are kept); deleting a form subtracted 1 from the total leads count; the list didn't reload when switching workspace; Edit / Delete / status showed without permission; buttons had no labels. Form builder: the "Edit" button floated above dialogs (`z-50`), the delete icon on custom fields was 48px, the preview hid optional custom fields, 2-column selects were cramped on phones
+- [x] **Notifications page categories moved into a docked side panel** like Settings (All / Unread under "Inbox", Leads / Chats / Email / Campaigns / System under "Categories", unread counts, foldable groups, folds to an icon rail with a dot for unread, remembered on the device; tabs on phones). In dark mode the old list showed each category as a separate dark box with a 2px gap (the legacy dark CSS overrode `lg:bg-transparent`)
+- [x] **Shared side panel** `components/shell/kyra-subnav.tsx` (`KyraSubnavPanel`, `KyraSubnavTabs`), now used by Settings and Notifications; colours from `--ky-primary-*` so the active item reads in dark mode too. Settings keeps its saved collapse state (same keys)
+- [x] **Dark palette aligned**: `--ky-*` dark tokens now use the same blue-slate scale as the legacy dark CSS (`#0D1117` page, `#151A21` surface, `#2A313C` border), so the bell panel, side panels, pop-ups and settings match the rest of the app
+- [x] **More breathing room:** main sidebar rows 36px with a 12px icon–label gap and 4px between rows (were 34px / 10px / 2px), more space above section labels; side panel rows the same; Notifications page rows 16px vertical padding, 16px between Today / Earlier cards
+- [x] Confirm dialog (used app-wide): full width on phones with stacked buttons, icon colour per type, `role="alertdialog"` (screen readers + dark mode), and one alert's button labels no longer leak into the next
+- [x] Tests: alert rules, quiet hours, tones, pop-ups, Notifications page, settings grid / save / discard / tone, Lead Forms list / delete / permissions (190 in total)
+- Not in this pass: bulk select on the Notifications page; read state is still shared per notification (if one teammate reads a shared notification, it is read for everyone): per-user read state needs a backend change
+
+### On `fix/lead-detail`: Lead details (Figma "N5" · Lead details 51:3499 desktop, 51:3595 tablet, 51:3691 phone)
+
+- [x] **New layout from Figma**: header card with avatar, name, "Lead · stage", company and email; quick actions WhatsApp (wa.me), Call (tel:), Email (opens the email editor) and Convert; stage bar with one segment per configured stage (done stages ticked, Lost-type stages in red). Below: Contact info · Activity / Notes / Emails · AI summary, tags, tasks and deals. Three columns from 1536px, two from 1024px (side cards under contact info), one on phones (activity first)
+- [x] **Edit in place**: click a stage to move the lead; name, company, job title, email, phone and website edit inline (Enter saves, Esc cancels); owner is a dropdown; copy buttons for email and phone. Everything is hidden or disabled without the Leads "edit" permission
+- [x] **Notes**: always-visible composer (Note / Call / WhatsApp / Email / Message, Ctrl + Enter adds), newest first, "You" or the teammate's name. Emails tab lists sent emails with status and opens the text (no HTML is rendered)
+- [x] **AI summary** card reads the fields the backend really returns (summary, Hot / Warm / Cold, next step, needs, concerns); the old card read `assessment`, which the API never sends, so priority and contact flags never showed
+- [x] **Fixes**: the page needed Leads "create" permission instead of "view"; the previous lead flashed while the next loaded; a failed request showed "No leads yet · setup webhook" (now "Lead not found" or "Couldn't load this lead" with Try again and Back to leads); stages or teammates failing no longer hide the lead; the activity log reloads when the lead changes
+- [x] Removed from the page: the fake Attachments list (hard-coded sample files), dead prev / next arrows and "…" button. Convert is shown but disabled until the Deals module exists; Tasks and Deals cards say they're coming rather than showing sample data
+- [x] Light / dark from `--ky-*` tokens; icons on every field and action; headings 20px semibold
+- [x] **Checked against the Figma exports** (`design/n5/Lead details · Desktop / Tablet / Phone.png`): WhatsApp is now the main action (filled), Convert an outline button; WhatsApp and Calls tabs added (notes logged as those types, the composer switches its type to match); on phones the actions sit in a bar pinned above the bottom tabs, as in the phone frame. Kept on purpose: no second "Lead details" page title (the top bar shows the greeting), stage labels under the bar from 640px. Tasks tab waits for the Tasks module
+- [x] **Phones fixed**: the page spilled past the right edge (the grid's single column grew to its widest card, ~514px on a 360px screen, and the app's `overflow-hidden` cut it off). The Leads layout used `overflow-x-hidden`, which also broke anything pinned with `sticky`; now `overflow-x-clip`. Now `minmax(0,1fr)`; on phones the stage bar becomes a thin progress bar with "Step 3 of 6" and a stage picker (six labels didn't fit), the name wraps to 2 lines, company and email go on their own line
+- [x] **Layout check in a real browser**: `e2e/lead-detail.spec.ts` opens the page at 360 / 390 / 834 / 1440px against a stubbed API, fails if anything is cut off or scrolls sideways, and saves light and dark screenshots to `test-results/`. Run `npm run test:e2e -- e2e/lead-detail.spec.ts` (add `PW_CHANNEL=msedge` to use the installed Edge when Playwright's browser isn't downloaded)
+- [x] Unit tests: `src/pages/LeadCentre/__tests__/lead-detail.test.tsx` (9): layout and links (header and phone bar), stage change, inline edit, add note, log a call, read-only, not found, retry, AI summary. 199 in total
+- [x] **N10 / N11 rechecked against the Figma exports** (`design/n10`, `design/n11`), fixed on this branch so it holds every earlier fix:
+  - Notification settings: channel cells are now the Figma "On / Off" pills (lock on critical in-app / email); on phones each event shows a row of 5 labelled pills
+  - Settings: on desktop `/dashboard/settings` opens Profile (Figma shows the form, not a hub); phones keep the card hub
+  - Users: rebuilt as the Figma table (Name, Email, Role, Workspaces, Status, "…" menu with Edit / Remove), a list on phones, search over 5 people, "Invite user". The owner can't be edited or removed, and you can't remove yourself
+  - Roles & permissions: role picker plus a module × action grid of tick tiles ("–" where an action doesn't apply), cards on phones, a pinned "Save permissions" bar with Discard. System roles and non-owners see it read-only; the owner can add and delete custom roles
+  - **My plan crashed the whole app** when the subscription had no billing block (`Cannot read properties of undefined (reading 'currentPeriodEnd')`). Every nested field is optional now. Restyled to Figma: plan card with status badge, "Renews 30 Dec 2026" (or trial days / ends / ended), Manage plan, Cancel renewal (asks first); "Usage this month" meters (amber from 85%, red when full); what's included; payment history as a table, or a list on phones
+  - Subscription plans: Figma layout: Monthly / Yearly toggle, 3 cards with limits as ticks, current plan highlighted with a "Current plan" label. After paying you land on My plan with a "Payment successful" banner; a failed or unverified payment shows "Payment failed" on the plans page (it was only a toast). Razorpay checkout uses the brand pink
+  - Checked in a real browser: `e2e/settings-design.spec.ts` opens all 6 pages at 1440px and 390px, fails on clipped content, saves light and dark screenshots, and checks My plan survives a subscription without billing data. Shared stubs are in `e2e/support/app-stubs.ts`
+- Not in this pass: old detail components (`Sidebar`, `DetailTabs`, `OverviewTab`, `Overview`, `DetailCard`, `Notes`, `Emails`, `Attachment`, `FollowUpsTab`, `TimelineTab`, `LeadHeader`) are unused now and go in the cleanup PR; attachments need a backend; Contact details (51:3767) reuses this layout in the Contacts pass
+
+### On `fix/dashboard`: Dashboard home (Figma "N4 Dashboard" desktop / tablet / phone) + date range picker
+
+- [x] **New dashboard** at `/dashboard/account/:id` (`pages/Dashboard/home/`), one API call (`GET /account/:id/dashboard`): 8 KPI cards (Total leads, New today, Open chats, Avg response, WhatsApp sent, Email open rate, Conversion, Open pipeline) with change vs the previous period (green = better; response time is better going down; rates compare in points; "No earlier data" instead of a fake +100%). Cards link to their module when the user has the permission
+- [x] Charts (recharts + plain HTML bars, one brand hue per the dataviz rules): Leads over time (this period vs dashed previous period, tooltip), Leads by source (share and won / win rate per source), Lead funnel (from the workspace's configured stages; lost leads counted at the top), Busiest hours (7 × 12 heatmap of customer messages in the user's time zone), **Chats by channel** (open / unread / new per channel, links to the inbox filtered by channel)
+- [x] Lists: Recent leads (open the lead), Recent conversations (open the inbox), Alerts (chats waiting over 1 h, WhatsApp windows closing within 2 h, failed messages, overdue / due tasks; "All clear" when none), Agent performance (leads assigned and won)
+- [x] **Full width**: 2 KPI columns on phones, 4 from tablet, all 8 in one row from ~1500px (`@8xl`, new `--container-8xl` in `index.css`); charts 1 → 2 → 3 columns with the trend across two; the trend chart grows to fill its card
+- [x] **Big numbers** (`utils/number-format.ts`): full up to 99,999, then short in the viewer's style: India "1.2L" / "34.6Cr", elsewhere "124.8K" / "2.1B"; exact value on hover and for screen readers. India is detected from the time zone (many Indian PCs say "en-US")
+- [x] Range: quick Today / 7D / 30D / 90D plus the calendar for any range (up to 366 days); kept in the URL (`?range=custom&from=…&to=…`); previous numbers stay (dimmed) while a new range loads; Refresh; error banner with Try again; skeletons
+- [x] **`KyraDateRangePicker`** (`components/kyra/date-range/`), Google Ads style: presets (Today, Yesterday, This week, Last 7 days, Last week, Last 14 days, This month, Last 30 days, Last month, Last 90 days, optional Any date), Start / End fields you can type in ("9 Dec 2026", "09/12/2026"), a month list that scrolls (jump-to-month menu, ‹ › arrows, keyboard: arrows / Home / End / PageUp / PageDown), hover preview, future days blocked, optional max length, Cancel / Apply. **Never off screen**: opens below, flips above, and shrinks to the space available (its panes scroll); presets become a chip row on phones. Month list is virtual (only months near the view are rendered): tests went from 27 s to 2.7 s. Light / dark from `--ky-*` tokens
+- [x] Picker used in: Dashboard, Leads Centre "Created date" (replaces the small preset grid + native date inputs), Activity logs
+- [x] Tests: `kyra-date-range-picker.test.tsx` (presets, typed dates, range in either order, Apply / Cancel, clear, max length), `number-format.test.ts`; `e2e/dashboard.spec.ts` at 360 / 390 / 834 / 1440 / 2256px (no clipping, light + dark screenshots), range in the URL, calendar opened near the bottom of a short screen and on a phone stays fully visible, crore-sized numbers on a 360px phone. 210 unit tests in total
+- [x] **Settings vs sidebar**: the sidebar keeps day-to-day work: Home, CRM, Marketing, **Automation** (Chatbots, Chatflows, AI Agent) and **Channels** (WhatsApp, Instagram, Telegram), as separate sections, as before. Set-up pages left the sidebar for Settings, grouped like the old settings page: Workspace (incl. **Configuration**), **Integrations** (Apps & marketplace), **Developer space** (API reference, opens the live docs in a new tab via `VITE_API_DOCS_URL`; Webhooks), **Data** (Activity logs, Storage, Recycle bin). Channel and bot pages keep their own tab layout
+- [x] **Search everything** (`components/shell/kyra-search.tsx`), YouTube / Zoho style: a search box in the top bar; results drop down under it as you type (pages, every Settings page, leads, contacts; ↑ ↓ Enter Esc). **Ctrl K / ⌘K** jumps to it. On phones it is a search icon that opens the box across the top bar. Replaces the old settings-page search and the old top-bar box, which never showed results (it read `doc`, the API sent `docs`; the query wasn't URL-encoded). Leads open the lead; contacts open the contacts list filtered to them (`?search=`); only records the user may view are searched. API: `GET /account/:id/search` now checks the account and permissions, escapes the query, skips deleted records and returns only the fields shown (6 per type)
+- [x] **Greeting**: follows the time where the user is (time zone on their profile, else their device): a UK user sees UK time, an Indian user Indian time. A soft glow behind it and a small drawn icon change through the day (dawn, morning, afternoon, evening, night), in light and dark
+- [x] **Contrast**: avatars and workspace chips use the brand's solid colour with its on-colour text (was pale brand-50 + brand-700, almost invisible on Green). e2e checks ≥ 4.5:1 for all 10 brands in light and dark
+- [x] Tests: `kyra-search.test.tsx`, updated `shell.test.tsx` (incl. time zones), `e2e/shell-search.spec.ts` (sidebar sections, search box + phone, greeting at 5 times in London / Kolkata / New York, avatar contrast). 217 unit tests
+- Not in this pass: the old overview components (`DashboardOverviewPage`, `DashboardHeader`, `components/charts|summary|snapshots|...`, `store/dashboard.store.ts`) are unused now and go in the cleanup PR; "Customize" (Figma) is left out until there's somewhere to save a layout
+
+### On `fix/inbox`: Inbox / Live chat (Figma "N6": desktop, tablet, phone, chat, expired window, profile, template picker)
+
+- [x] New inbox built from three panes (`pages/LiveChat/inbox/`): list, chat, profile. The layout follows the inbox's own width (sidebar open or closed): one column on phones (list → chat → profile page), list + chat with a profile drawer on tablets, all three on wide screens
+- [x] Address holds the state: `?conversation=`, `?channel=`, `?view=`, `?message=`, `?pane=profile`. Dashboard and notification links open the chat; a chat outside the first page is fetched; unknown id shows "Chat not found"
+- [x] List: search (message text too, with the match highlighted), channel tabs with counts, Unassigned / Mine / All / Unread, infinite scroll, select and delete, reply-window badge, assignee, unread count
+- [x] Chat: status and assignee menus, call, hand back to bot, block, delete; take-over requests; messages paged 40 at a time (older load on scroll); day separators; internal notes (team only) and activity events in the timeline
+- [x] WhatsApp 24-hour window: live countdown; once expired only approved templates can be sent (template picker: side sheet on desktop, bottom sheet on phones). Templates without variables now send (before: nothing happened)
+- [x] Sending: a message shows "sending" until the server confirms; a failed send shows "Message not sent · Retry". Send & close (Ctrl+Enter)
+- [x] Profile: create or open the matching lead (pre-filled form), add a follow-up task, block, tags, follow-ups, notes, shared media, previous chats
+- [x] Voice notes are recorded with the browser's noise suppression, echo cancellation and level control
+- [x] Light and dark; old ChatWindow / ChatList / ChatProfile files removed
+- [x] Tests: `src/pages/LiveChat/__tests__/inbox.test.ts` (15), `e2e/inbox.spec.ts` (7, screenshots in `test-results/inbox-*.png`)
+- [ ] Replying from the inbox works for WhatsApp only (Web chat and Instagram show notes only)
+
+### Work plan (one area per day; UI and its API fixed together)
+
+1. Login + registration (done on `fix/login`)
+2. Sidebar + Settings (done on `fix/sidebar-settings`; notification settings restyle still open)
+3. Leads Centre list (done on `fix/leads`)
+4. Notification bell panel (done on `fix/notifications`)
+5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
+6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
+7. Dashboard home + date range picker (on `fix/dashboard`)
+8. Next, in order: Inbox (Live chat) · Contacts · Campaigns (WhatsApp / Email). Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 
 - The auth token is in a JS-readable cookie (`CookieUtils`), not an httpOnly cookie
 - `ApiService` clears **all** cookies on any 401
-- Many `console.log` calls in services and route guards (`ProtectedOnly`, `AuthService`)
+- Many `console.log` calls in services (`ProtectedOnly` is clean now)
 - `use-import-job.test.tsx › falls back to polling…` can time out when the whole suite runs; it passes on its own (timing flake)
 
 ## Package audit (Dec 2026)

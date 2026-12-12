@@ -34,7 +34,13 @@ export const useAlertStore = create<AlertState>()(
 
     openAlert: (payload) =>
       set((state) => {
-        Object.assign(state, payload, { isOpen: true });
+        // Start from the defaults, so one alert's labels or handlers never leak into the next.
+        Object.assign(
+          state,
+          { title: "", message: "", confirmText: "Confirm", cancelText: "Cancel", type: "info", autoClose: false, onConfirm: null, onCancel: null },
+          payload,
+          { isOpen: true },
+        );
       }),
 
     closeAlert: () =>

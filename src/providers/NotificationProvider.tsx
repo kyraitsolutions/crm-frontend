@@ -32,8 +32,13 @@ const NotificationProvider = ({ children }: Props) => {
     // router, so wait for the auth cookie (set by login / Google callback).
     const isSignedIn = () => !!CookieUtils.getItem(COOKIES_STORAGE.auth_token);
 
+    // Same for workspace setup: it covered the onboarding form. Checking the URL wasn't
+    // enough: after Google sign-in it still reads /dashboard while onboarding loads. So
+    // wait until the dashboard layout is actually on screen.
+    const onDashboard = () => !!document.querySelector("[data-kyra-app-shell]");
+
     const showWhenSignedIn = () => {
-      if (!isSignedIn()) return false;
+      if (!isSignedIn() || !onDashboard()) return false;
       timeoutRef.current = setTimeout(() => setShowBanner(true), 200);
       return true;
     };

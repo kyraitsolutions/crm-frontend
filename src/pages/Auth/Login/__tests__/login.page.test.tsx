@@ -2,17 +2,22 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COOKIES_STORAGE } from "@/constants";
 import { server } from "@/test/msw/server";
 import { CookieUtils } from "@/utils/cookie-storage.utils";
+
+// Phone picker starts on India here (detection is by time zone).
+vi.mock("@/utils/detect-country", () => ({ detectCountry: async () => "IN" }));
 import { LoginPage } from "../login.page";
 
 // Guards the login contract that live users depend on:
 // POST .../auth/login → result.doc.token → auth cookie → redirect to "/".
 
 const LOGIN_URL = "*/auth/login";
+const OTP_REQUEST_URL = "*/auth/login-otp/request";
+const OTP_VERIFY_URL = "*/auth/login-otp/verify";
 
 const renderLogin = () =>
   render(
@@ -73,7 +78,7 @@ describe("LoginPage", () => {
     renderLogin();
     await fillAndSubmit("priya@ananta.in", "wrong");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("That email and password don't match");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong password");
     expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBeNull();
     expect(screen.queryByText("Dashboard home")).not.toBeInTheDocument();
   });
@@ -84,7 +89,7 @@ describe("LoginPage", () => {
     renderLogin();
     await fillAndSubmit("priya@ananta.in", "secret");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("couldn't reach the server");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach Kyra");
   });
 
   it("does not sign in when the response has no token", async () => {
@@ -144,5 +149,103 @@ describe("LoginPage", () => {
     expect(button).toBeDisabled();
     release();
     await waitFor(() => expect(screen.getByText("Dashboard home")).toBeInTheDocument());
+  });
+  describe("sign in with OTP", () => {
+    const ok = (doc: unknown = {}) =>
+      HttpResponse.json({ success: true, responseStatusCode: 200, responseMessage: "ok", result: { doc } });
+
+    const goToCodeStep = async () => {
+      const user = userEvent.setup();
+      renderLogin();
+      await user.click(screen.getByRole("button", { name: "Sign in with OTP instead" }));
+      // The password form (which also has an "Email" field) animates out first; typing
+      // into it while it leaves meant "Send code" never fired (flaky under load).
+      await waitFor(() => expect(screen.queryByLabelText("Password")).not.toBeInTheDocument(), { timeout: 3000 });
+      await user.type(screen.getByLabelText("Email"), "priya@ananta.in");
+      await user.click(screen.getByRole("button", { name: "Send code" }));
+      await screen.findByText("Enter your sign-in code", {}, { timeout: 3000 });
+      return user;
+    };
+
+    it("requests a code, verifies it and signs in", async () => {
+      let requestBody: unknown;
+      let verifyBody: unknown;
+      server.use(
+        http.post(OTP_REQUEST_URL, async ({ request }) => {
+          requestBody = await request.json();
+          return ok();
+        }),
+        http.post(OTP_VERIFY_URL, async ({ request }) => {
+          verifyBody = await request.json();
+          return ok({ id: "u1", token: "jwt-otp" });
+        }),
+      );
+
+      const user = await goToCodeStep();
+      const verify = screen.getByRole("button", { name: "Verify and sign in" });
+      expect(verify).toBeDisabled();
+
+      await user.type(screen.getByLabelText("Digit 1"), "123456");
+      await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
+
+      expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
+      expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBe("jwt-otp");
+      expect(requestBody).toEqual({ email: "priya@ananta.in" });
+      expect(verifyBody).toEqual({ email: "priya@ananta.in", otp: "123456" });
+    });
+
+    it("shows an invalid-code error and stays signed out", async () => {
+      server.use(
+        http.post(OTP_REQUEST_URL, () => ok()),
+        http.post(OTP_VERIFY_URL, () =>
+          HttpResponse.json(
+            { success: false, responseStatusCode: 401, responseMessage: "Invalid code", code: "OTP_INVALID" },
+            { status: 401 },
+          ),
+        ),
+      );
+
+      const user = await goToCodeStep();
+      await user.type(screen.getByLabelText("Digit 1"), "000000");
+      await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
+
+      expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Invalid code");
+      expect(CookieUtils.getItem(COOKIES_STORAGE.auth_token)).toBeNull();
+    });
+
+    it("tells the user when the code has expired", async () => {
+      server.use(
+        http.post(OTP_REQUEST_URL, () => ok()),
+        http.post(OTP_VERIFY_URL, () =>
+          HttpResponse.json(
+            { success: false, responseStatusCode: 400, responseMessage: "Code expired", code: "OTP_EXPIRED" },
+            { status: 400 },
+          ),
+        ),
+      );
+
+      const user = await goToCodeStep();
+      await user.type(screen.getByLabelText("Digit 1"), "111111");
+      await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
+
+      expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Code expired");
+      expect(screen.getByRole("button", { name: "Verify and sign in" })).toBeDisabled();
+    });
+
+    it("does not call the API when SMS is chosen", async () => {
+      const user = userEvent.setup();
+      renderLogin();
+      await user.click(screen.getByRole("button", { name: "Sign in with OTP instead" }));
+      await user.click(await screen.findByRole("radio", { name: "Phone" }));
+
+      // The number is checked first (shared phone rules)…
+      await user.click(screen.getByRole("button", { name: "Send code" }));
+      expect(await screen.findByText("Enter a phone number.")).toBeInTheDocument();
+
+      // …then SMS explains it isn't available yet.
+      await user.type(screen.getByLabelText("Phone"), "9876543210");
+      await user.click(screen.getByRole("button", { name: "Send code" }));
+      expect(await screen.findByText(/SMS codes aren't available yet/)).toBeInTheDocument();
+    });
   });
 });

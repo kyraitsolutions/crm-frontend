@@ -1,4 +1,12 @@
-export type NotificationChannel = "in_app" | "email";
+/** in_app / email are sent by the server; popup / sound / browser are played by this browser. */
+export type NotificationChannel = "in_app" | "popup" | "sound" | "browser" | "email";
+export const CHANNEL_COLUMNS: { channel: NotificationChannel; label: string }[] = [
+  { channel: "in_app", label: "In-app" },
+  { channel: "popup", label: "Pop-up" },
+  { channel: "sound", label: "Sound" },
+  { channel: "browser", label: "Browser" },
+  { channel: "email", label: "Email" },
+];
 export type EmailDigestMode = "instant" | "hourly" | "daily";
 export type NotificationModule =
   | "leads"

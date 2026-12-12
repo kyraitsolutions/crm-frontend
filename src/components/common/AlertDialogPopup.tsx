@@ -5,6 +5,13 @@ import { useAlertStore } from "@/stores/alert.store";
 import { AlertTriangle, CheckCircle, Info, XCircle } from "lucide-react";
 import React, { useEffect } from "react";
 
+const toneMap = {
+  warning: "bg-amber-100 text-amber-600",
+  success: "bg-green-100 text-green-600",
+  error: "bg-red-100 text-red-600",
+  info: "bg-blue-100 text-blue-600",
+} as const;
+
 const iconMap = {
   warning: AlertTriangle,
   success: CheckCircle,
@@ -55,8 +62,9 @@ export const AlertDialog: React.FC = () => {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-300 ${isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+      className={`fixed inset-0 z-[60] flex items-center justify-center p-4 transition-all duration-300 ${isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
+      aria-hidden={!isOpen}
     >
       {/* Backdrop */}
       <div
@@ -65,22 +73,27 @@ export const AlertDialog: React.FC = () => {
       />
 
       {/* Modal */}
+      {/* role="alertdialog" also lets the dark-mode styles reach it. */}
       <div
-        className={`relative bg-white rounded-xl shadow-2xl max-w-md p-6 transform transition-all duration-300 ${isOpen ? "scale-100 opacity-100" : "scale-90 opacity-0"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="kyra-alert-title"
+        aria-describedby="kyra-alert-message"
+        className={`relative w-full max-w-md rounded-xl bg-white p-6 shadow-2xl transform transition-all duration-300 ${isOpen ? "scale-100 opacity-100" : "scale-90 opacity-0"
           }`}
       >
         {/* Icon */}
         <div className="flex justify-center mb-4">
-          <div className="p-3 rounded-full bg-red-100">
-            <Icon className="w-6 h-6 text-red-600" />
+          <div className={`rounded-full p-3 ${toneMap[type ?? "info"]}`}>
+            <Icon className="size-6" />
           </div>
         </div>
 
-        <h2 className="text-xl font-semibold text-center mb-2">{title}</h2>
+        <h2 id="kyra-alert-title" className="mb-2 text-center text-lg font-semibold text-gray-900">{title}</h2>
 
-        <p className="text-gray-500 text-center mb-6">{message}</p>
+        <p id="kyra-alert-message" className="mb-6 text-center text-sm text-gray-500">{message}</p>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
           <Button
             className="actions-btn px-4! rounded-xl!"
             onClick={() => {

@@ -3,6 +3,8 @@ import { Phone, X } from "lucide-react";
 import { useState } from "react";
 import { callService } from "../services/call.service";
 import { useAuthStore } from "@/stores";
+import { KyraPhoneField } from "@/components/kyra";
+import { validatePhone } from "@/utils/phone.utils";
 
 const MakeCall = () => {
   const { accountId } = useAuthStore((store) => store);
@@ -16,17 +18,19 @@ const MakeCall = () => {
   });
 
   const makeCall = async () => {
-    setLoading(true);
-    if (!form.customerPhone) {
-      setError("Guest phone number is requried!");
+    // E.164 ("+919876543210"): what Twilio dials.
+    const problem = validatePhone(form.customerPhone, { required: true, label: "number to call" });
+    if (problem) {
+      setError(problem);
       return;
     }
+    setError("");
+    setLoading(true);
     try {
-      const response = await callService.makeCall(
+      await callService.makeCall(
         String(accountId),
         form.customerPhone,
       );
-      console.log(response.data.docs);
     } catch (error) {
       console.error("error", error);
     } finally {
@@ -58,16 +62,21 @@ const MakeCall = () => {
 
           {/* Body */}
           <div className="p-4">
-            <input
+            <KyraPhoneField
+              id="make-call-phone"
+              ariaLabel="Number to call"
               value={form.customerPhone}
-              required
-              onChange={(e) =>
-                setForm({ ...form, customerPhone: e.target.value })
-              }
-              placeholder="Type a number / name"
-              className="w-full rounded text-sm border px-3 py-2 outline-none focus:border-blue-500"
+              onChange={(customerPhone) => {
+                setForm((prev) => ({ ...prev, customerPhone }));
+                setError("");
+              }}
+              placeholder="Number"
+              autoFocus
+              error={error || undefined}
+              validationLabel="number to call"
+              inputClassName="h-9 rounded"
+              triggerClassName="h-9 rounded"
             />
-            {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
             <div className="flex items-center justify-between pb-4 mt-4">
               <Button onClick={makeCall} className="rounded-2xl">
                 CALL

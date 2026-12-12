@@ -24,7 +24,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function QuickAddMenu() {
+/** `className` / `label` let the Kyra top bar restyle the trigger; the old header keeps the icon button. */
+export function QuickAddMenu({ className, label }: { className?: string; label?: string } = {}) {
   const navigate = useNavigate();
   const { accountId } = useAuthStore((state) => state);
   const setContactOpen = useContactStore((state) => state.setOpen);
@@ -43,10 +44,12 @@ export function QuickAddMenu() {
         <button
           type="button"
           title="Quick add"
+          aria-label="Quick add"
           disabled={disabled}
-          className="p-1.5 flex items-center justify-center bg-second hover:bg-second/90 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed"
+          className={className ?? "p-1.5 flex items-center justify-center bg-second hover:bg-second/90 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed"}
         >
-          <Plus size={20} />
+          <Plus size={label ? 16 : 20} />
+          {label && <span className="hidden sm:inline">{label}</span>}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64 p-1.5">

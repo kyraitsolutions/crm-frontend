@@ -1,4 +1,5 @@
 import {z} from "zod";
+import { phoneSchema } from "@/utils/phone.utils";
 
 
 
@@ -18,7 +19,8 @@ export const ContactFormSchema = z.object({
             (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
             "Invalid email",
         ),
-    phone: z.string().min(10, "Phone number must have 10 digits").max(10, "Phone number must not have more than 10 digits"),
+    // E.164 from KyraPhoneField ("+919876543210").
+    phone: phoneSchema({ required: true, label: "mobile number" }),
     status: ContactStatusSchema,
     source: ContactSourcesSchema,
     tags: z.string().optional(),

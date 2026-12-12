@@ -18,11 +18,14 @@ export type TBrandTheme = (typeof BRAND_THEMES)[number]["id"];
 export type TThemeMode = "light" | "dark" | "system";
 
 export const DEFAULT_BRAND_THEME: TBrandTheme = "pink";
-export const DEFAULT_THEME_MODE: TThemeMode = "light";
+/** New visitors follow their device (Figma Appearance: Light / Dark / System). */
+export const DEFAULT_THEME_MODE: TThemeMode = "system";
 
 // localStorage (not cookies): CookieUtils.clear() runs on Google sign-in and on 401,
 // and the user's look should survive that.
 export const THEME_STORAGE = {
   brand: "_kyra-theme-brand",
   mode: "_kyra-theme-mode",
+  /** Old sign-in-only light/dark key; read once as the starting preference, then removed. */
+  authMode: "_kyra-auth-mode",
 };

@@ -1,6 +1,9 @@
 import Loader from "@/components/Loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { KyraPhoneField, toE164 } from "@/components/kyra";
+import { validatePhone } from "@/utils/phone.utils";
+import { formatPhoneNumberIntl } from "react-phone-number-input";
 import {
   Select,
   SelectContent,
@@ -14,6 +17,9 @@ import type { ITeam } from "@/types/teams.type";
 import { formatDate } from "@/utils/date-utils";
 import { Pencil, Phone } from "lucide-react";
 import React, { useEffect, useState } from "react";
+
+/** Stored phone → E.164 for the field ("" if it can't be read). */
+const phoneOf = (user: ITeam) => toE164(user?.userProfile?.phone);
 
 type TeamDetailsProps = {
   user: ITeam;
@@ -33,12 +39,13 @@ const TeamDetails: React.FC<TeamDetailsProps> = ({
   onUpdate,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [phoneError, setPhoneError] = useState<string>();
 
   // 🔥 FORM STATE
   const [formData, setFormData] = useState({
     firstName: user.userProfile.firstName,
     lastName: user.userProfile.lastName,
-    phone: user?.userProfile?.phone || "",
+    phone: phoneOf(user),
     email: user.email,
   });
 
@@ -93,7 +100,7 @@ const TeamDetails: React.FC<TeamDetailsProps> = ({
     setFormData({
       firstName: user.userProfile.firstName,
       lastName: user.userProfile.lastName,
-      phone: user?.userProfile?.phone || "",
+      phone: phoneOf(user),
       email: user.email,
     });
     setSelectedRole(user?.role?.id || "");
@@ -102,6 +109,13 @@ const TeamDetails: React.FC<TeamDetailsProps> = ({
 
   // SAVE
   const handleSave = () => {
+    // Shared phone rules (optional field); the backend checks again.
+    const phoneProblem = validatePhone(formData.phone);
+    setPhoneError(phoneProblem);
+    if (phoneProblem) {
+      document.getElementById("team-member-phone")?.focus();
+      return;
+    }
     const isRoleIdChange = selectedRole !== user.role.id;
     const isAccountsChange = accountsChanged(
       selectedAccounts,
@@ -111,8 +125,11 @@ const TeamDetails: React.FC<TeamDetailsProps> = ({
       })),
     );
 
+    const storedPhone = user?.userProfile?.phone || "";
     const payload = {
       ...formData,
+      // A stored number the field couldn't read stays as it was unless one is typed.
+      phone: formData.phone || (phoneOf(user) ? "" : storedPhone),
       userId: user.userId,
       ...(isRoleIdChange && { roleId: selectedRole }),
       ...(isAccountsChange && {
@@ -133,7 +150,7 @@ const TeamDetails: React.FC<TeamDetailsProps> = ({
       setFormData({
         firstName: user.userProfile.firstName,
         lastName: user.userProfile.lastName,
-        phone: user?.userProfile?.phone || "",
+        phone: phoneOf(user),
         email: user.email,
       });
 
@@ -223,15 +240,23 @@ const TeamDetails: React.FC<TeamDetailsProps> = ({
         <div className="flex items-center gap-3">
           <Phone size={16} className="text-gray-400" />
           {isEditing ? (
-            <Input
-              className="focus-visible:ring-0 focus-visible:border-primary/60 border-primary/60 rounded-2xl"
+            <KyraPhoneField
+              id="team-member-phone"
+              ariaLabel="Mobile"
               placeholder="Mobile"
               value={formData.phone}
-              onChange={(e) => handleChange("phone", e.target.value)}
+              onChange={(phone) => {
+                handleChange("phone", phone);
+                setPhoneError(undefined);
+              }}
+              error={phoneError}
+              className="flex-1"
+              inputClassName="h-9 rounded-2xl border-primary/60 focus-visible:border-primary/60 focus-visible:ring-0"
+              triggerClassName="h-9 rounded-2xl border-primary/60"
             />
           ) : (
             <p className="text-sm text-gray-500">
-              {user?.userProfile?.phone || "-"}
+              {formatPhoneNumberIntl(phoneOf(user)) || user?.userProfile?.phone || "-"}
             </p>
           )}
         </div>

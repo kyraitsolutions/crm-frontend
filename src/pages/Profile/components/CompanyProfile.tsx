@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import InputRow from "./InputRow";
+import { KyraPhoneField, toE164 } from "@/components/kyra";
+import { KyraAddressFields } from "@/components/kyra/kyra-address-fields";
 import CompanyLogo from "./CompanyLogo";
 
 const CompanyProfileForm = ({
@@ -8,6 +10,10 @@ const CompanyProfileForm = ({
   onCancel,
   onSave,
   isEdit,
+  phoneError,
+  onPhoneEdited,
+  addressErrors,
+  onAddressEdited,
 }: any) => {
 
   return (
@@ -25,43 +31,23 @@ const CompanyProfileForm = ({
           label="Company Name"
           name="name"
         />
-        <InputRow
-          {...{ formData, setFormData }}
-          label="Line 1"
-          name="address.line1"
-          isTextArea
+        {/* Same address block as onboarding: Country → State → City → lines → PIN (checked). */}
+        <KyraAddressFields
+          className="grid gap-4 md:grid-cols-2"
+          value={{
+            country: formData.address?.country ?? "",
+            state: formData.address?.state ?? "",
+            city: formData.address?.city ?? "",
+            line1: formData.address?.line1 ?? "",
+            line2: formData.address?.line2 ?? "",
+            pincode: formData.address?.pincode ?? "",
+          }}
+          errors={addressErrors}
+          onChange={(patch) => {
+            setFormData((current: any) => ({ ...current, address: { ...current.address, ...patch } }));
+            onAddressEdited?.(Object.keys(patch));
+          }}
         />
-        <InputRow
-          {...{ formData, setFormData }}
-          label="Line 2"
-          name="address.line2"
-          isTextArea
-        />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4">
-
-          <InputRow
-            {...{ formData, setFormData }}
-            label="City"
-            name="address.city"
-          />
-          <InputRow
-            {...{ formData, setFormData }}
-            label="State"
-            name="address.state"
-          />
-
-          <InputRow
-            {...{ formData, setFormData }}
-            label="Country"
-            name="address.country"
-          />
-
-          <InputRow
-            {...{ formData, setFormData }}
-            label="Pincode"
-            name="address.pincode"
-          />
-        </div>
 
         <InputRow
           {...{ formData, setFormData }}
@@ -69,7 +55,25 @@ const CompanyProfileForm = ({
           name="website"
         />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4">
-          <InputRow {...{ formData, setFormData }} label="Phone" name="phone" />
+          <div className="grid grid-cols-[180px_1fr] items-start w-full">
+            <label htmlFor="company-phone" className="text-sm text-slate-600 text-right pr-6 mt-2">
+              Phone
+            </label>
+            {/* Shows the stored number as E.164; one the field can't read is kept until replaced. */}
+            <KyraPhoneField
+              id="company-phone"
+              ariaLabel="Phone"
+              value={/^\+\d*$/.test(formData.phone || "") ? formData.phone : toE164(formData.phone)}
+              onChange={(phone) => {
+                setFormData({ ...formData, phone });
+                onPhoneEdited?.();
+              }}
+              error={phoneError}
+              validationLabel="company phone number"
+              inputClassName="h-10 rounded border-slate-200 focus-visible:ring-0 focus-visible:border-primary"
+              triggerClassName="h-10 rounded border-slate-200"
+            />
+          </div>
           <InputRow
             {...{ formData, setFormData }}
             label="Industry"

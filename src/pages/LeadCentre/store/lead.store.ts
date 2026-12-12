@@ -57,6 +57,9 @@ interface ILeadsStoreState {
 
   leadQuery: TLeadQuery;
 
+  /** Goes up whenever a lead arrives live (socket) or is added here, so lists can refresh. */
+  liveVersion: number;
+
   setLeadQuery: (query: Partial<TLeadQuery>) => void;
 
   resetLeadQuery: () => void;
@@ -97,6 +100,8 @@ export const useLeadsStore = create<ILeadsStoreState>((set, get) => ({
 
   leadQuery: initialLeadQuery,
 
+  liveVersion: 0,
+
   setLeadQuery: (query) =>
     set((state) => ({
       leadQuery: {
@@ -133,7 +138,6 @@ export const useLeadsStore = create<ILeadsStoreState>((set, get) => ({
   fetchLeads: async (accountId) => {
     const { currentPage, leadQuery } = get();
 
-    console.log(currentPage)
     try {
       set({
         loadingLeads: true,
@@ -241,6 +245,7 @@ export const useLeadsStore = create<ILeadsStoreState>((set, get) => ({
       accountId: String(raw.accountId || ""),
     } as ILead;
 
+    set((state) => ({ liveVersion: state.liveVersion + 1 }));
     set((state) => {
       if (state.leads.some((item) => item.id === id)) {
         return {

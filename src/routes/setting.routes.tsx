@@ -9,19 +9,18 @@ import Storage from "@/pages/DataAdministration/storage.page";
 import Integrations from "@/pages/Integration/Integrations";
 import NotificationSettingPage from "@/pages/Notification/NotificationSettingPage";
 import CompanyDetails from "@/pages/Profile/CompanyDetails";
-import SettingPage from "@/pages/setting.page";
+import SettingsHome from "@/pages/Settings/SettingsHome";
 import { SubscriptionPage } from "@/pages/subscription.page";
 import Role from "@/pages/UsersAndControl/role.page";
 import Teams from "@/pages/UsersAndControl/teams2.page";
 import ChatbotFlowEditor from "@/components/chatFlowEditior/ChatbotFlowEditor";
 import Webhook from "@/pages/Developer/Webhook/Webhook";
 import MySubscriptionPage from "@/pages/PlanAndSubscription/mysubscription.page";
-import ProfilePage from "@/pages/Profile/UserProfile/pages/Profile";
 import ActivityLogsPage from "@/pages/Settings/activityLogs/ActivityLogsPage";
 import AiAgentPage from "@/pages/Settings/ai-agent/AiAgentPage";
 import ConfigurationPage from "@/pages/Settings/configuration/ConfigurationPage";
 import { PERMISSIONS } from "@/rbac";
-import { type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { type RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
 
@@ -37,6 +36,11 @@ function Guard({
   );
 }
 
+// Lazy: the time-zone list and the appearance previews load only when opened.
+const ProfileSettingsPage = lazy(() => import("@/pages/Settings/profile/ProfileSettingsPage"));
+const AppearanceSettingsPage = lazy(() => import("@/pages/Settings/appearance/AppearanceSettingsPage"));
+const page = (node: ReactNode) => <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-white" />}>{node}</Suspense>;
+
 export const settingRoutes: RouteObject[] = [
   {
     path: ROUTES.DASHBOARD,
@@ -45,9 +49,10 @@ export const settingRoutes: RouteObject[] = [
         path: "settings",
         element: <SettingLayout />,
         children: [
-          { index: true, element: <SettingPage /> },
+          { index: true, element: <SettingsHome /> },
 
-          { path: "profile", element: <ProfilePage /> },
+          { path: "profile", element: page(<ProfileSettingsPage />) },
+          { path: "appearance", element: page(<AppearanceSettingsPage />) },
           {
             path: "company-details",
             element: (

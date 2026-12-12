@@ -87,3 +87,33 @@ export type OnboardingFormData = z.infer<typeof onboardingSchema>;
 // });
 
 // export type OnboardingFormData = z.infer<typeof onboardingSchema>;
+
+/** POST /organization/onboarding body (crm-backend dtos/onboarding.dto.ts). Only `name` is required. */
+export type TOnboardingRequest = {
+  name: string;
+  email?: string;
+  industry?: string;
+  companySize?: string;
+  website?: string;
+  phone?: string;
+  currency?: string;
+  taxId?: string;
+  address?: { line1?: string; line2?: string; city?: string; state?: string; country?: string; pincode?: string };
+  privacyPolicy?: string;
+  terms?: string;
+  firstName?: string;
+  lastName?: string;
+  jobTitle?: string;
+  profilePicture?: string;
+  profilePhone?: string;
+  goals?: string[];
+};
+
+/** Saved unfinished onboarding (GET/PUT /organization/onboarding/draft). Strings may be partial. */
+export type TOnboardingDraftRequest = {
+  step: number;
+  personal: Record<string, string | undefined>;
+  company: Record<string, string | boolean | undefined>;
+  goals: string[];
+};
+export type TOnboardingDraftDoc = TOnboardingDraftRequest & { updatedAt: string };

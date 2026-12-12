@@ -18,8 +18,6 @@ export const ProtectedOnly = () => {
   const authManager = new AuthStoreManager();
 
   const fetchUser = async () => {
-    console.log("ider to aara hai");
-    console.log("user", user);
     if (!token) {
       setLoading(false);
       return;
@@ -33,7 +31,6 @@ export const ProtectedOnly = () => {
     try {
       const res = await authService.getMe();
 
-      console.log("User profile response:", res.data); // Log the response for debugging
       const userData = res.data?.doc;
 
       authManager.setUser(userData);
@@ -60,11 +57,17 @@ export const ProtectedOnly = () => {
     return <Navigate to="/login" replace />;
   }
 
-  console.log(user);
   // onboarding not completed
   if (user && !user.onboarding) {
     if (location.pathname !== "/on-boarding") {
-      return <Navigate to="/on-boarding" replace />;
+      // Keep the loader up while the onboarding page downloads: the screen doesn't go
+      // blank and a dark sign-in stays dark on the way (the loader keeps the theme).
+      return (
+        <>
+          <AppLoader />
+          <Navigate to="/on-boarding" replace />
+        </>
+      );
     }
   }
 

@@ -1,5 +1,5 @@
 import { AppLayout, RootLayout } from "@/layouts";
-import { AuthCallbackPage, OnBoardingPage } from "@/pages";
+import { AuthCallbackPage } from "@/pages";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 // import { builderRoutes } from "./builder.routes";
 import { dashboardRoutes } from "./dashboard.routes";
@@ -21,6 +21,7 @@ import { dealsRoutes } from "./deal.routes";
 import { LoginPage } from "@/pages/Auth/Login/login.page";
 import { Register } from "@/pages/Auth/Register/register.page";
 import ForgotPasswordPage from "@/pages/Auth/ForgotPassword/forgotPassword.page";
+import { ResetPasswordPage } from "@/pages/Auth/ResetPassword/reset-password.page";
 // import { callRoutes } from "./call.routes";
 import { whatsappRoutes } from "./whatspp.routes";
 import { facebookRoutes } from "./facebook.routes";
@@ -46,6 +47,9 @@ export const appRoutes = createBrowserRouter([
         ],
       },
 
+      // Reset link from the email: open even if someone is signed in on this browser.
+      { path: "/reset-password", element: <ResetPasswordPage /> },
+
       //PROTECTED (logged in)
       {
         element: <ProtectedOnly />,
@@ -69,6 +73,10 @@ export const appRoutes = createBrowserRouter([
               ...facebookRoutes,
 
               {
+                path: "/dashboard/notifications",
+                lazy: () => import("@/pages/Notification/NotificationsPage").then((m) => ({ Component: m.NotificationsPage })),
+              },
+              {
                 path: "/teams",
                 element: <Teams />,
               },
@@ -76,7 +84,8 @@ export const appRoutes = createBrowserRouter([
           },
           {
             path: "/on-boarding",
-            element: <OnBoardingPage />,
+            // Lazy: keeps the country/state data (country-state-city) out of the main bundle.
+            lazy: () => import("@/pages/Onboarding/onboarding.page").then((m) => ({ Component: m.OnboardingPage })),
           },
           // {
           //   path: "/*",

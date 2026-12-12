@@ -6,7 +6,8 @@ import {
     ContactSourcesSchema,
     type TCreateContact,
 } from "../types/contact.type";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import { KyraPhoneField, toE164 } from "@/components/kyra";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type z from "zod";
 import { useAuthStore } from "@/stores";
@@ -14,16 +15,6 @@ import { useEffect, useState } from "react";
 import { ToastMessageService } from "@/services";
 import type { ApiError } from "@/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-const splitContactPhone = (phone?: string | null) => {
-    const digits = String(phone || "").replace(/\D/g, "");
-    if (!digits) return { countryCode: "91", national: "" };
-    if (digits.length <= 10) return { countryCode: "91", national: digits };
-    return {
-        countryCode: digits.slice(0, -10),
-        national: digits.slice(-10),
-    };
-};
 
 const firstTag = (tags?: string | string[] | null) => {
     if (Array.isArray(tags)) return tags[0] || "";
@@ -41,11 +32,11 @@ const ContactPopup = () => {
     const { accountId } = useAuthStore((state) => state);
     const toastService = new ToastMessageService();
     const [submitError, setSubmitError] = useState<string | null>(null);
-    const [countryCode, setCountryCode] = useState("91");
     const isEditing = Boolean(editingContact);
 
     const {
         register,
+        control,
         handleSubmit,
         watch,
         reset,
@@ -77,14 +68,13 @@ const ContactPopup = () => {
     useEffect(() => {
         if (!open) return;
         setSubmitError(null);
-        const parsed = splitContactPhone(editingContact?.phone);
-        setCountryCode(parsed.countryCode || "91");
         const parsedSource = ContactSourcesSchema.safeParse(editingContact?.source);
         reset({
             accountId: String(accountId || editingContact?.accountId || ""),
             name: editingContact?.name || "",
             email: editingContact?.email || "",
-            phone: parsed.national,
+            // Stored as "+919876543210"; older rows may be "9876543210" (India).
+            phone: toE164(editingContact?.phone),
             tags: firstTag(editingContact?.tags as string[] | string | null),
             source: parsedSource.success ? parsedSource.data : "manual",
             status: editingContact?.status || "subscribed",
@@ -97,12 +87,11 @@ const ContactPopup = () => {
 
     const onSubmit = async (data: z.infer<typeof ContactFormSchema>) => {
         setSubmitError(null);
-        const national = String(data.phone || "").replace(/\D/g, "").slice(-10);
         const payload: TCreateContact = {
             accountId: String(accountId || data.accountId || ""),
             name: data.name,
             email: String(data.email || "").trim() || undefined,
-            phone: `+${countryCode || "91"}${national}`,
+            phone: data.phone,
             status: data.status,
             source: data.source,
             tags: data.tags ? [data.tags] : [],
@@ -217,54 +206,30 @@ const ContactPopup = () => {
                         </div>
 
                         {/* Phone */}
-                        <label className="text-gray-700 font-medium">
+                        <label htmlFor="contact-phone" className="text-gray-700 font-medium">
                             Mobile Number{" "}
                             <span className="text-red-500">
                                 *
                             </span>
                         </label>
 
-                        <div>
-                            <div className="flex gap-3">
-                                <div className="relative w-40">
-                                    <select className="w-full h-14 rounded-lg border border-gray-200 bg-gray-100 px-4 appearance-none outline-none">
-                                        <option>
-                                            India
-                                        </option>
-                                    </select>
-
-                                    <ChevronDown
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
-                                        size={18}
-                                    />
-                                </div>
-
-                                <div className="flex flex-1 overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
-                                    <div className="flex items-center px-5 border-r border-gray-300 text-gray-600">
-                                        +{countryCode || "91"}
-                                    </div>
-
-                                    <input
-                                        required
-                                        type="tel"
-                                        placeholder="WhatsApp Number"
-                                        {...register(
-                                            "phone"
-                                        )}
-                                        className="flex-1 bg-transparent px-4 outline-none"
-                                    />
-                                </div>
-                            </div>
-
-                            {errors.phone && (
-                                <p className="mt-2 text-sm text-red-500">
-                                    {
-                                        errors.phone
-                                            .message
-                                    }
-                                </p>
+                        <Controller
+                            control={control}
+                            name="phone"
+                            render={({ field, fieldState }) => (
+                                <KyraPhoneField
+                                    id="contact-phone"
+                                    ariaLabel="Mobile number"
+                                    requirement="required"
+                                    placeholder="WhatsApp number"
+                                    value={field.value}
+                                    onChange={(value) => field.onChange(value)}
+                                    error={fieldState.error?.message}
+                                    inputClassName="h-14 rounded-lg border-gray-200 bg-gray-100 px-4"
+                                    triggerClassName="h-14 w-28 rounded-lg border-gray-200 bg-gray-100 px-3"
+                                />
                             )}
-                        </div>
+                        />
 
                         {/* Email */}
                         <label className="text-gray-700 font-medium">

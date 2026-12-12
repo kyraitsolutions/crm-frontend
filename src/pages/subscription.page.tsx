@@ -4,7 +4,9 @@ import { SubscriptionService } from "@/services/subscription.service";
 import { useAuthStore } from "@/stores";
 import { useSubscription } from "@/hooks/useSubscription";
 import type { SubscriptionPlanView } from "@/types/subscription.type";
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
+import { PaymentNotice } from "@/components/subscription/PaymentNotice";
+import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { ToastMessageService } from "@/services";
 import { useNavigate } from "react-router-dom";
@@ -30,6 +32,7 @@ export const SubscriptionPage = () => {
     "monthly",
   );
   const [processing, setProcessing] = useState<ProcessingState>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const canBill = BILLING_ROLES.includes(String(user?.role?.name || "").toUpperCase());
 
   const loadPlans = async () => {
@@ -60,6 +63,7 @@ export const SubscriptionPage = () => {
       return;
     }
     if (processing) return;
+    setFailure(null);
 
     try {
       setProcessing("checkout");
@@ -89,11 +93,12 @@ export const SubscriptionPage = () => {
             await subscriptionService.verifyPayment(response);
             await refresh();
             toastService.success("Your plan has been upgraded");
-            navigate("/dashboard/settings/my-plan");
+            navigate("/dashboard/settings/my-plan", { state: { payment: "success" } });
           } catch (error: any) {
-            toastService.error(
-              error?.message || "Payment could not be verified. Your plan was not changed.",
-            );
+            const message =
+              error?.message || "Payment could not be verified. Your plan was not changed.";
+            setFailure(message);
+            toastService.error(message);
           } finally {
             setProcessing(null);
           }
@@ -101,15 +106,15 @@ export const SubscriptionPage = () => {
         prefill: {
           email: user?.email,
         },
-        theme: { color: "#4f46e5" },
+        theme: { color: "#D6336C" },
       };
 
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", (failure: any) => {
         setProcessing(null);
-        toastService.error(
-          failure?.error?.description || "Payment failed. Please try again.",
-        );
+        const message = failure?.error?.description || "Payment failed. Please try again.";
+        setFailure(message);
+        toastService.error(message);
       });
       setProcessing(null);
       rzp.open();
@@ -137,100 +142,140 @@ export const SubscriptionPage = () => {
           }
         : null;
 
+  const priceFor = (plan: SubscriptionPlanView) =>
+    billingPeriod === "yearly" ? plan.yearlyPrice ?? plan.price?.annually : plan.monthlyPrice ?? plan.price?.monthly;
+
+  const highlights = (plan: SubscriptionPlanView) => {
+    const limits = plan.limits;
+    if (!limits) return [];
+    const count = (value: number | undefined, unit: string) =>
+      typeof value !== "number" ? null : value < 0 ? `Unlimited ${unit}` : `${value.toLocaleString("en-IN")} ${unit}`;
+    return [
+      count(limits.emailsPerMonth, "emails / month"),
+      count(limits.whatsappMessagesPerMonth, "WhatsApp messages / month"),
+      count(limits.teamMembers, limits.teamMembers === 1 ? "seat" : "seats"),
+      count(limits.leadsPerMonth, "leads / month"),
+      count(limits.chatbots, limits.chatbots === 1 ? "chatbot" : "chatbots"),
+      plan.featureMap?.WHATSAPP_AI_AGENT
+        ? count(limits.aiConversationsPerMonth, "AI conversations / month")
+        : null,
+    ].filter((line): line is string => Boolean(line));
+  };
+
   return (
-    <div className="pb-24">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
       {overlay && (
         <PlanUpgradeOverlay title={overlay.title} description={overlay.description} />
       )}
-      <div className="w-full flex flex-col justify-center items-center gap-2">
-        <div className="self-stretch px-6 md:px-24 pt-12 md:pt-16 flex justify-center items-center gap-6">
-          <div className="w-full max-w-5xl px-6 py-5 flex flex-col items-center gap-4">
-            <div className="text-center text-gray-900 text-3xl md:text-4xl font-semibold">
-              Choose the perfect plan for your business
-            </div>
-            <p className="text-center text-[#605A57] text-base">
-              WhatsApp messaging is included. WhatsApp AI Agent is a premium capability.
-            </p>
-          </div>
-        </div>
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ky-primary-text)]">Billing</p>
+        <h1 className="mt-1 text-xl font-semibold text-[var(--ky-text)]">Subscription plans</h1>
+        <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">
+          Choose the plan that fits your workspace. WhatsApp AI Agent is a premium add-on.
+        </p>
+      </div>
 
-        <div className="py-6">
-          <div className="p-0.5 bg-white rounded-[99px] border flex">
-            <button
-              onClick={() => setBillingPeriod("monthly")}
-              className={`px-4 py-1 rounded-[99px] ${billingPeriod === "monthly" ? "text-white bg-primary" : "text-gray-600"}`}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setBillingPeriod("yearly")}
-              className={`px-4 py-1 rounded-[99px] ${billingPeriod === "yearly" ? "text-white bg-primary" : "text-gray-600"}`}
-            >
-              Yearly
-            </button>
-          </div>
-        </div>
+      {failure && <PaymentNotice outcome="failed" message={failure} />}
 
-        <div className="max-w-7xl grid grid-cols-1 md:grid-cols-3 gap-8 px-6">
-          {plansLoading ? (
-            <div className="md:col-span-3">
-              <DataLoader className="h-64" />
-            </div>
-          ) : (
-          plans.map((plan) => {
-            const price =
-              billingPeriod === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
+      <div
+        role="radiogroup"
+        aria-label="Billing period"
+        className="inline-flex rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-1"
+      >
+        {(["monthly", "yearly"] as const).map((period) => (
+          <button
+            key={period}
+            type="button"
+            role="radio"
+            aria-checked={billingPeriod === period}
+            onClick={() => setBillingPeriod(period)}
+            className={cn(
+              "h-8 rounded-lg px-4 text-sm font-medium capitalize transition-colors",
+              billingPeriod === period
+                ? "bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]"
+                : "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
+            )}
+          >
+            {period}
+          </button>
+        ))}
+      </div>
+
+      {!canBill && (
+        <p className="flex items-center gap-2 text-sm text-[var(--ky-text-secondary)]">
+          <Lock className="size-4" aria-hidden />
+          Only the workspace owner or an admin can change the plan.
+        </p>
+      )}
+
+      {plansLoading ? (
+        <DataLoader className="h-64" />
+      ) : plans.length === 0 ? (
+        <p className="rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-6 text-sm text-[var(--ky-text-secondary)]">
+          No plans are available right now.
+        </p>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-3">
+          {plans.map((plan) => {
+            const price = priceFor(plan);
             const isCurrent = subscription?.plan?.id === plan.id;
             return (
-              <div
+              <li
                 key={plan.id}
-                className={`rounded-[10px] p-8 flex flex-col border border-gray-300 ${plan.featured ? "scale-[1.02]" : ""}`}
+                aria-current={isCurrent ? "true" : undefined}
+                className={cn(
+                  "flex flex-col rounded-2xl border p-5",
+                  isCurrent
+                    ? "border-[var(--ky-primary-subtle-border)] bg-[var(--ky-primary-subtle)]"
+                    : "border-[var(--ky-border)] bg-[var(--ky-bg-surface)]",
+                )}
               >
-                <h3 className="text-xl font-semibold mb-2 capitalize">{plan.name}</h3>
-                <p className="mb-6 text-gray-600">{plan.description}</p>
-                <div className="mb-6">
-                  <span className="text-4xl font-bold">₹{price}</span>
-                  <span className="ml-1 text-sm text-gray-500">
-                    / {billingPeriod === "yearly" ? "year" : "month"}
-                  </span>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-semibold capitalize text-[var(--ky-text)]">{plan.name}</h2>
+                  {plan.featured && !isCurrent && (
+                    <span className="rounded-md bg-[var(--ky-primary-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ky-primary-text)]">
+                      Popular
+                    </span>
+                  )}
                 </div>
-                <button
-                  disabled={isCurrent || !canBill || Boolean(processing)}
-                  onClick={() => handleChoosePlan(plan.id)}
-                  className="w-full py-3 mb-8 rounded-[10px] font-semibold bg-primary text-white disabled:opacity-60"
-                >
-                  {isCurrent ? "Current Plan" : plan.button || "Choose plan"}
-                </button>
-                <ul className="space-y-3 text-sm">
-                  <li>Team members: {plan.limits?.teamMembers}</li>
-                  <li>Chatbots: {plan.limits?.chatbots}</li>
-                  <li>Leads / month: {plan.limits?.leadsPerMonth?.toLocaleString()}</li>
-                  <li>
-                    WhatsApp messages:{" "}
-                    {plan.limits?.whatsappMessagesPerMonth?.toLocaleString()}
-                  </li>
-                  <li>Webhooks: {plan.limits?.webhooks}</li>
-                  <li>
-                    WhatsApp AI Agent:{" "}
-                    {plan.featureMap?.WHATSAPP_AI_AGENT
-                      ? `${plan.limits?.aiConversationsPerMonth?.toLocaleString()} conversations`
-                      : "Not included"}
-                  </li>
-                </ul>
-                <ul className="space-y-3 mt-6">
-                  {(plan.features || []).map((feature) => (
-                    <li key={feature} className="flex items-center gap-3">
-                      <Check className="w-4 h-4 text-primary" />
-                      <span className="text-gray-700">{feature}</span>
+                <p className="mt-2 text-xl font-semibold tabular-nums text-[var(--ky-text)]">
+                  ₹{Number(price || 0).toLocaleString("en-IN")}
+                  <span className="text-sm font-normal text-[var(--ky-text-secondary)]">
+                    {" "}/ {billingPeriod === "yearly" ? "year" : "month"}
+                  </span>
+                </p>
+                {plan.description && (
+                  <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">{plan.description}</p>
+                )}
+                <ul className="mt-4 space-y-2 text-sm text-[var(--ky-text-secondary)]">
+                  {[...highlights(plan), ...(plan.features || [])].map((line) => (
+                    <li key={line} className="flex items-start gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-[var(--ky-primary-text)]" aria-hidden />
+                      <span>{line}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
+                <div className="mt-auto pt-5">
+                  {isCurrent ? (
+                    <span className="inline-flex h-10 items-center rounded-lg border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-4 text-sm font-medium text-[var(--ky-text)]">
+                      Current plan
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!canBill || Boolean(processing)}
+                      onClick={() => handleChoosePlan(plan.id)}
+                      className="inline-flex h-10 items-center rounded-lg bg-[var(--ky-brand-solid)] px-4 text-sm font-medium text-[var(--ky-brand-on-solid)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {plan.button || "Choose plan"}
+                    </button>
+                  )}
+                </div>
+              </li>
             );
-          })
-          )}
-        </div>
-      </div>
+          })}
+        </ul>
+      )}
     </div>
   );
 };

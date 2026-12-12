@@ -5,9 +5,12 @@ export const API_ENDPOINT_PATH = {
     ME: `${API_PATH_PREFIX_USER}/me`,
     REGISTER: `${API_PATH_PREFIX_USER}/register`,
     LOGIN: `${API_PATH_PREFIX_USER}/login`,
+    LOGIN_OTP_REQUEST: `${API_PATH_PREFIX_USER}/login-otp/request`,
+    LOGIN_OTP_VERIFY: `${API_PATH_PREFIX_USER}/login-otp/verify`,
     FORGOT: `${API_PATH_PREFIX_USER}/forgot-password`,
     VERIFYOTP: `${API_PATH_PREFIX_USER}/verify-otp`,
     RESET: `${API_PATH_PREFIX_USER}/reset-password`,
+    RESET_CHECK: `${API_PATH_PREFIX_USER}/reset-password/check`,
     // CREATE: `/organization/onboarding`,
     // UPDATE: `${API_PATH_PREFIX_USER}/user/update`,
     // GET: `${API_PATH_PREFIX_USER}/user/get`,
@@ -19,10 +22,17 @@ export const API_ENDPOINT_PATH = {
   DASHBOARD: {
     // GET_DASHBOARD_OVERVIEW: "/dashboard/overview",
     getDashboardOverviewPath: (id: string) => `/account/${id}/overview`,
+    getDashboardHomePath: (id: string) => `/account/${id}/dashboard`,
+  },
+
+  GEO: {
+    CITIES: `/geo/cities`,
+    POSTAL_CODE: `/geo/postal-code`,
   },
 
   ORGANIZATION: {
     ONBOARDING: `/organization/onboarding`,
+    ONBOARDING_DRAFT: `/organization/onboarding/draft`,
     getOrganizationDetailsByOrganizationIdPath: (id: string) =>
       `/organization/${id}`,
     updateOrganizationPath: (id: string) => `/organization/${id}`,
@@ -56,6 +66,14 @@ export const API_ENDPOINT_PATH = {
       `/conversation/${accountId}/delete`,
     updateConversation: (accountId: string, conversationId: string) =>
       `/conversation/${accountId}/${conversationId}`,
+  },
+
+  INBOX: {
+    conversations: (accountId: string) => `/account/${accountId}/inbox/conversations`,
+    conversation: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}`,
+    messages: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}/messages`,
+    read: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}/read`,
+    notes: (accountId: string, conversationId: string) => `/account/${accountId}/inbox/conversations/${conversationId}/notes`,
   },
 
   CONVERSATION_MESSAGES: {

@@ -69,4 +69,7 @@ export type TMessageFrom = z.infer<typeof MessageFromSchema>;
 
 export type TLastMessage = z.infer<typeof LastMessageSchema>;
 
-export type TConversation = z.infer<typeof ConversationSchema>;
+export type TConversation = z.infer<typeof ConversationSchema> & {
+  /** WhatsApp 24-hour reply window, from the inbox API. */
+  window?: { state: "none" | "open" | "expiring" | "expired"; msLeft: number | null };
+};

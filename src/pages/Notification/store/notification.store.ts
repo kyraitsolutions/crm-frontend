@@ -5,6 +5,8 @@ import { NotificationService } from "../services/notification.service";
 type TNotificationState = {
   notifications: TNotification[];
   loadingNotifications: boolean;
+  /** The last load failed (the panel shows "Try again"). */
+  notificationsError: boolean;
   fetchNotifications: (organizationId: string) => Promise<void>;
   prependNotification: (notification: TNotification) => void;
   markAsRead: (notificationId: string) => void;
@@ -25,6 +27,7 @@ export const useNotificationStore = create<TNotificationState>((set, get) => ({
   notifications: [],
   bellCount: 0,
   loadingNotifications: false,
+  notificationsError: false,
   markAllRead: false,
 
   fetchNotifications: async (organizationId: string) => {
@@ -32,6 +35,7 @@ export const useNotificationStore = create<TNotificationState>((set, get) => ({
     try {
       set({
         loadingNotifications: true,
+        notificationsError: false,
       });
 
       const response =
@@ -46,10 +50,11 @@ export const useNotificationStore = create<TNotificationState>((set, get) => ({
       set({
         bellCount: unread,
         notifications,
+        notificationsError: false,
         markAllRead: unread === 0,
       });
-    } catch (error) {
-      console.error("Fetch notifications error", error);
+    } catch {
+      set({ notificationsError: true });
     } finally {
       set({
         loadingNotifications: false,

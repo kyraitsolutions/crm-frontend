@@ -1,479 +1,216 @@
-"use client";
-
 import { create } from "zustand";
-import { conversationService } from "../services/conversation.service";
+
+import { inboxApi, type TInboxCounts, type TInboxPlatform, type TInboxView } from "../services/inbox.service";
 import type { TConversation } from "../types/conversation.type";
 import type { TMessage } from "../types/message.type";
-import {
-  createCacheKey,
-  getCache,
-  isCacheValid,
-  setCache,
-  type TCacheMap,
-} from "../utils/cache.utils";
 
-type TConversationQuery = {
-  // page: number;
+/**
+ * Inbox list state: one page at a time from `/account/:id/inbox/conversations`, with the
+ * channel and view counts. Live updates (socket) move a chat to the top. No client cache:
+ * the API is quick and a cache went stale as messages arrived.
+ */
+
+export type TConversationQuery = {
   limit: number;
   search: string;
-  platform: "all" | "whatsapp" | "instagram" | "chatbot";
-  status: string[];
-  tags: string[];
+  platform: TInboxPlatform;
+  view: TInboxView;
 };
 
-type TConversationCacheItem = {
-  conversations: TConversation[];
-  currentPage: number;
-  hasMore: boolean;
+type TAssignee = {
+  assigneeId?: string | null;
+  assigneeName?: string | null;
+  assigneeEmail?: string | null;
+  pendingRequest?: { userId?: string | null; name?: string | null; email?: string | null } | null;
 };
-
-type TConversationCache = TCacheMap<TConversationCacheItem>;
 
 type TConversationStore = {
   conversations: TConversation[];
+  counts: TInboxCounts;
   selectedConversationId: string | null;
-  loadingConversations: boolean;
+  selectedMessageId: string | null;
   conversationQuery: TConversationQuery;
   currentAccountId: string | null;
-  conversationCache: TConversationCache;
-  selectedMessageId: string | null;
-
+  page: number;
+  hasMore: boolean;
+  /** First load of the screen. */
   isInitialLoading: boolean;
+  /** A filter / search changed: the list is reloading. */
   isRefetching: boolean;
   hasFetchedOnce: boolean;
   isLoadingMore: boolean;
+  error: string | null;
 
   fetchConversations: (accountId: string) => Promise<void>;
-  setSelectConversationId: (
-    conversationId: string,
-    messageId?: string | null,
-  ) => void;
-  getSelectedConversation: () => TConversation | undefined;
-  updateConversationRealtime: ({
-    message,
-    conversation,
-  }: {
-    message: TMessage;
-    conversation: TConversation;
-  }) => void;
-  updateConversationQuery: (
-    query: Partial<TConversationQuery>,
-  ) => Promise<void>;
-
-  resetConversationQuery: () => Promise<void>;
   loadMoreConversations: () => Promise<void>;
+  updateConversationQuery: (query: Partial<TConversationQuery>) => Promise<void>;
+  resetConversationQuery: () => Promise<void>;
+  setSelectConversationId: (conversationId: string | null, messageId?: string | null) => void;
+  getSelectedConversation: () => TConversation | undefined;
+  /** A chat opened by link that is not in the loaded page: fetch it and put it on top. */
+  ensureConversation: (accountId: string, conversationId: string) => Promise<TConversation | null>;
+  updateConversationRealtime: (data: { message?: TMessage; conversation: TConversation }) => void;
   removeConversations: (conversationIds: string[]) => void;
-  markLiveChatIntervention: (
-    conversationId: string,
-    assignee?: {
-      assigneeId?: string | null;
-      assigneeName?: string | null;
-      assigneeEmail?: string | null;
-      pendingRequest?: {
-        userId?: string | null;
-        name?: string | null;
-        email?: string | null;
-      } | null;
-    },
-  ) => void;
+  markLiveChatIntervention: (conversationId: string, assignee?: TAssignee) => void;
   clearLiveChatIntervention: (conversationId: string) => void;
-  patchConversation: (
-    conversationId: string,
-    payload: Partial<TConversation>,
-  ) => void;
+  patchConversation: (conversationId: string, payload: Partial<TConversation>) => void;
 };
 
-const initialConversationQuery: TConversationQuery = {
-  // page: 1,
-  limit: 50,
-  search: "",
-  platform: "all",
-  status: [],
-  tags: [],
-};
+export const initialConversationQuery: TConversationQuery = { limit: 30, search: "", platform: "all", view: "all" };
+const EMPTY_COUNTS: TInboxCounts = { all: 0, channels: {}, unread: 0, unassigned: 0, mine: 0 };
+
+let requestSeq = 0;
+
+const liveChatOf = (c?: Partial<TConversation>) => ((c?.metadata as { liveChat?: Record<string, unknown> } | undefined)?.liveChat ?? {}) as Record<string, unknown>;
 
 export const useConversationStore = create<TConversationStore>((set, get) => ({
   conversations: [],
-  currentAccountId: null,
+  counts: EMPTY_COUNTS,
   selectedConversationId: null,
-  loadingConversations: false,
-  conversationQuery: {
-    limit: 50,
-    search: "",
-    platform: "all",
-    status: [],
-    tags: [],
-  },
   selectedMessageId: null,
-  search: "",
-  conversationCache: {},
+  conversationQuery: initialConversationQuery,
+  currentAccountId: null,
+  page: 1,
   hasMore: false,
   isInitialLoading: true,
   isRefetching: false,
   hasFetchedOnce: false,
   isLoadingMore: false,
+  error: null,
 
-  fetchConversations: async (accountId: string) => {
+  fetchConversations: async (accountId) => {
+    const seq = ++requestSeq;
+    const first = !get().hasFetchedOnce || get().currentAccountId !== accountId;
+    set({ currentAccountId: accountId, isInitialLoading: first, isRefetching: !first, error: null });
     try {
-      const isFirstLoad = !get().hasFetchedOnce;
-      set({
-        currentAccountId: accountId,
-        isInitialLoading: isFirstLoad,
-        isRefetching: !isFirstLoad,
-      });
-
       const query = get().conversationQuery;
-      const queryKey = createCacheKey({
-        search: query.search,
-        platform: query.platform,
-        status: query.status,
-        tags: query.tags,
-        accountId: accountId,
-      });
-
-      const cache = getCache(get().conversationCache, queryKey);
-
-      if (cache && isCacheValid(cache.fetchedAt)) {
-        set({
-          conversations: cache?.data?.conversations || [],
-          conversationQuery: {
-            ...query,
-          },
-          isInitialLoading: false,
-          isRefetching: false,
-        });
-
-        return;
-      }
-
-      const params = {
-        accountId: accountId,
-        page: 1,
-        limit: query.limit,
-        search: query.search,
-        status: query.status,
-        tags: query.tags,
-        ...(query.platform !== "all" && {
-          platform: query.platform,
-        }),
-      };
-
-      const response = await conversationService.getConversation(params);
-      const hasMore = response?.data?.meta?.hasNextPage || false;
-
-      const conversations = response?.data?.docs || [];
-
-      set({
-        conversations,
-        hasFetchedOnce: true,
-        conversationCache: setCache({
-          cache: get().conversationCache,
-          key: queryKey,
-          data: {
-            conversations,
-            currentPage: 1,
-            hasMore,
-          },
-        }),
-      });
-
-      // auto select first conversation
-      // const selectedConversationId = get().selectedConversationId;
-
-      // if (!selectedConversationId && conversations.length > 0) {
-      //   set({
-      //     selectedConversationId: conversations[0]._id,
-      //   });
-      // }
+      const result = await inboxApi.list(accountId, { ...query, page: 1 });
+      if (seq !== requestSeq) return; // a newer filter won
+      const selected = get().conversations.find((c) => c.id === get().selectedConversationId);
+      const docs = result.docs;
+      // Keep the open chat in the list even when the new filter hides it.
+      const keep = selected && !docs.some((c) => c.id === selected.id) ? [selected] : [];
+      set({ conversations: [...keep, ...docs], counts: result.counts, page: 1, hasMore: result.meta.hasNextPage, hasFetchedOnce: true });
     } catch (error) {
-      console.error("Fetch conversations error", error);
+      if (seq !== requestSeq) return;
+      set({ error: (error as { message?: string })?.message || "Couldn't load conversations.", hasFetchedOnce: true });
     } finally {
-      set({
-        isInitialLoading: false,
-        isRefetching: false,
-      });
+      if (seq === requestSeq) set({ isInitialLoading: false, isRefetching: false });
     }
-  },
-
-  setSelectConversationId: (
-    conversationId: string,
-    messageId?: string | null,
-  ) => {
-    set({
-      selectedConversationId: conversationId,
-      isLoadingMore: false,
-      conversations: get().conversations.map((conversation) => ({
-        ...conversation,
-        unreadCount:
-          conversation.id === conversationId ? 0 : conversation.unreadCount,
-      })),
-      selectedMessageId: messageId || null,
-    });
-  },
-
-  getSelectedConversation: () => {
-    const { conversations, selectedConversationId } = get();
-    return conversations.find(
-      (conversation) => conversation.id === selectedConversationId,
-    );
-  },
-
-  // updateConversationRealtime: ({ conversation }) => {
-  //   set((state) => {
-  //     const updatedConversations = [...state.conversations];
-
-  //     const index = updatedConversations.findIndex(
-  //       (item) => item._id === conversation._id,
-  //     );
-
-  //     // existing conversation
-  //     if (index !== -1) {
-  //       updatedConversations[index] = {
-  //         ...updatedConversations[index],
-  //         ...conversation,
-  //       };
-
-  //       const updatedConversation = updatedConversations[index];
-
-  //       // move to top
-  //       updatedConversations.splice(index, 1);
-
-  //       updatedConversations.unshift(updatedConversation);
-
-  //       return {
-  //         conversations: updatedConversations,
-  //       };
-  //     }
-
-  //     // new conversation (not loaded in pagination yet)
-  //     updatedConversations.unshift(conversation);
-
-  //     return {
-  //       conversations: updatedConversations,
-  //     };
-  //   });
-  // },
-
-  updateConversationRealtime: ({
-    conversation,
-  }: {
-    message: TMessage;
-    conversation: TConversation;
-  }) => {
-    const updatedConversation = {
-      ...conversation,
-      unreadCount:
-        conversation?.id === get().selectedConversationId
-          ? 0
-          : conversation.unreadCount,
-    };
-    set((state) => {
-      const existingConversation = state.conversations.find(
-        (item) => item.id === conversation.id,
-      );
-
-      // remove old conversation if exists
-      const filteredConversations = state.conversations.filter(
-        (item) => item.id !== conversation.id,
-      );
-
-      const existingLiveChat =
-        ((existingConversation?.metadata as any)?.liveChat || {}) as Record<
-          string,
-          unknown
-        >;
-      const incomingLiveChat =
-        ((updatedConversation.metadata as any)?.liveChat || {}) as Record<
-          string,
-          unknown
-        >;
-
-      // prepend updated/new conversation
-      return {
-        conversations: [
-          {
-            ...(existingConversation || {}),
-            ...updatedConversation,
-            metadata: {
-              ...((existingConversation?.metadata as any) || {}),
-              ...((updatedConversation.metadata as any) || {}),
-              liveChat: {
-                ...existingLiveChat,
-                ...incomingLiveChat,
-              },
-            },
-          },
-          ...filteredConversations,
-        ],
-      };
-    });
-  },
-  updateConversationQuery: async (query) => {
-    set((state) => ({
-      conversationQuery: {
-        ...state.conversationQuery,
-        ...query,
-      },
-    }));
-
-    const currentAccountId = get().currentAccountId;
-    await get().fetchConversations(currentAccountId || "");
-  },
-
-  resetConversationQuery: async () => {
-    set({
-      conversationQuery: initialConversationQuery,
-    });
-
-    const currentAccountId = await get().currentAccountId;
-    await get().fetchConversations(currentAccountId || "");
   },
 
   loadMoreConversations: async () => {
+    const { currentAccountId, hasMore, isLoadingMore, page, conversationQuery } = get();
+    if (!currentAccountId || !hasMore || isLoadingMore) return;
+    const seq = requestSeq;
+    set({ isLoadingMore: true });
     try {
-      const {
-        currentAccountId,
-        conversationQuery,
-        conversations,
-        conversationCache,
-      } = get();
-
-      if (!currentAccountId) return;
-
-      const queryKey = createCacheKey({
-        search: conversationQuery.search,
-        platform: conversationQuery.platform,
-        status: conversationQuery.status,
-        tags: conversationQuery.tags,
-        accountId: currentAccountId,
-      });
-
-      const cache = getCache(conversationCache, queryKey);
-
-      const params = {
-        accountId: currentAccountId,
-        page: cache?.data?.currentPage + 1,
-        limit: conversationQuery.limit,
-        search: conversationQuery.search,
-        status: conversationQuery.status,
-        tags: conversationQuery.tags,
-        ...(conversationQuery.platform !== "all" && {
-          platform: conversationQuery.platform,
-        }),
-      };
-
-      set({
-        isLoadingMore: true,
-      });
-
-      if (!cache?.data?.hasMore) return;
-
-      const response = await conversationService.getConversation(params);
-      const newConversations = response?.data?.docs || [];
-      const mergedConversations = [...conversations, ...newConversations];
-
-      const hasMoreConversations = response?.data?.meta?.hasNextPage || false;
-      const nextPage = cache?.data?.currentPage
-        ? cache.data.currentPage + 1
-        : 2;
-
-      set({
-        conversations: mergedConversations,
-        conversationQuery: {
-          ...conversationQuery,
-        },
-        conversationCache: setCache({
-          cache: conversationCache,
-          key: queryKey,
-          data: {
-            conversations: mergedConversations,
-            currentPage: nextPage,
-            hasMore: hasMoreConversations,
-          },
-        }),
-        isLoadingMore: false,
-      });
-    } catch (error) {
-      console.error("Load more conversations error", error);
+      const result = await inboxApi.list(currentAccountId, { ...conversationQuery, page: page + 1 });
+      if (seq !== requestSeq) return;
+      const seen = new Set(get().conversations.map((c) => c.id));
+      set({ conversations: [...get().conversations, ...result.docs.filter((c) => !seen.has(c.id))], page: page + 1, hasMore: result.meta.hasNextPage, counts: result.counts });
+    } catch {
+      // Scrolling again retries.
     } finally {
-      set({
-        isLoadingMore: false,
-      });
+      set({ isLoadingMore: false });
     }
+  },
+
+  updateConversationQuery: async (query) => {
+    set((state) => ({ conversationQuery: { ...state.conversationQuery, ...query } }));
+    const accountId = get().currentAccountId;
+    if (accountId) await get().fetchConversations(accountId);
+  },
+
+  resetConversationQuery: async () => {
+    set({ conversationQuery: initialConversationQuery });
+    const accountId = get().currentAccountId;
+    if (accountId) await get().fetchConversations(accountId);
+  },
+
+  setSelectConversationId: (conversationId, messageId) => {
+    set((state) => ({
+      selectedConversationId: conversationId,
+      selectedMessageId: messageId || null,
+      conversations: state.conversations.map((c) => (c.id === conversationId && c.unreadCount ? { ...c, unreadCount: 0 } : c)),
+    }));
+  },
+
+  getSelectedConversation: () => get().conversations.find((c) => c.id === get().selectedConversationId),
+
+  ensureConversation: async (accountId, conversationId) => {
+    const existing = get().conversations.find((c) => c.id === conversationId);
+    if (existing) return existing;
+    try {
+      const doc = await inboxApi.getOne(accountId, conversationId);
+      if (!doc?.id) return null;
+      set((state) => ({ conversations: [doc, ...state.conversations.filter((c) => c.id !== doc.id)] }));
+      return doc;
+    } catch {
+      return null;
+    }
+  },
+
+  updateConversationRealtime: ({ conversation }) => {
+    if (!conversation?.id) return;
+    set((state) => {
+      const existing = state.conversations.find((c) => c.id === conversation.id);
+      const isOpen = conversation.id === state.selectedConversationId;
+      const merged = {
+        ...(existing || {}),
+        ...conversation,
+        unreadCount: isOpen ? 0 : conversation.unreadCount ?? existing?.unreadCount ?? 0,
+        metadata: { ...(existing?.metadata || {}), ...(conversation.metadata || {}), liveChat: { ...liveChatOf(existing), ...liveChatOf(conversation) } },
+      } as TConversation;
+      // A chat from another channel than the one shown only updates in place if it is open.
+      const { platform } = state.conversationQuery;
+      const fits = platform === "all" || conversation.platform === platform;
+      if (!existing && !fits) return {};
+      const counts = !existing && fits ? { ...state.counts, all: state.counts.all + 1 } : state.counts;
+      return { conversations: [merged, ...state.conversations.filter((c) => c.id !== conversation.id)], counts };
+    });
   },
 
   removeConversations: (conversationIds) => {
     const ids = new Set(conversationIds);
     set((state) => ({
-      conversations: state.conversations.filter((item) => !ids.has(item.id)),
-      selectedConversationId: ids.has(state.selectedConversationId || "")
-        ? null
-        : state.selectedConversationId,
+      conversations: state.conversations.filter((c) => !ids.has(c.id)),
+      selectedConversationId: ids.has(state.selectedConversationId || "") ? null : state.selectedConversationId,
     }));
   },
+
   markLiveChatIntervention: (conversationId, assignee) => {
     set((state) => ({
       conversations: state.conversations.map((item) => {
         if (item.id !== conversationId) return item;
-        const liveChat = {
-          ...((item.metadata as any)?.liveChat || {}),
+        const liveChat: Record<string, unknown> = {
+          ...liveChatOf(item),
           humanIntervened: true,
           autoResolveActive: false,
           escalationReason: undefined,
-          ...(assignee?.assigneeId
-            ? {
-                assigneeId: assignee.assigneeId,
-                assigneeName: assignee.assigneeName || "",
-                assigneeEmail: assignee.assigneeEmail || "",
-              }
-            : {}),
+          ...(assignee?.assigneeId ? { assigneeId: assignee.assigneeId, assigneeName: assignee.assigneeName || "", assigneeEmail: assignee.assigneeEmail || "" } : {}),
         };
         if (assignee && "pendingRequest" in assignee) {
-          if (assignee.pendingRequest) {
-            liveChat.pendingRequest = assignee.pendingRequest;
-          } else {
-            delete liveChat.pendingRequest;
-          }
+          if (assignee.pendingRequest) liveChat.pendingRequest = assignee.pendingRequest;
+          else delete liveChat.pendingRequest;
         }
-        return {
-          ...item,
-          metadata: {
-            ...(item.metadata || {}),
-            liveChat,
-          },
-        };
+        return { ...item, metadata: { ...(item.metadata || {}), liveChat } };
       }),
     }));
   },
+
   clearLiveChatIntervention: (conversationId) => {
     set((state) => ({
       conversations: state.conversations.map((item) => {
         if (item.id !== conversationId) return item;
-        const liveChat = {
-          ...((item.metadata as any)?.liveChat || {}),
-          humanIntervened: false,
-          escalationReason: undefined,
-          autoResolveActive: true,
-        };
-        delete liveChat.assigneeId;
-        delete liveChat.assigneeName;
-        delete liveChat.assigneeEmail;
-        delete liveChat.pendingRequest;
-        return {
-          ...item,
-          metadata: {
-            ...(item.metadata || {}),
-            liveChat,
-          },
-        };
+        const liveChat: Record<string, unknown> = { ...liveChatOf(item), humanIntervened: false, escalationReason: undefined, autoResolveActive: true };
+        for (const key of ["assigneeId", "assigneeName", "assigneeEmail", "pendingRequest"]) delete liveChat[key];
+        return { ...item, metadata: { ...(item.metadata || {}), liveChat } };
       }),
     }));
   },
+
   patchConversation: (conversationId, payload) => {
-    set((state) => ({
-      conversations: state.conversations.map((item) =>
-        item.id === conversationId ? { ...item, ...payload } : item,
-      ),
-    }));
+    set((state) => ({ conversations: state.conversations.map((c) => (c.id === conversationId ? { ...c, ...payload } : c)) }));
   },
 }));

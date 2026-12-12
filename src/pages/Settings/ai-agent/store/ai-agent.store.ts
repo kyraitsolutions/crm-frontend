@@ -387,7 +387,7 @@ export const useAiAgentStudioStore = create<AiAgentStudioState>((set, get) => ({
     if (!uploaded?.uploadUrl || !uploaded?.fileUrl) {
       throw new Error("Could not upload file");
     }
-    await uploadFileToS3WithPresignedUrl(uploaded.uploadUrl, file);
+    await uploadFileToS3WithPresignedUrl(uploaded.uploadUrl, file, undefined, uploaded.contentType);
     const title =
       file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || file.name;
     await get().createKnowledge({

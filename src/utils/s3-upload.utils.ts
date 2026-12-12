@@ -4,10 +4,12 @@ export const uploadFileToS3WithPresignedUrl = async (
   uploadUrl: string,
   file: File,
   onProgress?: (progress: number) => void,
+  /** The type the upload URL was signed with (`doc.contentType`); S3 rejects any other. */
+  contentType?: string,
 ): Promise<void> => {
   await axios.put(uploadUrl, file, {
     headers: {
-      "Content-Type": file.type || "application/octet-stream",
+      "Content-Type": contentType || file.type || "application/octet-stream",
     },
     onUploadProgress: (event) => {
       if (!event.total) return;

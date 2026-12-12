@@ -2,16 +2,20 @@ import { ApiService } from "@/services";
 import type { ApiResponse } from "@/types";
 import type { ICreateLead, ILead } from "../types/lead.type";
 
-type LeadListPayload = {
+type TOneOrMany = string | string[];
+
+/** POST /account/:id/leads. Single values (old screens) or lists (Leads Centre filters). */
+export type LeadListPayload = {
   page: number;
   limit: number;
   search?: string;
   filters: {
-    stage?: string;
-    status?: string;
-    source?: string;
+    stage?: TOneOrMany;
+    status?: TOneOrMany;
+    source?: TOneOrMany;
+    tags?: string[];
   };
-  assignedTo?: string;
+  assignedTo?: TOneOrMany;
   form?: string;
   dateRange?: {
     startDate: string | null;
@@ -22,7 +26,30 @@ type LeadListPayload = {
     field?: string;
     order: "asc" | "desc";
   };
+  /** Also return how many leads each status has (filter panel). */
+  withCounts?: boolean;
+  /** Only these leads (export of selected rows). */
+  ids?: string[];
 };
+
+export type TLeadSummary = { total: number; byStatus: Record<string, number>; byStage: Record<string, number> };
+
+export type TLeadReport = {
+  generatedAt: string;
+  timeZone: string;
+  total: number;
+  averageScore: number;
+  converted: number;
+  byStatus: { key: string; count: number }[];
+  byStage: { key: string; count: number }[];
+  bySource: { key: string; count: number }[];
+  byOwner: { id: string | null; name: string; count: number }[];
+  byDay: { day: string; count: number }[];
+  range: { from: string; to: string };
+};
+
+export type TLeadBulkSet = { stage?: string; status?: string; assignedTo?: string | null };
+export type TLeadBulkResult = { updated: string[]; failed: { id: string; message: string }[]; missing: string[] };
 
 export class LeadService extends ApiService {
   getLeads(
@@ -30,6 +57,21 @@ export class LeadService extends ApiService {
     payload: LeadListPayload,
   ): Promise<ApiResponse<any>> {
     return this.post(`/account/${accountId}/leads`, payload);
+  }
+
+  /** Totals and breakdowns for the current filters (Download report). */
+  getLeadReport(accountId: string, payload: Partial<LeadListPayload> & { timeZone?: string }): Promise<ApiResponse<{ doc: TLeadReport }>> {
+    return this.post(`/account/${accountId}/leads/report`, payload, { timeout: 60000 });
+  }
+
+  /** CSV of the matching (or selected) leads; the server allows up to 10,000 rows. */
+  exportLeads(accountId: string, payload: Partial<LeadListPayload>): Promise<ApiResponse<Blob>> {
+    return this.post(`/account/${accountId}/leads/export`, payload, { responseType: "blob", timeout: 120000 });
+  }
+
+  /** Change stage / status / owner on up to 100 selected leads. */
+  bulkUpdateLeads(accountId: string, ids: string[], set: TLeadBulkSet): Promise<ApiResponse<TLeadBulkResult>> {
+    return this.post(`/account/${accountId}/leads/bulk-update`, { ids, set }, { timeout: 120000 });
   }
 
   getLead(accountId: string, leadId: string): Promise<ApiResponse<ILead>> {
