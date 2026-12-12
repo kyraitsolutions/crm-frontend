@@ -1,0 +1,70 @@
+# Deploying Kyra CRM (frontend)
+
+Read this **before every production deploy**. If you use Claude Code / an AI assistant, ask it
+"what do I need to do before deploying?" — it is told (in `CLAUDE.md`) to read this file and
+`crm-backend/DEPLOY.md` and walk you through the open items.
+
+**Order: backend first, then this frontend.** The new screens call APIs that only the new backend
+has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/DEPLOY.md`.
+
+---
+
+## 1. Every deploy (routine)
+
+1. **Branch:** deploy the same `fix/<area>` branch name as the backend (branches are stacked, so the
+   newest contains all earlier work). Never push straight to `main`.
+2. **Backend done?** Confirm `crm-backend/DEPLOY.md` section 2 is finished and the new API is live.
+3. **Checks:**
+   ```bash
+   npm ci
+   npm run typecheck
+   npm run lint
+   npm test          # full run once per release (~85 s)
+   npm run build     # VITE_* values are baked in at build time
+   ```
+4. **Env** (build-time, in the hosting dashboard): see section 2. `VITE_*` values end up in the
+   browser bundle: never put a secret there. Changing one needs a rebuild.
+5. **After deploy, check** in a private window: sign in (email + password, and Google), the
+   dashboard loads, Leads, Inbox and Settings open; switch Light / Dark once.
+6. **Tick off** section 2 (move items to section 3 with the date) and add the release to
+   `design/KyraCRM-Work-Tracker.xlsx`.
+
+---
+
+## 2. Pending for the next production deploy
+
+### 2.1 Env keys (build-time)
+
+| Key | Needed? | What for |
+| --- | --- | --- |
+| `VITE_API_URL` | **Required** | Backend origin **without** `/api`, e.g. `https://api.example.com` |
+| `VITE_WS_BASE_URL` | Optional | Socket server; empty = `VITE_API_URL` with `wss://` |
+| `VITE_SUPPORT_URL` | Optional | Top bar help (?) button: help-centre URL or `mailto:`. Empty hides the button |
+| `VITE_API_DOCS_URL` | Optional | Overrides the "API reference" link (default `<VITE_API_URL>/api/docs`) |
+
+### 2.2 Before you switch traffic
+
+- [ ] Backend `crm-backend/DEPLOY.md` section 2 finished (migrations, `migrate:sync-permissions`,
+  env keys).
+- [ ] The Legal page (`/legal`) still shows draft placeholder text. Replace `LEGAL_SECTIONS` with
+  approved copy and set `LEGAL_DRAFT = false` before you link to it publicly.
+
+### 2.3 Notes for this release
+
+- Users keep their session: the sign-in cookie and its name are unchanged.
+- Theme preference moves from `_kyra-auth-mode` to `_kyra-theme-mode` automatically.
+
+---
+
+## 3. Done on production (history)
+
+| Date | Item | Commit |
+| --- | --- | --- |
+| | | |
+
+---
+
+## For developers: keeping this file current
+
+When a branch needs something at deploy time (a new `VITE_*` key, a backend-first order, a manual
+step), add it to **section 2** in the same commit, with the branch name.

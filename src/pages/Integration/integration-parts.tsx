@@ -77,7 +77,11 @@ export function IntegrationLogo({ item, size = "md" }: { item: TCatalogItem; siz
       className={cn("grid shrink-0 place-items-center rounded-xl", size === "lg" ? "size-14" : "size-11")}
       style={{ backgroundColor: `color-mix(in srgb, ${item.color} 14%, transparent)`, color: item.color }}
     >
-      <Icon className={size === "lg" ? "size-7" : "size-5"} />
+      {item.logo ? (
+        <img src={item.logo} alt="" decoding="async" className={size === "lg" ? "size-8" : "size-6"} />
+      ) : (
+        <Icon className={size === "lg" ? "size-7" : "size-5"} />
+      )}
     </span>
   );
 }

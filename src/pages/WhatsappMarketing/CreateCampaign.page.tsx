@@ -1,642 +1,855 @@
-import { FeatureGate } from "@/components/subscription/FeatureGate";
-import { FEATURE } from "@/constants/subscription.constant";
-import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { KyraDateTimeField, parseLocalDateTime, toLocalDateTime } from "@/components/kyra";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { sourceOptions } from "@/constants/dropdown.constant";
-import { useAuthStore } from "@/stores";
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   CalendarClock,
-  CheckCircle2,
+  Check,
+  FileText,
+  FlaskConical,
+  IndianRupee,
+  Megaphone,
   MessageCircle,
+  Save,
   Send,
   ShieldCheck,
-  Users,
+  Smartphone,
+  TriangleAlert,
+  UsersRound,
 } from "lucide-react";
-import { whatsappBroadcastService } from "./services/whatsapp-broadcast.service";
-import { useWhatsAppMarketingStore } from "./store/whatsapp-marketing.store";
-import { ToastMessageService } from "@/services";
-import DataLoader from "@/components/Loader/data-loader";
+import { enqueueSnackbar } from "notistack";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+
+import { KyraButton, KyraDateTimeField, KyraFieldLabel, KyraPhoneField, KyraSelectField, validatePhone } from "@/components/kyra";
+import { FeatureGate } from "@/components/subscription/FeatureGate";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
+import { FEATURE } from "@/constants/subscription.constant";
+import useDebounce from "@/hooks/useDebounce";
+import { cn } from "@/lib/utils";
+import { PERMISSIONS, hasPermission } from "@/rbac";
+import { useAuthStore } from "@/stores";
+import { useAccountAccessStore } from "@/stores/account-access.store";
+import type { ApiError } from "@/types";
 
+import { whatsappBroadcastService } from "./services/whatsapp-broadcast.service";
+import type {
+  TAudience,
+  TAudienceOptions,
+  TAudiencePreview,
+  TBroadcastContext,
+  TCampaignVariable,
+  TMarketingTemplate,
+  TRetargetSegment,
+  TTemplateSlot,
+  TWhatsAppCampaign,
+} from "./types";
+import {
+  CARD,
+  Card,
+  DIALOG,
+  EmptyState,
+  ErrorBanner,
+  INPUT,
+  MUTED,
+  MarketingPage,
+  MessagePreview,
+  PageHeader,
+  Pill,
+  SEGMENT_TEXT,
+  SOURCE_OPTIONS,
+  Skeleton,
+  defaultVariables,
+  money,
+  num,
+  slotProblems,
+  sourceLabel,
+  urlPrefix,
+} from "./ui/wa-ui";
+
+const toast = (message: string, variant: "success" | "error" | "info" = "success") => enqueueSnackbar(message, { variant });
+const TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+type TForm = {
+  name: string;
+  templateId: string;
+  variables: TCampaignVariable[];
+  audienceMode: "all" | "filters" | "retarget";
+  sources: string[];
+  tags: string[];
+  retarget?: { campaignId: string; segment: TRetargetSegment };
+  excludeOptedOut: boolean;
+  when: "now" | "later";
+  scheduledAt: Date | null;
+};
+
+const EMPTY: TForm = { name: "", templateId: "", variables: [], audienceMode: "all", sources: [], tags: [], excludeOptedOut: true, when: "now", scheduledAt: null };
+
+const STEPS = [
+  { id: "details", label: "Details" },
+  { id: "audience", label: "Audience" },
+  { id: "template", label: "Template" },
+  { id: "preview", label: "Preview" },
+  { id: "schedule", label: "Schedule" },
+] as const;
+
+function audienceOf(form: TForm): TAudience {
+  if (form.audienceMode === "retarget" && form.retarget) return { mode: "retarget", retarget: form.retarget };
+  if (form.audienceMode === "filters" && (form.sources.length || form.tags.length)) {
+    return { mode: "filters", filters: { ...(form.sources.length ? { sources: form.sources } : {}), ...(form.tags.length ? { tags: form.tags } : {}) } };
+  }
+  return { mode: "all" };
+}
+
+function formOf(c: TWhatsAppCampaign): TForm {
+  const filters = c.audience?.filters ?? {};
+  const mode = c.audience?.mode === "retarget" ? "retarget" : c.audience?.mode === "filters" ? "filters" : "all";
+  return {
+    ...EMPTY,
+    name: c.name,
+    templateId: c.templateId,
+    variables: c.variables ?? [],
+    audienceMode: mode,
+    sources: [...(filters.sources ?? []), ...(filters.source ? [filters.source] : [])],
+    tags: filters.tags ?? [],
+    retarget: c.audience?.retarget,
+    excludeOptedOut: c.excludeOptedOut !== false,
+    when: c.scheduledAt && new Date(c.scheduledAt).getTime() > Date.now() ? "later" : "now",
+    scheduledAt: c.scheduledAt ? new Date(c.scheduledAt) : null,
+  };
+}
+
+/** Create / edit a WhatsApp campaign (Figma N7 "Create WhatsApp campaign"). `?draft=<id>` edits a draft. */
 const CreateWhatsAppCampaignPage = () => {
-  const { accountId } = useAuthStore();
+  const accountId = useAuthStore((s) => s.accountId) ?? "";
+  const permissions = useAccountAccessStore((s) => s.permissions) ?? [];
+  const canSend = hasPermission(permissions, PERMISSIONS.WHATSAPP_MARKETING.SEND);
   const navigate = useNavigate();
-  const toast = new ToastMessageService();
+  const [params, setParams] = useSearchParams();
+  const draftId = params.get("draft") ?? "";
 
-  const { templates, fetchTemplates } = useWhatsAppMarketingStore();
+  const [form, setForm] = useState<TForm>(EMPTY);
+  const [templates, setTemplates] = useState<TMarketingTemplate[] | null>(null);
+  const [context, setContext] = useState<TBroadcastContext | null>(null);
+  const [options, setOptions] = useState<TAudienceOptions | null>(null);
+  const [sourceCampaign, setSourceCampaign] = useState<TWhatsAppCampaign | null>(null);
+  const [preview, setPreview] = useState<TAudiencePreview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [busy, setBusy] = useState<null | "draft" | "send">(null);
+  const [testOpen, setTestOpen] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
-  const [preview, setPreview] = useState<any>(null);
-  const [saving, setSaving] = useState(false);
+  const set = <K extends keyof TForm>(key: K, value: TForm[K]) => setForm((f) => ({ ...f, [key]: value }));
 
-  const [form, setForm] = useState({
-    name: "",
-    templateId: "",
-    source: "all",
-    excludeOptedOut: true,
-    scheduleType: "now" as "now" | "later",
-    scheduledAt: "",
+  const load = useCallback(async () => {
+    if (!accountId) return;
+    setState("loading");
+    try {
+      const [tpl, ctx, opts, draft] = await Promise.all([
+        whatsappBroadcastService.templates(accountId),
+        whatsappBroadcastService.context(accountId).catch(() => null),
+        whatsappBroadcastService.audienceOptions(accountId).catch(() => null),
+        draftId ? whatsappBroadcastService.getCampaign(accountId, draftId) : Promise.resolve(null),
+      ]);
+      setTemplates((tpl.data?.docs ?? []) as TMarketingTemplate[]);
+      setContext((ctx?.data?.doc ?? null) as TBroadcastContext | null);
+      setOptions((opts?.data?.doc ?? null) as TAudienceOptions | null);
+      const campaign = (draft?.data?.doc ?? null) as TWhatsAppCampaign | null;
+      if (campaign) {
+        if (!["DRAFT", "SCHEDULED"].includes(campaign.status)) {
+          navigate(WHATSAPP_MARKETING_PATHS.campaign(accountId, campaign.id), { replace: true });
+          return;
+        }
+        setForm(formOf(campaign));
+        const sourceId = campaign.audience?.retarget?.campaignId;
+        if (sourceId) {
+          const src = await whatsappBroadcastService.getCampaign(accountId, sourceId).catch(() => null);
+          setSourceCampaign((src?.data?.doc ?? null) as TWhatsAppCampaign | null);
+        }
+      }
+      setState("ready");
+    } catch {
+      setState("error");
+    }
+  }, [accountId, draftId, navigate]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const template = useMemo(() => templates?.find((t) => t.id === form.templateId) ?? null, [templates, form.templateId]);
+  const slots = useMemo(() => template?.slots ?? [], [template]);
+  const problems = useMemo(() => slotProblems(slots, form.variables), [slots, form.variables]);
+
+  const pickTemplate = (id: string) => {
+    const next = templates?.find((t) => t.id === id);
+    setForm((f) => ({ ...f, templateId: id, variables: next ? defaultVariables(next) : [], name: f.name || (next ? next.name.replace(/_/g, " ") : "") }));
+  };
+
+  const setVariable = (key: string, patch: Partial<TCampaignVariable>) =>
+    setForm((f) => ({ ...f, variables: f.variables.some((v) => v.key === key) ? f.variables.map((v) => (v.key === key ? { ...v, ...patch } : v)) : [...f.variables, { key, source: "static", ...patch }] }));
+
+  // Audience count + cost, after a short pause while choosing filters.
+  const audience = audienceOf(form);
+  const audienceKey = useDebounce(JSON.stringify({ audience, excludeOptedOut: form.excludeOptedOut }), 300);
+  useEffect(() => {
+    if (!accountId || state !== "ready") return;
+    let live = true;
+    setPreviewing(true);
+    const body = JSON.parse(audienceKey) as { audience: TAudience; excludeOptedOut: boolean };
+    whatsappBroadcastService
+      .previewAudience(accountId, body)
+      .then((res) => live && setPreview((res.data?.doc ?? null) as TAudiencePreview | null))
+      .catch(() => live && setPreview(null))
+      .finally(() => live && setPreviewing(false));
+    return () => {
+      live = false;
+    };
+  }, [accountId, audienceKey, state]);
+
+  const eligible = preview?.eligible ?? 0;
+  const overQuota = !!context && Number.isFinite(context.remainingQuota) && eligible > context.remainingQuota;
+  const scheduleProblem =
+    form.when === "later" && (!form.scheduledAt ? "Pick a date and time" : form.scheduledAt.getTime() <= Date.now() ? "Pick a time in the future" : form.scheduledAt.getTime() > Date.now() + 61 * 86_400_000 ? "Schedule up to two months ahead" : "");
+  const filtersEmpty = form.audienceMode === "filters" && !form.sources.length && !form.tags.length;
+
+  const done: Record<(typeof STEPS)[number]["id"], boolean> = {
+    details: !!form.name.trim(),
+    audience: eligible > 0 && !filtersEmpty,
+    template: !!template && !Object.keys(problems).length,
+    preview: !!template,
+    schedule: !scheduleProblem,
+  };
+  const ready = Object.values(done).every(Boolean) && !overQuota;
+
+  const payload = () => ({
+    name: form.name.trim() || template?.name || "WhatsApp campaign",
+    templateId: form.templateId,
+    audience,
+    excludeOptedOut: form.excludeOptedOut,
+    timezone: TIMEZONE,
+    variables: form.variables,
   });
 
-  const id = String(accountId || "");
-
-  const selectedTemplate = useMemo(
-    () =>
-      templates.find(
-        (item) => String(item.id || item._id) === form.templateId,
-      ),
-    [templates, form.templateId],
-  );
-
-  useEffect(() => {
-    if (id) {
-      void fetchTemplates(id);
+  /** Create or update the draft; returns its id. */
+  const saveDraft = async () => {
+    if (draftId) {
+      await whatsappBroadcastService.updateCampaign(accountId, draftId, payload());
+      return draftId;
     }
-  }, [id, fetchTemplates]);
+    const res = await whatsappBroadcastService.createCampaign(accountId, payload());
+    const id = String(res.data?.doc?.id ?? "");
+    setParams({ draft: id }, { replace: true });
+    return id;
+  };
 
-  useEffect(() => {
-    if (!id) return;
-
-    const filters: Record<string, string> = {};
-
-    if (form.source !== "all") {
-      filters.source = form.source;
-    }
-
-    void whatsappBroadcastService
-      .previewAudience(id, {
-        audience: {
-          mode: Object.keys(filters).length ? "filters" : "all",
-          filters,
-        },
-        excludeOptedOut: form.excludeOptedOut,
-      })
-      .then((res) => setPreview(res.data?.doc))
-      .catch(() => undefined);
-  }, [id, form.source, form.excludeOptedOut]);
-
-  const launch = async () => {
+  const onSaveDraft = async () => {
     if (!form.templateId) {
-      toast.error("Select an approved marketing template");
+      setShowErrors(true);
+      toast("Pick a template first, so the draft knows what to send.", "error");
       return;
     }
-
-    if (form.scheduleType === "later" && !form.scheduledAt) {
-      toast.error("Select a date and time for the campaign");
-      return;
-    }
-
+    setBusy("draft");
     try {
-      setSaving(true);
-
-      const filters: Record<string, string> = {};
-
-      if (form.source !== "all") {
-        filters.source = form.source;
-      }
-
-      const created = await whatsappBroadcastService.createCampaign(id, {
-        name:
-          form.name ||
-          selectedTemplate?.name ||
-          "WhatsApp campaign",
-        templateId: form.templateId,
-        audience: {
-          mode: Object.keys(filters).length ? "filters" : "all",
-          filters,
-        },
-        excludeOptedOut: form.excludeOptedOut,
-      });
-
-      const campaign = created.data?.doc;
-
-      if (form.scheduleType === "later") {
-        await whatsappBroadcastService.schedule(id, campaign.id, {
-          scheduledAt: new Date(form.scheduledAt).toISOString(),
-        });
-      } else {
-        await whatsappBroadcastService.sendNow(id, campaign.id);
-      }
-
-      toast.success("Campaign queued");
-
-      navigate(
-        WHATSAPP_MARKETING_PATHS.campaign(id, campaign.id),
-      );
-    } catch (error: any) {
-      toast.error(error?.message || "Could not create campaign");
+      await saveDraft();
+      toast("Draft saved");
+    } catch (e) {
+      toast((e as ApiError)?.message || "Couldn't save the draft.", "error");
     } finally {
-      setSaving(false);
+      setBusy(null);
     }
   };
 
+  const onSend = async () => {
+    setShowErrors(true);
+    if (!ready) {
+      const first = STEPS.find((s) => !done[s.id]);
+      if (first) document.getElementById(`wa-${first.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      toast(overQuota ? "This audience is bigger than today's WhatsApp sending limit." : "Finish the highlighted steps first.", "error");
+      return;
+    }
+    setBusy("send");
+    try {
+      const id = await saveDraft();
+      if (form.when === "later" && form.scheduledAt) {
+        await whatsappBroadcastService.schedule(accountId, id, { scheduledAt: form.scheduledAt.toISOString(), timezone: TIMEZONE });
+        toast(`Scheduled for ${form.scheduledAt.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`);
+      } else {
+        await whatsappBroadcastService.sendNow(accountId, id);
+        toast("Campaign is sending");
+      }
+      navigate(WHATSAPP_MARKETING_PATHS.campaign(accountId, id));
+    } catch (e) {
+      toast((e as ApiError)?.message || "Couldn't send the campaign.", "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const businessName = context?.verifiedName || context?.displayPhoneNumber;
+
   return (
     <FeatureGate feature={FEATURE.WHATSAPP_MESSAGING}>
-      <div className="min-h-full bg-[#f8fafc]">
-        <div className="mx-auto max-w-[1200px] space-y-5 p-5 lg:p-6">
+      <MarketingPage className="@container">
+        <PageHeader
+          eyebrow="WhatsApp marketing"
+          title={draftId ? "Edit WhatsApp campaign" : "Create WhatsApp campaign"}
+          icon={Megaphone}
+          description="Build a campaign, review your audience and schedule delivery."
+          back={
+            <Link to={WHATSAPP_MARKETING_PATHS.campaigns(accountId)} className={cn("mb-3 inline-flex items-center gap-1.5 text-xs font-medium hover:text-[var(--ky-text)]", MUTED)}>
+              <ArrowLeft className="size-3.5" aria-hidden /> Campaigns
+            </Link>
+          }
+        />
 
-          {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Campaigns
-              </button>
-
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0ea]">
-                  <MessageCircle className="h-5 w-5 text-[#ff5a1f]" />
-                </div>
-
-                <div>
-                  <h1 className="text-xl font-semibold tracking-tight text-slate-950">
-                    New WhatsApp campaign
-                  </h1>
-
-                  <p className="mt-0.5 text-sm text-slate-500">
-                    Create and send a marketing campaign to your opted-in
-                    contacts.
-                  </p>
-                </div>
-              </div>
-            </div>
+        {state === "error" && (
+          <div className="mt-6">
+            <ErrorBanner text="Couldn't load templates and your WhatsApp number." onRetry={load} />
           </div>
+        )}
 
-          {/* Main Layout */}
-          <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+        {state === "loading" && (
+          <div className="mt-6 grid gap-4 @3xl:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-64" />
+            ))}
+          </div>
+        )}
 
-            {/* ------------------------------------------------
-                LEFT — CAMPAIGN FORM
-            ------------------------------------------------ */}
-            <div className="space-y-5">
-
-              {/* Campaign Details */}
-              <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-5 py-4">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Campaign details
-                  </h2>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Configure the campaign and choose the message template.
-                  </p>
-                </div>
-
-                <div className="space-y-5 p-5">
-
-                  {/* Name */}
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-slate-800">
-                      Campaign name
-                    </Label>
-
-                    <Input
-                      className="input-field"
-                      value={form.name}
-                      placeholder="e.g. Summer Sale Campaign"
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          name: e.target.value,
-                        })
-                      }
-                    />
-
-                    <p className="text-[11px] text-slate-400">
-                      Give your campaign a name so you can easily identify it
-                      later.
-                    </p>
-                  </div>
-
-                  {/* Template */}
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-slate-800">
-                      Marketing template
-                    </Label>
-
-                    <Select
-                      value={form.templateId || undefined}
-                      onValueChange={(templateId) =>
-                        setForm({
-                          ...form,
-                          templateId,
-                        })
-                      }
-                    >
-                      <SelectTrigger className="input-field w-full">
-                        <SelectValue placeholder="Select an approved marketing template" />
-                      </SelectTrigger>
-
-                      <SelectContent>
-                        {templates.map((template) => (
-                          <SelectItem
-                            key={String(
-                              template.id || template._id,
-                            )}
-                            value={String(
-                              template.id || template._id,
-                            )}
-                          >
-                            {template.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <div className="flex items-center gap-1.5 text-[11px] text-emerald-600">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Only approved marketing templates can be used.
-                    </div>
-                  </div>
-
-                  {/* Source */}
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-slate-800">
-                      Audience source
-                    </Label>
-
-                    <Select
-                      value={form.source}
-                      onValueChange={(source) =>
-                        setForm({
-                          ...form,
-                          source,
-                        })
-                      }
-                    >
-                      <SelectTrigger className="input-field w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-
-                      <SelectContent>
-                        <SelectItem value="all">
-                          All sources
-                        </SelectItem>
-
-                        {sourceOptions.map((option) => (
-                          <SelectItem
-                            key={option.value}
-                            value={option.value}
-                          >
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <p className="text-[11px] text-slate-400">
-                      Choose which contacts should receive this campaign.
-                    </p>
-                  </div>
-
-                  {/* Opt-out */}
-                  <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                        <ShieldCheck className="h-4 w-4" />
-                      </div>
-
-                      <div>
-                        <p className="text-sm font-medium text-slate-800">
-                          Exclude opted-out contacts
-                        </p>
-
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          Recommended to protect contact preferences.
-                        </p>
-                      </div>
-                    </div>
-
-                    <Switch
-                      checked={form.excludeOptedOut}
-                      onCheckedChange={(excludeOptedOut) =>
-                        setForm({
-                          ...form,
-                          excludeOptedOut,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-              </section>
-
-              {/* Delivery */}
-              <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-5 py-4">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Delivery
-                  </h2>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Choose when you want to send this campaign.
-                  </p>
-                </div>
-
-                <div className="p-5">
-
-                  {/* Send type */}
-                  <div className="grid grid-cols-2 gap-3">
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm({
-                          ...form,
-                          scheduleType: "now",
-                        })
-                      }
-                      className={[
-                        "rounded-lg border p-4 text-left transition-all",
-                        form.scheduleType === "now"
-                          ? "border-primary bg-[#fff8f5]"
-                          : "border-slate-200 hover:border-slate-300",
-                      ].join(" ")}
-                    >
-                      <div
-                        className={[
-                          "mb-3 flex h-8 w-8 items-center justify-center rounded-full",
-                          form.scheduleType === "now"
-                            ? "bg-primary text-white"
-                            : "bg-slate-100 text-slate-500",
-                        ].join(" ")}
+        {state === "ready" && templates && (
+          <>
+            {/* Steps */}
+            <nav aria-label="Steps" className={cn(CARD, "mt-6 overflow-x-auto px-3 py-2.5")}>
+              <ol className="flex min-w-max items-center gap-1">
+                {STEPS.map((step, i) => {
+                  const ok = done[step.id];
+                  const warn = showErrors && !ok;
+                  return (
+                    <li key={step.id} className="flex items-center gap-1">
+                      {i > 0 && <span className={cn("mx-1 h-px w-5 bg-[var(--ky-border-strong)]")} aria-hidden />}
+                      <a
+                        href={`#wa-${step.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document.getElementById(`wa-${step.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--ky-text)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
                       >
-                        <Send className="h-4 w-4" />
-                      </div>
+                        <span
+                          className={cn(
+                            "grid size-6 place-items-center rounded-full border text-xs tabular-nums",
+                            ok ? "border-transparent bg-[var(--ky-success)] text-white" : warn ? "border-[var(--ky-danger)] text-[var(--ky-danger)]" : "border-[var(--ky-border-strong)] text-[var(--ky-text-secondary)]",
+                          )}
+                        >
+                          {ok ? <Check className="size-3.5" aria-hidden /> : i + 1}
+                        </span>
+                        {step.label}
+                        <span className="sr-only">{ok ? "(done)" : "(to do)"}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
 
-                      <p className="text-sm font-medium text-slate-900">
-                        Send now
-                      </p>
-
-                      <p className="mt-1 text-xs text-slate-500">
-                        Start sending as soon as the campaign is launched.
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm({
-                          ...form,
-                          scheduleType: "later",
-                        })
-                      }
-                      className={[
-                        "rounded-lg border p-4 text-left transition-all",
-                        form.scheduleType === "later"
-                          ? "border-primary bg-[#fff8f5]"
-                          : "border-slate-200 hover:border-slate-300",
-                      ].join(" ")}
-                    >
-                      <div
-                        className={[
-                          "mb-3 flex h-8 w-8 items-center justify-center rounded-full",
-                          form.scheduleType === "later"
-                            ? "bg-primary text-white"
-                            : "bg-slate-100 text-slate-500",
-                        ].join(" ")}
-                      >
-                        <CalendarClock className="h-4 w-4" />
-                      </div>
-
-                      <p className="text-sm font-medium text-slate-900">
-                        Schedule
-                      </p>
-
-                      <p className="mt-1 text-xs text-slate-500">
-                        Choose a date and time for delivery.
-                      </p>
-                    </button>
-                  </div>
-
-                  {/* Scheduled date */}
-                  {form.scheduleType === "later" && (
-                    <div className="mt-4 space-y-2">
-                      <Label className="text-sm font-medium text-slate-800">
-                        Scheduled date & time
-                      </Label>
-
-                      <KyraDateTimeField
-                        label="Scheduled date and time"
-                        value={parseLocalDateTime(form.scheduledAt)}
-                        min={new Date()}
-                        onChange={(date) =>
-                          setForm({
-                            ...form,
-                            scheduledAt: toLocalDateTime(date),
-                          })
-                        }
-                      />
-                    </div>
-                  )}
-                </div>
-              </section>
-
-              {/* Actions */}
-              <div className="flex items-center justify-end gap-3">
-                <Button
-                  variant="outline"
-                  disabled={saving}
-                  onClick={() => navigate(-1)}
-                  className="rounded-xl"
-                >
-                  Cancel
-                </Button>
-
-                <Button
-                  disabled={saving || !form.templateId}
-                  onClick={() => void launch()}
-                  className=" rounded-xl"
-                >
-                  <Send className="h-4 w-4" />
-                  {saving ? "Launching..." : "Launch campaign"}
-                </Button>
+            {!templates.length && (
+              <div className="mt-4">
+                <EmptyState
+                  icon={FileText}
+                  title="No approved marketing templates"
+                  text="WhatsApp only allows approved templates for campaigns. Create a Marketing template and wait for Meta to approve it (usually minutes)."
+                  action={
+                    <KyraButton asChild size="sm">
+                      <Link to={WHATSAPP_MARKETING_PATHS.templates(accountId)}>
+                        <FileText aria-hidden /> Go to templates
+                      </Link>
+                    </KyraButton>
+                  }
+                />
               </div>
+            )}
 
-              {saving && (
-                <div className="flex justify-center">
-                  <DataLoader className="h-16" />
+            <div className="mt-4 grid items-start gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
+              {/* Details */}
+              <Card id="wa-details" title="Details" icon={MessageCircle} className="scroll-mt-4">
+                <div className="space-y-4">
+                  <div className="flex flex-col gap-1.5">
+                    <KyraFieldLabel htmlFor="wa-name" label="Campaign name" requirement="required" />
+                    <input
+                      id="wa-name"
+                      value={form.name}
+                      maxLength={120}
+                      onChange={(e) => set("name", e.target.value)}
+                      placeholder="e.g. April offer · WhatsApp"
+                      aria-invalid={(showErrors && !form.name.trim()) || undefined}
+                      className={INPUT}
+                    />
+                    {showErrors && !form.name.trim() && <p className="text-xs text-[var(--ky-danger)]">Enter a campaign name</p>}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-[var(--ky-text)]">Send from</p>
+                    <div className="mt-1.5 flex items-center gap-3 rounded-[10px] border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] px-3 py-2.5">
+                      <Smartphone className="size-4 shrink-0 text-[var(--ky-text-secondary)]" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm text-[var(--ky-text)]">{businessName || "WhatsApp number"}</p>
+                        {context?.displayPhoneNumber && context.verifiedName && <p className={cn("truncate text-xs", MUTED)}>{context.displayPhoneNumber}</p>}
+                      </div>
+                      {context?.isConnected ? <Pill tone="success">Connected</Pill> : <Pill tone="warning">Not connected</Pill>}
+                    </div>
+                    {context && (
+                      <p className={cn("mt-1.5 text-xs", MUTED)}>
+                        {context.messagingLimitLabel} · {Number.isFinite(context.remainingQuota) && context.remainingQuota < 1e12 ? `${num(context.remainingQuota)} people left today` : "no daily limit"} · quality {context.qualityRating.toLowerCase()}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-
-            {/* ------------------------------------------------
-                RIGHT — LIVE PREVIEW
-            ------------------------------------------------ */}
-            <div className="space-y-5">
+              </Card>
 
               {/* Audience */}
-              <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-5 py-4">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Audience
-                  </h2>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Estimated recipients for this campaign.
-                  </p>
-                </div>
-
-                <div className="p-5">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                      <Users className="h-5 w-5" />
-                    </div>
-
-                    <div>
-                      <p className="text-2xl font-semibold tracking-tight text-slate-950">
-                        {preview?.eligible?.toLocaleString?.() || 0}
-                      </p>
-
-                      <p className="text-xs text-slate-500">
-                        Eligible contacts
-                      </p>
-                    </div>
+              <Card id="wa-audience" title="Audience" icon={UsersRound} className="scroll-mt-4">
+                <AudienceEditor form={form} set={set} options={options} sourceCampaign={sourceCampaign} showErrors={showErrors} filtersEmpty={filtersEmpty} />
+                <div className="mt-4 rounded-xl bg-[var(--ky-bg-surface-sunken)] p-3" aria-live="polite">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className={cn("text-sm", MUTED)}>Will receive it</span>
+                    <span className={cn("text-xl font-semibold tabular-nums text-[var(--ky-text)]", previewing && "opacity-50")}>{preview ? num(eligible) : "—"}</span>
                   </div>
-
-                  <div className="mt-5 space-y-2 border-t border-slate-100 pt-4">
-                    <AudienceRow
-                      label="Contacts with phone"
-                      value={preview?.audience || 0}
-                    />
-
-                    <AudienceRow
-                      label="Eligible / opted in"
-                      value={preview?.eligible || 0}
-                    />
-
-                    <AudienceRow
-                      label="Excluded"
-                      value={preview?.excluded || 0}
-                    />
-                  </div>
-                </div>
-              </section>
-
-              {/* Template Preview */}
-              <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-5 py-4">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Message preview
-                  </h2>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Preview the selected WhatsApp template.
-                  </p>
-                </div>
-
-                <div className="p-5">
-                  {selectedTemplate ? (
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-
-                      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-3">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                          <MessageCircle className="h-3.5 w-3.5" />
-                        </div>
-
-                        <div>
-                          <p className="text-xs font-medium text-slate-800">
-                            WhatsApp
-                          </p>
-
-                          <p className="text-[10px] text-slate-400">
-                            Marketing message
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="p-4">
-                        <div className="rounded-lg rounded-tl-none bg-white p-3 shadow-sm">
-                          <p className="text-xs font-medium text-slate-800">
-                            {selectedTemplate.name}
-                          </p>
-
-                          {selectedTemplate.body && (
-                            <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600">
-                              {selectedTemplate.body}
-                            </p>
-                          )}
-
-                          <div className="mt-2 text-right text-[9px] text-slate-400">
-                            Marketing template
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-5 text-center">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                        <MessageCircle className="h-5 w-5" />
-                      </div>
-
-                      <p className="mt-3 text-sm font-medium text-slate-700">
-                        No template selected
-                      </p>
-
-                      <p className="mt-1 text-xs text-slate-400">
-                        Select an approved marketing template to preview
-                        your message.
-                      </p>
-                    </div>
+                  {preview && preview.excluded > 0 && (
+                    <p className={cn("mt-1 text-xs", MUTED)}>
+                      {num(preview.excluded)} left out (opted out or duplicate number)
+                    </p>
+                  )}
+                  {preview && eligible === 0 && !previewing && <p className="mt-1 text-xs text-[var(--ky-danger)]">Nobody matches. Change the audience.</p>}
+                  {overQuota && (
+                    <p className="mt-2 flex items-start gap-1.5 text-xs text-[var(--ky-warning)]">
+                      <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                      Your number can message {num(context?.remainingQuota)} more people today. Narrow the audience or send tomorrow.
+                    </p>
                   )}
                 </div>
-              </section>
+              </Card>
 
-              {/* Safety note */}
-              <div className="flex gap-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-
-                <div>
-                  <p className="text-xs font-medium text-emerald-800">
-                    WhatsApp marketing compliance
-                  </p>
-
-                  <p className="mt-1 text-[11px] leading-5 text-emerald-700/80">
-                    Only opted-in contacts will be included when exclusion
-                    is enabled. Make sure your campaign follows WhatsApp
-                    Business messaging policies.
-                  </p>
+              {/* Template + variables */}
+              <Card id="wa-template" title="Template + variables" icon={FileText} className="scroll-mt-4 @2xl:col-span-2 @6xl:col-span-1">
+                <div className="space-y-4">
+                  <KyraSelectField
+                    id="wa-template-select"
+                    label="Template"
+                    requirement="required"
+                    value={form.templateId}
+                    onValueChange={pickTemplate}
+                    placeholder={templates.length ? "Pick an approved marketing template" : "No approved templates yet"}
+                    disabled={!templates.length}
+                    options={templates.map((t) => ({ value: t.id, label: t.name.replace(/_/g, " "), hint: `${t.language} · approved`, keywords: [t.name] }))}
+                    error={showErrors && !form.templateId ? "Pick a template" : undefined}
+                    hint={
+                      <span className="inline-flex items-center gap-1">
+                        <ShieldCheck className="size-3.5 text-[var(--ky-success)]" aria-hidden /> Only Meta-approved Marketing templates can be used.
+                      </span>
+                    }
+                  />
+                  {template && slots.length === 0 && <p className={cn("text-sm", MUTED)}>This template has no variables. Everyone gets the same message.</p>}
+                  {slots.map((slot) => (
+                    <SlotEditor
+                      key={slot.key}
+                      slot={slot}
+                      template={template}
+                      variable={form.variables.find((v) => v.key === slot.key)}
+                      problem={showErrors ? problems[slot.key] : undefined}
+                      onChange={(patch) => setVariable(slot.key, patch)}
+                    />
+                  ))}
                 </div>
-              </div>
+              </Card>
+
+              {/* Phone preview */}
+              <Card id="wa-preview" title="Phone preview" icon={Smartphone} className="scroll-mt-4">
+                <MessagePreview template={template} variables={form.variables} businessName={businessName} />
+                {template && (
+                  <p className={cn("mt-2 text-xs", MUTED)}>
+                    Shown for a sample contact, “Asha Rao”. Highlighted parts change per person.
+                  </p>
+                )}
+                {template && canSend && (
+                  <KyraButton variant="secondary" size="sm" className="mt-3" onClick={() => setTestOpen(true)} disabled={!!Object.keys(problems).length}>
+                    <FlaskConical aria-hidden /> Send a test to my phone
+                  </KyraButton>
+                )}
+              </Card>
+
+              {/* Schedule */}
+              <Card id="wa-schedule" title="Schedule" icon={CalendarClock} className="scroll-mt-4">
+                <div className="space-y-4">
+                  <div role="radiogroup" aria-label="When to send" className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { value: "now", label: "Send now", icon: Send },
+                        { value: "later", label: "Schedule", icon: CalendarClock },
+                      ] as const
+                    ).map((o) => (
+                      <button
+                        key={o.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={form.when === o.value}
+                        onClick={() => set("when", o.value)}
+                        className={cn(
+                          "flex items-center gap-2 rounded-[10px] border px-3 py-2.5 text-left text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+                          form.when === o.value ? "border-[var(--ky-brand-solid)] bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "border-[var(--ky-border-strong)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)]",
+                        )}
+                      >
+                        <o.icon className="size-4" aria-hidden /> {o.label}
+                      </button>
+                    ))}
+                  </div>
+                  {form.when === "later" && (
+                    <div className="flex flex-col gap-1.5">
+                      <KyraFieldLabel htmlFor="wa-when" label="Date and time" requirement="required" />
+                      <KyraDateTimeField id="wa-when" label="Send at" value={form.scheduledAt} min={new Date()} onChange={(d) => set("scheduledAt", d)} />
+                      <p className={cn("text-xs", showErrors && scheduleProblem ? "text-[var(--ky-danger)]" : MUTED)}>{(showErrors && scheduleProblem) || `Your time zone: ${TIMEZONE}`}</p>
+                    </div>
+                  )}
+                  <div className="rounded-xl bg-[var(--ky-bg-surface-sunken)] p-3">
+                    <p className={cn("flex items-center gap-1.5 text-xs font-medium", MUTED)}>
+                      <IndianRupee className="size-3.5" aria-hidden /> Cost estimate
+                    </p>
+                    <p className="mt-1 text-sm tabular-nums text-[var(--ky-text)]">
+                      {preview?.cost ? (
+                        <>
+                          {num(preview.cost.recipients)} × {money(preview.cost.rate, preview.cost.currency)} = <strong className="font-semibold">{money(preview.cost.total, preview.cost.currency)}</strong>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </p>
+                    <p className={cn("mt-1 text-xs", MUTED)}>Meta bills each delivered marketing message. Rates vary by country.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {canSend && (
+                      <KyraButton onClick={onSend} loading={busy === "send"} loadingText={form.when === "later" ? "Scheduling…" : "Sending…"} disabled={!!busy || !templates.length}>
+                        {form.when === "later" ? <CalendarClock aria-hidden /> : <Send aria-hidden />}
+                        {form.when === "later" ? "Schedule" : `Send to ${preview ? num(eligible) : "…"}`}
+                      </KyraButton>
+                    )}
+                    <KyraButton variant="secondary" onClick={onSaveDraft} loading={busy === "draft"} loadingText="Saving…" disabled={!!busy || !templates.length}>
+                      <Save aria-hidden /> Save draft
+                    </KyraButton>
+                  </div>
+                  {!canSend && <p className={cn("text-xs", MUTED)}>You can save drafts. Ask an admin for the “Send” permission to send campaigns.</p>}
+                </div>
+              </Card>
             </div>
-          </div>
-        </div>
-      </div>
+          </>
+        )}
+
+        <TestDialog open={testOpen} onOpenChange={setTestOpen} accountId={accountId} templateId={form.templateId} variables={form.variables} />
+      </MarketingPage>
     </FeatureGate>
   );
 };
 
-const AudienceRow = ({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}) => {
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between text-xs">
-      <span className="text-slate-500">{label}</span>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+        active ? "border-[var(--ky-brand-solid)] bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "border-[var(--ky-border-strong)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)]",
+      )}
+    >
+      {active && <Check className="size-3" aria-hidden />}
+      {children}
+    </button>
+  );
+}
 
-      <span className="font-medium text-slate-800">
-        {Number(value || 0).toLocaleString()}
-      </span>
+function AudienceEditor({
+  form,
+  set,
+  options,
+  sourceCampaign,
+  showErrors,
+  filtersEmpty,
+}: {
+  form: TForm;
+  set: <K extends keyof TForm>(key: K, value: TForm[K]) => void;
+  options: TAudienceOptions | null;
+  sourceCampaign: TWhatsAppCampaign | null;
+  showErrors: boolean;
+  filtersEmpty: boolean;
+}) {
+  const [tagQuery, setTagQuery] = useState("");
+  const toggle = (key: "sources" | "tags", value: string) => set(key, form[key].includes(value) ? form[key].filter((v) => v !== value) : [...form[key], value]);
+  const tags = (options?.tags ?? []).filter((t) => t.value.toLowerCase().includes(tagQuery.trim().toLowerCase()));
+  const modes = [
+    { value: "all" as const, label: "All contacts", hint: options ? `${num(options.withPhone)} with a phone number` : "Everyone with a phone number" },
+    { value: "filters" as const, label: "By source or tag", hint: "Only contacts that match" },
+    ...(form.retarget ? [{ value: "retarget" as const, label: "Follow-up", hint: sourceCampaign ? `From “${sourceCampaign.name}”` : "From an earlier campaign" }] : []),
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div role="radiogroup" aria-label="Who gets it" className="space-y-2">
+        {modes.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            role="radio"
+            aria-checked={form.audienceMode === m.value}
+            onClick={() => set("audienceMode", m.value)}
+            className={cn(
+              "flex w-full items-start gap-3 rounded-[10px] border px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+              form.audienceMode === m.value ? "border-[var(--ky-brand-solid)] bg-[var(--ky-primary-subtle)]" : "border-[var(--ky-border-strong)] hover:bg-[var(--ky-bg-surface-sunken)]",
+            )}
+          >
+            <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border-2", form.audienceMode === m.value ? "border-[var(--ky-brand-solid)]" : "border-[var(--ky-border-strong)]")}>
+              {form.audienceMode === m.value && <span className="size-1.5 rounded-full bg-[var(--ky-brand-solid)]" />}
+            </span>
+            <span>
+              <span className="block text-sm font-medium text-[var(--ky-text)]">{m.label}</span>
+              <span className={cn("block text-xs", MUTED)}>{m.hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {form.audienceMode === "filters" && (
+        <div className="space-y-3">
+          <div>
+            <p className="text-sm font-medium text-[var(--ky-text)]">Source</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(options?.sources ?? []).map((s) => (
+                <Chip key={s.value} active={form.sources.includes(s.value)} onClick={() => toggle("sources", s.value)}>
+                  {sourceLabel(s.value)} <span className={MUTED}>{num(s.count)}</span>
+                </Chip>
+              ))}
+              {!options?.sources.length && <p className={cn("text-xs", MUTED)}>No sources on your contacts yet.</p>}
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-[var(--ky-text)]">Tags</p>
+            {(options?.tags.length ?? 0) > 8 && (
+              <input value={tagQuery} onChange={(e) => setTagQuery(e.target.value)} placeholder="Search tags" aria-label="Search tags" className={cn(INPUT, "mt-2 h-9")} />
+            )}
+            <div className="mt-2 flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+              {tags.map((t) => (
+                <Chip key={t.value} active={form.tags.includes(t.value)} onClick={() => toggle("tags", t.value)}>
+                  {t.value} <span className={MUTED}>{num(t.count)}</span>
+                </Chip>
+              ))}
+              {!options?.tags.length && <p className={cn("text-xs", MUTED)}>No tags on your contacts yet.</p>}
+            </div>
+          </div>
+          <p className={cn("text-xs", showErrors && filtersEmpty ? "text-[var(--ky-danger)]" : MUTED)}>
+            {filtersEmpty ? "Pick at least one source or tag." : "Contacts matching any chosen source and any chosen tag."}
+          </p>
+        </div>
+      )}
+
+      {form.audienceMode === "retarget" && form.retarget && (
+        <div role="radiogroup" aria-label="Which people" className="flex flex-wrap gap-2">
+          {(Object.keys(SEGMENT_TEXT) as TRetargetSegment[]).map((segment) => (
+            <Chip key={segment} active={form.retarget?.segment === segment} onClick={() => set("retarget", { campaignId: form.retarget!.campaignId, segment })}>
+              {SEGMENT_TEXT[segment].label}
+            </Chip>
+          ))}
+          <p className={cn("w-full text-xs", MUTED)}>{SEGMENT_TEXT[form.retarget.segment].hint}</p>
+        </div>
+      )}
+
+      <label className="flex items-start justify-between gap-3">
+        <span>
+          <span className="block text-sm font-medium text-[var(--ky-text)]">Skip people who opted out</span>
+          <span className={cn("block text-xs", MUTED)}>Recommended. Messaging opted-out people hurts your number's quality.</span>
+        </span>
+        <Switch checked={form.excludeOptedOut} onCheckedChange={(v) => set("excludeOptedOut", v)} aria-label="Skip people who opted out" />
+      </label>
     </div>
   );
+}
+
+const SLOT_KIND_LEGEND: Record<TTemplateSlot["kind"], string> = {
+  text: "Variable",
+  media: "Header",
+  url: "Button link",
+  coupon: "Coupon code",
 };
+
+function SlotEditor({
+  slot,
+  template,
+  variable,
+  problem,
+  onChange,
+}: {
+  slot: TTemplateSlot;
+  template: TMarketingTemplate | null;
+  variable?: TCampaignVariable;
+  problem?: string;
+  onChange: (patch: Partial<TCampaignVariable>) => void;
+}) {
+  const id = `wa-slot-${slot.key.replace(/[^a-z0-9]/gi, "-")}`;
+  const errorId = `${id}-error`;
+  const invalid = !!problem;
+  const fixed = slot.kind !== "text";
+
+  return (
+    <fieldset className="rounded-xl border border-[var(--ky-border)] p-3">
+      <legend className="px-1 font-mono text-xs text-[var(--ky-text-secondary)]">{slot.kind === "text" ? `{{${slot.name}}}` : SLOT_KIND_LEGEND[slot.kind]}</legend>
+      <div className="space-y-2.5">
+        {!fixed && (
+          <KyraSelectField
+            id={`${id}-source`}
+            label="Fill with"
+            value={variable?.source ?? ""}
+            onValueChange={(v) => onChange({ source: v as TCampaignVariable["source"] })}
+            options={SOURCE_OPTIONS}
+            placeholder="Choose what goes here"
+            searchable={false}
+          />
+        )}
+        {slot.kind === "media" && (
+          <div className="flex flex-col gap-1.5">
+            <KyraFieldLabel htmlFor={id} label={`${slot.label} link`} requirement="required" />
+            <input
+              id={id}
+              type="url"
+              inputMode="url"
+              value={variable?.value ?? ""}
+              onChange={(e) => onChange({ source: "static", value: e.target.value })}
+              placeholder="https://…"
+              aria-invalid={invalid || undefined}
+              aria-describedby={invalid ? errorId : `${id}-hint`}
+              className={INPUT}
+            />
+            {!invalid && (
+              <p id={`${id}-hint`} className={cn("text-xs", MUTED)}>
+                A public link WhatsApp can download ({slot.format === "IMAGE" ? "JPG or PNG, up to 5 MB" : slot.format === "VIDEO" ? "MP4, up to 16 MB" : "PDF, up to 100 MB"}).
+              </p>
+            )}
+          </div>
+        )}
+        {slot.format === "DOCUMENT" && (
+          <input value={variable?.filename ?? ""} onChange={(e) => onChange({ filename: e.target.value })} placeholder="File name people see (optional)" aria-label="File name people see" className={INPUT} />
+        )}
+        {(slot.kind === "url" || slot.kind === "coupon" || variable?.source === "static") && slot.kind !== "media" && (
+          <div className="flex flex-col gap-1.5">
+            {fixed && <KyraFieldLabel htmlFor={id} label={slot.label} requirement="required" />}
+            <div className={cn("flex items-center", slot.kind === "url" && "gap-0")}>
+              {slot.kind === "url" && (
+                <span className={cn("max-w-[45%] truncate rounded-l-[10px] border border-r-0 border-[var(--ky-border-strong)] bg-[var(--ky-bg-surface-sunken)] px-2.5 py-2 text-xs", MUTED)} title={urlPrefix(template, slot)}>
+                  {urlPrefix(template, slot) || "link/"}
+                </span>
+              )}
+              <input
+                id={id}
+                value={variable?.value ?? ""}
+                onChange={(e) => onChange({ source: "static", value: e.target.value })}
+                placeholder={slot.example ? `e.g. ${slot.example}` : slot.kind === "coupon" ? "SAVE10" : "Text for everyone"}
+                aria-label={fixed ? undefined : "Text for everyone"}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? errorId : undefined}
+                className={cn(INPUT, slot.kind === "url" && "rounded-l-none")}
+              />
+            </div>
+          </div>
+        )}
+        {variable?.source === "attribute" && (
+          <input
+            value={variable.value ?? ""}
+            onChange={(e) => onChange({ value: e.target.value })}
+            placeholder="Contact field name, e.g. city"
+            aria-label="Contact field name"
+            aria-invalid={invalid || undefined}
+            className={INPUT}
+          />
+        )}
+        {!fixed && variable && variable.source !== "static" && (
+          <input
+            value={variable.fallback ?? ""}
+            onChange={(e) => onChange({ fallback: e.target.value })}
+            placeholder={["name", "first_name", "last_name"].includes(variable.source) ? "If empty, use: there" : "If empty, use… (required)"}
+            aria-label="Value when the contact has none"
+            aria-invalid={(invalid && problem?.includes("fallback")) || undefined}
+            className={INPUT}
+          />
+        )}
+        {invalid && (
+          <p id={errorId} className="text-xs text-[var(--ky-danger)]">
+            {problem}
+          </p>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
+function TestDialog({
+  open,
+  onOpenChange,
+  accountId,
+  templateId,
+  variables,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  accountId: string;
+  templateId: string;
+  variables: TCampaignVariable[];
+}) {
+  const [phone, setPhone] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  const send = async () => {
+    const problem = validatePhone(phone, { required: true, label: "WhatsApp number" });
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSending(true);
+    try {
+      await whatsappBroadcastService.test(accountId, { templateId, phone: phone.replace(/\D/g, ""), variables });
+      toast("Test sent. Check WhatsApp on that phone.");
+      onOpenChange(false);
+    } catch (e) {
+      setError((e as ApiError)?.message || "The test didn't send.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={cn(DIALOG, "sm:max-w-md")}>
+        <DialogHeader>
+          <DialogTitle>Send a test</DialogTitle>
+          <DialogDescription>The template goes to this number with the variables you set. Contact fields show their fallback.</DialogDescription>
+        </DialogHeader>
+        <KyraPhoneField
+          id="wa-test-phone"
+          label="WhatsApp number"
+          value={phone}
+          onChange={(v) => {
+            setPhone(v);
+            setError("");
+          }}
+          error={error || undefined}
+          validationLabel="WhatsApp number"
+        />
+        <DialogFooter>
+          <KyraButton variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </KyraButton>
+          <KyraButton onClick={send} loading={sending} loadingText="Sending…">
+            <Send aria-hidden /> Send test
+          </KyraButton>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default CreateWhatsAppCampaignPage;

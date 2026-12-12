@@ -70,7 +70,7 @@ export function WhatsAppBroadcastDialog({
   const audience = useMemo(() => {
     if (selectAllMatching) {
       return {
-        mode: Object.keys(audienceFilters).length ? "filters" : "all",
+        mode: Object.keys(audienceFilters).length ? ("filters" as const) : ("all" as const),
         filters: audienceFilters,
       };
     }

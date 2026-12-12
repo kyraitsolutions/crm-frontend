@@ -1,539 +1,393 @@
-import { FeatureGate } from "@/components/subscription/FeatureGate";
-import { FEATURE } from "@/constants/subscription.constant";
-import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
-import { Button } from "@/components/ui/button";
-import { useAuthStore } from "@/stores";
-import { useEffect, useMemo, useState } from "react";
-import {
-  CheckCircle2,
-  ChevronRight,
-  Clock3,
-  FileWarning,
-  Megaphone,
-  MessageCircle,
-  Plus,
-  Send,
-  Users,
-  XCircle,
-} from "lucide-react";
-import { Link } from "react-router-dom";
-import { useWhatsAppMarketingStore } from "./store/whatsapp-marketing.store";
-import DataLoader from "@/components/Loader/data-loader";
+import { BarChart3, CalendarDays, CheckCheck, CircleDot, CirclePause, CirclePlay, CircleSlash, Ellipsis, Eye, Loader2, Megaphone, MessageCircleReply, Pencil, Plus, Search, Send, Trash2, UsersRound } from "lucide-react";
+import { enqueueSnackbar } from "notistack";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
-const filters = [
-  { value: "ALL", label: "All campaigns" },
-  { value: "DRAFT", label: "Draft" },
+import { KyraButton, KyraTh } from "@/components/kyra";
+import { FeatureGate } from "@/components/subscription/FeatureGate";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
+import { FEATURE } from "@/constants/subscription.constant";
+import useDebounce from "@/hooks/useDebounce";
+import { cn } from "@/lib/utils";
+import { PERMISSIONS, hasPermission } from "@/rbac";
+import { useAuthStore } from "@/stores";
+import { useAccountAccessStore } from "@/stores/account-access.store";
+import type { ApiError } from "@/types";
+
+import { whatsappBroadcastService } from "./services/whatsapp-broadcast.service";
+import type { TPagination, TWhatsAppCampaign } from "./types";
+import { CARD, CampaignStatus, DIALOG, EmptyState, ErrorBanner, INPUT, MUTED, MarketingPage, PageHeader, Skeleton, num, pct, when } from "./ui/wa-ui";
+
+const TABS = [
+  { value: "ALL", label: "All" },
+  { value: "DRAFT", label: "Drafts" },
   { value: "SCHEDULED", label: "Scheduled" },
   { value: "SENDING", label: "Sending" },
-  { value: "COMPLETED", label: "Completed" },
+  { value: "COMPLETED", label: "Sent" },
+  { value: "PAUSED", label: "Paused" },
   { value: "FAILED", label: "Failed" },
-];
+] as const;
+const PAGE = 20;
 
-const statusConfig: Record<
-  string,
-  {
-    label: string;
-    className: string;
-    dotClassName: string;
-  }
-> = {
-  DRAFT: {
-    label: "Draft",
-    className: "bg-slate-100 text-slate-700 border-slate-200",
-    dotClassName: "bg-slate-400",
-  },
-  SCHEDULED: {
-    label: "Scheduled",
-    className: "bg-blue-50 text-blue-700 border-blue-200",
-    dotClassName: "bg-blue-500",
-  },
-  SENDING: {
-    label: "Sending",
-    className: "bg-amber-50 text-amber-700 border-amber-200",
-    dotClassName: "bg-amber-500",
-  },
-  COMPLETED: {
-    label: "Completed",
-    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    dotClassName: "bg-emerald-500",
-  },
-  FAILED: {
-    label: "Failed",
-    className: "bg-red-50 text-red-700 border-red-200",
-    dotClassName: "bg-red-500",
-  },
-};
+type TList = { docs: TWhatsAppCampaign[]; total: number; totalPages: number; counts: Record<string, number> };
+type TAction = "pause" | "resume" | "cancel";
 
+const rate = (part?: number, whole?: number) => (whole ? (100 * (part ?? 0)) / whole : null);
+const toast = (message: string, variant: "success" | "error" | "info" = "success") => enqueueSnackbar(message, { variant });
+
+/** WhatsApp campaigns: status tabs, search, delivery / read / reply per campaign, quick actions. */
 const WhatsAppCampaignsPage = () => {
-  const { accountId } = useAuthStore();
-  const { campaigns, fetchCampaigns, loading } =
-    useWhatsAppMarketingStore();
+  const accountId = useAuthStore((s) => s.accountId) ?? "";
+  const permissions = useAccountAccessStore((s) => s.permissions) ?? [];
+  const can = (p: string) => hasPermission(permissions, p);
+  const [params, setParams] = useSearchParams();
+  const status = (TABS.some((t) => t.value === params.get("status")) ? params.get("status") : "ALL") as (typeof TABS)[number]["value"];
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const search = useDebounce(query, 300);
+  const [list, setList] = useState<TList | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<TWhatsAppCampaign | null>(null);
 
-  const [status, setStatus] = useState("ALL");
-
-  const base = WHATSAPP_MARKETING_PATHS.base(String(accountId));
+  const update = useCallback(
+    (next: Record<string, string | null>) => {
+      const p = new URLSearchParams(params);
+      for (const [k, v] of Object.entries(next)) {
+        if (v == null || v === "" || (k === "status" && v === "ALL") || (k === "page" && v === "1")) p.delete(k);
+        else p.set(k, v);
+      }
+      setParams(p, { replace: true });
+    },
+    [params, setParams],
+  );
 
   useEffect(() => {
-    if (accountId) {
-      void fetchCampaigns(String(accountId), status);
+    if ((params.get("q") ?? "") !== search) update({ q: search || null, page: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  const q = params.get("q") || "";
+  const load = useCallback(async () => {
+    if (!accountId) return;
+    setState("loading");
+    try {
+      const res = await whatsappBroadcastService.listCampaigns(accountId, { page, limit: PAGE, status, search: q || undefined });
+      const data = res.data as unknown as { docs?: TWhatsAppCampaign[]; pagination?: TPagination; counts?: Record<string, number> };
+      setList({ docs: data.docs ?? [], total: data.pagination?.totalDocs ?? data.docs?.length ?? 0, totalPages: data.pagination?.totalPages ?? 1, counts: data.counts ?? {} });
+      setState("ready");
+    } catch {
+      setState("error");
     }
-  }, [accountId, status, fetchCampaigns]);
+  }, [accountId, page, status, q]);
 
-  const overview = useMemo(() => {
-    const total = campaigns.length;
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-    const recipients = campaigns.reduce(
-      (sum, campaign) =>
-        sum +
-        (campaign.totalRecipients || campaign.eligibleCount || 0),
-      0,
-    );
+  const allCount = useMemo(() => Object.values(list?.counts ?? {}).reduce((a, b) => a + b, 0), [list]);
 
-    const sent = campaigns.reduce(
-      (sum, campaign) => sum + (campaign.sentCount || 0),
-      0,
-    );
-
-    const delivered = campaigns.reduce(
-      (sum, campaign) => sum + (campaign.deliveredCount || 0),
-      0,
-    );
-
-    const failed = campaigns.reduce(
-      (sum, campaign) => sum + (campaign.failedCount || 0),
-      0,
-    );
-
-    return {
-      total,
-      recipients,
-      sent,
-      delivered,
-      failed,
-    };
-  }, [campaigns]);
-
-  const getStatusConfig = (campaignStatus: string) => {
-    return (
-      statusConfig[campaignStatus] || {
-        label: campaignStatus,
-        className: "bg-slate-100 text-slate-700 border-slate-200",
-        dotClassName: "bg-slate-400",
-      }
-    );
+  const act = async (c: TWhatsAppCampaign, action: TAction) => {
+    setBusy(c.id);
+    try {
+      if (action === "pause") await whatsappBroadcastService.pause(accountId, c.id);
+      if (action === "resume") await whatsappBroadcastService.sendNow(accountId, c.id);
+      if (action === "cancel") await whatsappBroadcastService.cancel(accountId, c.id);
+      toast(action === "pause" ? `“${c.name}” paused` : action === "resume" ? `“${c.name}” is sending again` : `“${c.name}” cancelled`);
+      await load();
+    } catch (e) {
+      toast((e as ApiError)?.message || "That didn't work. Try again.", "error");
+    } finally {
+      setBusy(null);
+    }
   };
+
+  const remove = async () => {
+    if (!deleting) return;
+    setBusy(deleting.id);
+    try {
+      await whatsappBroadcastService.deleteCampaign(accountId, deleting.id);
+      toast(`“${deleting.name}” deleted`);
+      setDeleting(null);
+      await load();
+    } catch (e) {
+      toast((e as ApiError)?.message || "Couldn't delete it.", "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const loading = state === "loading" && !list;
+  const linkOf = (c: TWhatsAppCampaign) => (c.status === "DRAFT" ? WHATSAPP_MARKETING_PATHS.editCampaign(accountId, c.id) : WHATSAPP_MARKETING_PATHS.campaign(accountId, c.id));
 
   return (
     <FeatureGate feature={FEATURE.WHATSAPP_MESSAGING}>
-      <div className="min-h-full bg-slate-50/60">
-        <div className="mx-auto max-w-[1600px] space-y-6 p-6 lg:p-8">
+      <MarketingPage>
+        <PageHeader
+          eyebrow="WhatsApp marketing"
+          title="Campaigns"
+          icon={Megaphone}
+          description="Send approved templates to your contacts and follow delivery, reads and replies."
+          actions={
+            can(PERMISSIONS.WHATSAPP_MARKETING.CREATE) && (
+              <KyraButton asChild>
+                <Link to={WHATSAPP_MARKETING_PATHS.createCampaign(accountId)}>
+                  <Plus aria-hidden /> New campaign
+                </Link>
+              </KyraButton>
+            )
+          }
+        />
 
-          {/* Header */}
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp Marketing
-                <ChevronRight className="h-3.5 w-3.5" />
-                Campaigns
-              </div>
-
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-                Campaigns
-              </h1>
-
-              <p className="mt-1 max-w-2xl text-sm text-slate-500">
-                Create, schedule and track WhatsApp marketing campaigns
-                sent to your opted-in contacts.
-              </p>
-            </div>
-
-            <Button
-              asChild
-              className=" rounded-xl"
-            >
-              <Link
-                to={WHATSAPP_MARKETING_PATHS.createCampaign(
-                  String(accountId),
-                )}
-              >
-                <Plus className="h-4 w-4" />
-                New campaign
-              </Link>
-            </Button>
+        <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div role="tablist" aria-label="Status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+            {TABS.map((t) => {
+              const count = t.value === "ALL" ? allCount : (list?.counts[t.value] ?? 0);
+              const active = status === t.value;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => update({ status: t.value, page: null })}
+                  className={cn(
+                    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
+                    active ? "bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]",
+                  )}
+                >
+                  {t.label}
+                  {list && <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-[var(--ky-bg-surface)]" : "bg-[var(--ky-bg-surface-sunken)]")}>{count}</span>}
+                </button>
+              );
+            })}
           </div>
+          <label className="relative block w-full lg:w-72">
+            <span className="sr-only">Search campaigns</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ky-text-secondary)]" aria-hidden />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search campaigns" className={cn(INPUT, "pl-9")} />
+          </label>
+        </div>
 
-          {/* Overview */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <OverviewCard
-              icon={<Megaphone className="h-4 w-4" />}
-              label="Campaigns"
-              value={overview.total}
-            />
-
-            <OverviewCard
-              icon={<Users className="h-4 w-4" />}
-              label="Recipients"
-              value={overview.recipients.toLocaleString()}
-            />
-
-            <OverviewCard
-              icon={<Send className="h-4 w-4" />}
-              label="Messages sent"
-              value={overview.sent.toLocaleString()}
-            />
-
-            <OverviewCard
-              icon={<CheckCircle2 className="h-4 w-4" />}
-              label="Delivered"
-              value={overview.delivered.toLocaleString()}
-            />
+        {state === "error" && (
+          <div className="mt-4">
+            <ErrorBanner text="Couldn't load campaigns." onRetry={load} />
           </div>
+        )}
 
-          {/* Campaigns Card */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-
-            {/* Toolbar */}
-            <div className="border-b border-slate-200 px-4 py-4 lg:px-5">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Campaign activity
-                  </h2>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Monitor delivery performance across your campaigns.
-                  </p>
-                </div>
-
-                {/* Status filters */}
-                <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
-                  {filters.map((item) => {
-                    const active = status === item.value;
-
-                    return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setStatus(item.value)}
-                        className={[
-                          "whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all",
-                          active
-                            ? "bg-white text-slate-900 shadow-sm"
-                            : "text-slate-500 hover:text-slate-900",
-                        ].join(" ")}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+        <div className={cn(CARD, "mt-4 overflow-hidden", state === "loading" && list && "opacity-60")}>
+          {loading ? (
+            <div className="space-y-2 p-4">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-14" />
+              ))}
             </div>
-
-            {/* Table */}
-            {loading ? (
-              <div className="flex h-80 items-center justify-center">
-                <DataLoader className="h-64" />
-              </div>
-            ) : campaigns.length === 0 ? (
+          ) : !list?.docs.length ? (
+            <div className="p-4">
               <EmptyState
-                status={status}
-                onCreate={() =>
-                (window.location.href =
-                  WHATSAPP_MARKETING_PATHS.createCampaign(
-                    String(accountId),
-                  ))
+                icon={Send}
+                title={q ? "No campaigns match" : status === "ALL" ? "No WhatsApp campaigns yet" : "Nothing here"}
+                text={status === "ALL" && !q ? "Pick an approved template and an audience, then send it now or schedule it." : "Try another tab or search."}
+                action={
+                  status === "ALL" &&
+                  !q &&
+                  can(PERMISSIONS.WHATSAPP_MARKETING.CREATE) && (
+                    <KyraButton asChild size="sm">
+                      <Link to={WHATSAPP_MARKETING_PATHS.createCampaign(accountId)}>
+                        <Plus aria-hidden /> Create your first campaign
+                      </Link>
+                    </KyraButton>
+                  )
                 }
               />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1000px] text-sm">
+            </div>
+          ) : (
+            <>
+              <table className="hidden w-full text-sm md:table">
+                <thead>
+                  <tr className={cn("border-b border-[var(--ky-border)] text-left text-xs", MUTED)}>
+                    <KyraTh icon={Megaphone} className="px-5 py-3 font-medium">Campaign</KyraTh>
+                    <KyraTh icon={CircleDot} className="px-3 py-3 font-medium">Status</KyraTh>
+                    <KyraTh icon={UsersRound} className="px-3 py-3 text-right font-medium">Recipients</KyraTh>
+                    <KyraTh icon={CheckCheck} className="px-3 py-3 text-right font-medium">Delivered</KyraTh>
+                    <KyraTh icon={Eye} className="px-3 py-3 text-right font-medium">Read</KyraTh>
+                    <KyraTh icon={MessageCircleReply} className="hidden px-3 py-3 text-right font-medium lg:table-cell">Replied</KyraTh>
+                    <KyraTh icon={CalendarDays} className="px-3 py-3 font-medium">Date</KyraTh>
+                    <th className="w-12 px-3 py-3">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.docs.map((c) => {
+                    const sent = c.sentCount ?? 0;
+                    const base = c.deliveredCount || sent;
+                    return (
+                      <tr key={c.id} className="border-b border-[var(--ky-border)] last:border-0 hover:bg-[var(--ky-bg-surface-sunken)]">
+                        <td className="max-w-[22rem] px-5 py-4">
+                          <Link to={linkOf(c)} className="block truncate font-medium text-[var(--ky-text)] hover:text-[var(--ky-primary-text)] hover:underline">
+                            {c.name}
+                          </Link>
+                          <p className={cn("truncate text-xs", MUTED)}>{c.templateName?.replace(/_/g, " ")}</p>
+                        </td>
+                        <td className="px-3 py-4">
+                          <CampaignStatus status={c.status} />
+                        </td>
+                        <td className="px-3 py-4 text-right tabular-nums">{num(c.totalRecipients || c.eligibleCount || 0)}</td>
+                        <td className="px-3 py-4 text-right tabular-nums">{sent ? <>{num(c.deliveredCount)} <span className={cn("text-xs", MUTED)}>{pct(rate(c.deliveredCount, sent))}</span></> : "—"}</td>
+                        <td className="px-3 py-4 text-right tabular-nums">{sent ? <>{num(c.readCount)} <span className={cn("text-xs", MUTED)}>{pct(rate(c.readCount, base))}</span></> : "—"}</td>
+                        <td className="hidden px-3 py-4 text-right tabular-nums lg:table-cell">{sent ? <>{num(c.repliedCount)} <span className={cn("text-xs", MUTED)}>{pct(rate(c.repliedCount, base))}</span></> : "—"}</td>
+                        <td className={cn("whitespace-nowrap px-3 py-4 text-xs", MUTED)}>{dateOf(c)}</td>
+                        <td className="px-3 py-4">
+                          <RowMenu c={c} busy={busy === c.id} can={can} onAct={act} onDelete={() => setDeleting(c)} accountId={accountId} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
 
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70">
-                      <th className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Campaign
-                      </th>
-
-                      <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Status
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Audience
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Sent
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Delivered
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Read rate
-                      </th>
-
-                      <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Failed
-                      </th>
-
-                      <th className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Opted out
-                      </th>
-
-                      <th className="w-8 px-2" />
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-slate-100">
-                    {campaigns.map((campaign) => {
-                      const config = getStatusConfig(campaign.status);
-
-                      const audience =
-                        campaign.totalRecipients ||
-                        campaign.eligibleCount ||
-                        0;
-
-                      const sent = campaign.sentCount || 0;
-
-                      const delivered =
-                        campaign.deliveredCount || 0;
-
-                      const readRate =
-                        campaign.rates?.readRate ?? 0;
-
-                      return (
-                        <tr
-                          key={campaign.id}
-                          className="group transition-colors hover:bg-slate-50/80"
-                        >
-                          {/* Campaign */}
-                          <td className="px-5 py-4">
-                            <Link
-                              to={`${base}/campaigns/${campaign.id}`}
-                              className="block"
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#fff1eb] text-primary">
-                                  <MessageCircle className="h-4 w-4" />
-                                </div>
-
-                                <div className="min-w-0">
-                                  <div className="truncate font-medium text-slate-900 group-hover:text-primary">
-                                    {campaign.name}
-                                  </div>
-
-                                  <div className="mt-0.5 max-w-[260px] truncate text-xs text-slate-500">
-                                    {campaign.templateName}
-                                  </div>
-                                </div>
-                              </div>
-                            </Link>
-                          </td>
-
-                          {/* Status */}
-                          <td className="px-4 py-4">
-                            <span
-                              className={[
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
-                                config.className,
-                              ].join(" ")}
-                            >
-                              <span
-                                className={[
-                                  "h-1.5 w-1.5 rounded-full",
-                                  config.dotClassName,
-                                ].join(" ")}
-                              />
-
-                              {config.label}
-                            </span>
-                          </td>
-
-                          {/* Audience */}
-                          <td className="px-4 py-4 text-right font-medium text-slate-700">
-                            {audience.toLocaleString()}
-                          </td>
-
-                          {/* Sent */}
-                          <td className="px-4 py-4 text-right">
-                            <MetricValue
-                              value={sent}
-                              icon={
-                                <Send className="h-3.5 w-3.5" />
-                              }
-                            />
-                          </td>
-
-                          {/* Delivered */}
-                          <td className="px-4 py-4 text-right">
-                            <MetricValue
-                              value={delivered}
-                              icon={
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                              }
-                            />
-                          </td>
-
-                          {/* Read */}
-                          <td className="px-4 py-4 text-right">
-                            <span className="font-medium text-slate-700">
-                              {readRate}%
-                            </span>
-                          </td>
-
-                          {/* Failed */}
-                          <td className="px-4 py-4 text-right">
-                            <span
-                              className={
-                                campaign.failedCount
-                                  ? "font-medium text-red-600"
-                                  : "text-slate-500"
-                              }
-                            >
-                              {campaign.failedCount || 0}
-                            </span>
-                          </td>
-
-                          {/* Opted out */}
-                          <td className="px-5 py-4 text-right">
-                            <span className="text-slate-600">
-                              {campaign.optedOutCount || 0}
-                            </span>
-                          </td>
-
-                          {/* Arrow */}
-                          <td className="px-2 py-4">
-                            <Link
-                              to={`${base}/campaigns/${campaign.id}`}
-                              className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 opacity-0 transition-all hover:bg-slate-100 hover:text-slate-700 group-hover:opacity-100"
-                            >
-                              <ChevronRight className="h-4 w-4" />
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Footer */}
-            {!loading && campaigns.length > 0 && (
-              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-5 py-3">
-                <p className="text-xs text-slate-500">
-                  Showing {campaigns.length} campaign
-                  {campaigns.length !== 1 ? "s" : ""}
-                </p>
-
-                {overview.failed > 0 && (
-                  <div className="flex items-center gap-1.5 text-xs text-red-600">
-                    <XCircle className="h-3.5 w-3.5" />
-                    {overview.failed} failed message
-                    {overview.failed !== 1 ? "s" : ""}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+              <ul className="divide-y divide-[var(--ky-border)] md:hidden">
+                {list.docs.map((c) => (
+                  <li key={c.id} className="flex items-start gap-3 p-4">
+                    <Link to={linkOf(c)} className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-[var(--ky-text)]">{c.name}</p>
+                      <p className={cn("truncate text-xs", MUTED)}>{c.templateName?.replace(/_/g, " ")}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <CampaignStatus status={c.status} />
+                        {(c.sentCount ?? 0) > 0 && (
+                          <span className={MUTED}>
+                            {num(c.sentCount)} sent · {pct(rate(c.readCount, c.deliveredCount || c.sentCount))} read
+                          </span>
+                        )}
+                      </div>
+                      <p className={cn("mt-1 text-xs", MUTED)}>{dateOf(c)}</p>
+                    </Link>
+                    <RowMenu c={c} busy={busy === c.id} can={can} onAct={act} onDelete={() => setDeleting(c)} accountId={accountId} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-      </div>
+
+        {list && list.totalPages > 1 && (
+          <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
+            <span className={MUTED}>
+              Page {page} of {list.totalPages} · {num(list.total)} campaigns
+            </span>
+            <span className="flex gap-2">
+              <KyraButton size="sm" variant="secondary" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>
+                Previous
+              </KyraButton>
+              <KyraButton size="sm" variant="secondary" disabled={page >= list.totalPages} onClick={() => update({ page: String(page + 1) })}>
+                Next
+              </KyraButton>
+            </span>
+          </nav>
+        )}
+
+        <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+          <DialogContent className={cn(DIALOG, "sm:max-w-md")}>
+            <DialogHeader>
+              <DialogTitle>Delete “{deleting?.name}”?</DialogTitle>
+              <DialogDescription>Its report and recipient history are deleted too. This can't be undone.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <KyraButton variant="ghost" onClick={() => setDeleting(null)}>
+                Keep it
+              </KyraButton>
+              <KyraButton variant="danger-solid" loading={busy === deleting?.id} loadingText="Deleting…" onClick={remove}>
+                <Trash2 aria-hidden /> Delete
+              </KyraButton>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </MarketingPage>
     </FeatureGate>
   );
 };
 
-const OverviewCard = ({
-  icon,
-  label,
-  value,
+function dateOf(c: TWhatsAppCampaign) {
+  if (c.status === "DRAFT") return `Edited ${when(c.updatedAt ?? c.createdAt)}`;
+  if (c.status === "SCHEDULED" && c.scheduledAt) return `Sends ${when(c.scheduledAt)}`;
+  if (c.completedAt) return `Sent ${when(c.completedAt)}`;
+  if (c.startedAt) return `Started ${when(c.startedAt)}`;
+  return `Created ${when(c.createdAt)}`;
+}
+
+function RowMenu({
+  c,
+  busy,
+  can,
+  onAct,
+  onDelete,
+  accountId,
 }: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-}) => {
+  c: TWhatsAppCampaign;
+  busy: boolean;
+  can: (p: string) => boolean;
+  onAct: (c: TWhatsAppCampaign, a: TAction) => void;
+  onDelete: () => void;
+  accountId: string;
+}) {
+  const editable = c.status === "DRAFT" || c.status === "SCHEDULED";
+  const running = c.status === "SENDING" || c.status === "QUEUED";
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-          {icon}
-        </div>
-      </div>
-
-      <div className="mt-3">
-        <div className="text-xl font-semibold tracking-tight text-slate-950">
-          {value}
-        </div>
-
-        <div className="mt-0.5 text-xs text-slate-500">
-          {label}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const MetricValue = ({
-  value,
-  icon,
-}: {
-  value: number;
-  icon: React.ReactNode;
-}) => {
-  return (
-    <span className="inline-flex items-center justify-end gap-1.5 font-medium text-slate-700">
-      <span className="text-slate-400">{icon}</span>
-      {value.toLocaleString()}
-    </span>
-  );
-};
-
-const EmptyState = ({
-  status,
-  onCreate,
-}: {
-  status: string;
-  onCreate: () => void;
-}) => {
-  return (
-    <div className="flex min-h-[380px] flex-col items-center justify-center px-6 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1eb] text-[#ff5a1f]">
-        {status === "FAILED" ? (
-          <FileWarning className="h-5 w-5" />
-        ) : status === "SCHEDULED" ? (
-          <Clock3 className="h-5 w-5" />
-        ) : (
-          <Megaphone className="h-5 w-5" />
-        )}
-      </div>
-
-      <h3 className="mt-4 text-sm font-semibold text-slate-900">
-        {status === "ALL"
-          ? "No campaigns yet"
-          : `No ${status.toLowerCase()} campaigns`}
-      </h3>
-
-      <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">
-        {status === "ALL"
-          ? "Create your first WhatsApp campaign and start reaching your opted-in contacts."
-          : "There are no campaigns matching this status right now."}
-      </p>
-
-      {status === "ALL" && (
-        <Button
-          onClick={onCreate}
-          className="mt-5 gap-2 bg-[#ff5a1f] hover:bg-[#e94f18]"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Actions for ${c.name}`}
+          disabled={busy}
+          className="grid size-9 place-items-center rounded-lg text-[var(--ky-text-secondary)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
         >
-          <Plus className="h-4 w-4" />
-          Create campaign
-        </Button>
-      )}
-    </div>
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Ellipsis className="size-4" aria-hidden />}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48 border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
+        {c.status !== "DRAFT" && (
+          <DropdownMenuItem asChild>
+            <Link to={WHATSAPP_MARKETING_PATHS.campaign(accountId, c.id)}>
+              <BarChart3 className="size-4" aria-hidden /> View report
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {editable && can(PERMISSIONS.WHATSAPP_MARKETING.UPDATE) && (
+          <DropdownMenuItem asChild>
+            <Link to={WHATSAPP_MARKETING_PATHS.editCampaign(accountId, c.id)}>
+              <Pencil className="size-4" aria-hidden /> Edit
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {running && can(PERMISSIONS.WHATSAPP_MARKETING.UPDATE) && (
+          <DropdownMenuItem onSelect={() => onAct(c, "pause")}>
+            <CirclePause className="size-4" aria-hidden /> Pause
+          </DropdownMenuItem>
+        )}
+        {c.status === "PAUSED" && can(PERMISSIONS.WHATSAPP_MARKETING.SEND) && (
+          <DropdownMenuItem onSelect={() => onAct(c, "resume")}>
+            <CirclePlay className="size-4" aria-hidden /> Resume sending
+          </DropdownMenuItem>
+        )}
+        {["SCHEDULED", "QUEUED", "PAUSED"].includes(c.status) && can(PERMISSIONS.WHATSAPP_MARKETING.UPDATE) && (
+          <DropdownMenuItem onSelect={() => onAct(c, "cancel")}>
+            <CircleSlash className="size-4" aria-hidden /> Cancel sending
+          </DropdownMenuItem>
+        )}
+        {!running && can(PERMISSIONS.WHATSAPP_MARKETING.DELETE) && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onDelete} className="text-[var(--ky-danger)] focus:text-[var(--ky-danger)]">
+              <Trash2 className="size-4" aria-hidden /> Delete
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
-};
+}
 
 export default WhatsAppCampaignsPage;

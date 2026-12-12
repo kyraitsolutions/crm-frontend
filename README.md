@@ -4,6 +4,7 @@ React 19 + TypeScript + Vite 7, Tailwind CSS v4, shadcn/ui (Radix), zustand, rea
 
 - **Designs:** [Figma — Kyra AI CRM](https://www.figma.com/design/vD3WNMYeUAhM6aSMMz7Qxm/Untitled?node-id=0-1) (design system, Theme Matrix, all screens)
 - **Backend:** `crm-backend` (Express + MongoDB). The API base URL comes from `VITE_API_URL`.
+- **Deploying?** Read [DEPLOY.md](DEPLOY.md) first (and `crm-backend/DEPLOY.md`: backend goes first). It lists the env keys, migrations and manual steps still open for production.
 
 ## Getting started
 
@@ -541,6 +542,15 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Fixed: the template pop-up crashed on a template without a name.
 - [x] Tests: `pages/LiveChat/__tests__/message-bubble.test.tsx` (4).
 
+### On `fix/whatsapp-campaigns`: WhatsApp campaigns (Figma N7), Exotel logo, deploy guide (cut from `fix/inbox-whatsapp-look`)
+- [x] **Deploy guide**: `DEPLOY.md` (frontend steps, `VITE_*` keys, backend first) next to `crm-backend/DEPLOY.md`; `CLAUDE.md` tells an AI assistant to go through both before any deploy.
+- [x] **Exotel logo**: the traced SVG (46 KB, 145 paths) reduced to 3 KB, two shapes, same look (`src/assets/logos/exotel.svg`); shown on the Integrations card (Exotel stays "coming soon"). Calling has no other screen yet.
+- [x] **Campaigns list** (`pages/WhatsappMarketing/campaigns.page.tsx`): status tabs with counts, search, table (recipients, delivered, read, replied with rates), cards on a phone, ⋯ menu (report, edit, pause, resume, cancel, delete with confirmation), pagination. The in-page tab bar is gone (the docked menu has those links).
+- [x] **Create / edit** (`CreateCampaign.page.tsx`, drafts at `?draft=<id>`): Details · Audience · Template · Preview · Schedule, with a step bar that shows what is done. Audience: all contacts, by source / tag (chips with counts), or a follow-up; skip opted-out; live count and over-quota warning. Each template slot gets an editor (fill with name / field / same text, fallback, header photo link, link ending). Phone preview in WhatsApp colours for a sample contact, "Send a test" to any number, send now or schedule (`KyraDateTimeField`), cost estimate, Save draft.
+- [x] **Report** (`CampaignDetail.page.tsx`): funnel with drop-off, failed / opted out / cost, failure reasons with "can retry / won't retry", recipients with status tabs, search and the reason for each failure. Actions: Retarget unread, Retry failures, follow up on no-reply, edit, pause, resume, cancel. Updates every 10 s while sending.
+- [x] Light and dark, desktop and phone checked (`e2e/whatsapp-campaigns.spec.ts`).
+- [x] Tests: `pages/WhatsappMarketing/__tests__/whatsapp-campaigns.test.tsx` (10), e2e (2).
+
 ### On `fix/settings-company-config`: Settings › Company details + Configuration (N11 settings frame), dev speed
 
 - [x] **Dev server speed**: the first page load after `npm run dev` went from ~58 s to ~14 s (dependency cache cleared) and ~4 s on a normal restart, with 343 modules instead of 1,434. Route pages are `React.lazy` (`routes/*.tsx`, with `<Suspense>` in `root.layout` / `app.layout`); the React Compiler runs in `vite build` only; `server.warmup` compiles the entry and app shell at start. Sign-in and reset-password pages stay eager
@@ -562,7 +572,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
 6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Dashboard home + date range picker (on `fix/dashboard`)
-8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done. Next: WhatsApp campaigns. Each on its own `fix/<area>` branch, cut from the previous one
+8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp campaigns done (`fix/whatsapp-campaigns`). Next: Chatbots. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

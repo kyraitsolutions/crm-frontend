@@ -1,82 +1,104 @@
 import { ApiService } from "@/services";
 import type { ApiResponse } from "@/types";
 
+import type { TAudience, TCampaignVariable, TRetargetSegment } from "../types";
+
+export type TCampaignPayload = {
+  name?: string;
+  templateId?: string;
+  audience?: TAudience;
+  excludeOptedOut?: boolean;
+  timezone?: string;
+  variables?: TCampaignVariable[];
+};
+
+const base = (accountId: string) => `/whatsapp/account/${accountId}/broadcast`;
+
 export class WhatsAppBroadcastService extends ApiService {
   context(accountId: string): Promise<ApiResponse<any>> {
-    return this.get(`/whatsapp/account/${accountId}/broadcast/context`);
+    return this.get(`${base(accountId)}/context`);
   }
 
   overview(accountId: string): Promise<ApiResponse<any>> {
-    return this.get(`/whatsapp/account/${accountId}/broadcast/overview`);
+    return this.get(`${base(accountId)}/overview`);
   }
 
   templates(accountId: string): Promise<ApiResponse<any>> {
-    return this.get(`/whatsapp/account/${accountId}/broadcast/templates`);
+    return this.get(`${base(accountId)}/templates`);
   }
 
-  listCampaigns(
-    accountId: string,
-    params?: Record<string, string | number | undefined>,
-  ): Promise<ApiResponse<any>> {
-    return this.get(`/whatsapp/account/${accountId}/broadcast/campaigns`, params);
+  listCampaigns(accountId: string, params?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    return this.get(`${base(accountId)}/campaigns`, params);
   }
 
   getCampaign(accountId: string, id: string): Promise<ApiResponse<any>> {
-    return this.get(`/whatsapp/account/${accountId}/broadcast/campaigns/${id}`);
+    return this.get(`${base(accountId)}/campaigns/${id}`);
   }
 
-  createCampaign(accountId: string, payload: unknown): Promise<ApiResponse<any>> {
-    return this.post(`/whatsapp/account/${accountId}/broadcast/campaigns`, payload);
+  createCampaign(accountId: string, payload: TCampaignPayload): Promise<ApiResponse<any>> {
+    return this.post(`${base(accountId)}/campaigns`, payload);
+  }
+
+  updateCampaign(accountId: string, id: string, payload: TCampaignPayload): Promise<ApiResponse<any>> {
+    return this.patch(`${base(accountId)}/campaigns/${id}`, payload);
+  }
+
+  deleteCampaign(accountId: string, id: string): Promise<ApiResponse<any>> {
+    return this.delete(`${base(accountId)}/campaigns/${id}`);
   }
 
   sendNow(accountId: string, id: string): Promise<ApiResponse<any>> {
-    return this.post(`/whatsapp/account/${accountId}/broadcast/campaigns/${id}/send`, {});
+    return this.post(`${base(accountId)}/campaigns/${id}/send`, {});
   }
 
-  schedule(
-    accountId: string,
-    id: string,
-    payload: { scheduledAt: string; timezone?: string },
-  ): Promise<ApiResponse<any>> {
-    return this.post(
-      `/whatsapp/account/${accountId}/broadcast/campaigns/${id}/schedule`,
-      payload,
-    );
+  schedule(accountId: string, id: string, payload: { scheduledAt: string; timezone?: string }): Promise<ApiResponse<any>> {
+    return this.post(`${base(accountId)}/campaigns/${id}/schedule`, payload);
   }
 
+  pause(accountId: string, id: string): Promise<ApiResponse<any>> {
+    return this.post(`${base(accountId)}/campaigns/${id}/pause`, {});
+  }
+
+  cancel(accountId: string, id: string): Promise<ApiResponse<any>> {
+    return this.post(`${base(accountId)}/campaigns/${id}/cancel`, {});
+  }
+
+  /** Retry failures: a new campaign to retryable failed recipients, sent now. */
   resend(accountId: string, id: string): Promise<ApiResponse<any>> {
-    return this.post(`/whatsapp/account/${accountId}/broadcast/campaigns/${id}/resend`, {});
+    return this.post(`${base(accountId)}/campaigns/${id}/resend`, {});
+  }
+
+  /** A draft follow-up to one group of this campaign (didn't read / failed / no reply). */
+  retarget(accountId: string, id: string, segment: TRetargetSegment): Promise<ApiResponse<any>> {
+    return this.post(`${base(accountId)}/campaigns/${id}/retarget`, { segment });
   }
 
   analytics(accountId: string, id: string): Promise<ApiResponse<any>> {
-    return this.get(`/whatsapp/account/${accountId}/broadcast/campaigns/${id}/analytics`);
+    return this.get(`${base(accountId)}/campaigns/${id}/analytics`);
   }
 
-  recipients(
-    accountId: string,
-    id: string,
-    params?: Record<string, string | number | undefined>,
-  ): Promise<ApiResponse<any>> {
-    return this.get(
-      `/whatsapp/account/${accountId}/broadcast/campaigns/${id}/recipients`,
-      params,
-    );
+  recipients(accountId: string, id: string, params?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    return this.get(`${base(accountId)}/campaigns/${id}/recipients`, params);
   }
 
-  previewAudience(accountId: string, payload: unknown): Promise<ApiResponse<any>> {
-    return this.post(`/whatsapp/account/${accountId}/broadcast/audiences/preview`, payload);
+  audienceOptions(accountId: string): Promise<ApiResponse<any>> {
+    return this.get(`${base(accountId)}/audiences/options`);
   }
 
-  test(accountId: string, payload: unknown): Promise<ApiResponse<any>> {
-    return this.post(`/whatsapp/account/${accountId}/broadcast/test`, payload);
+  previewAudience(accountId: string, payload: { audience: TAudience; excludeOptedOut: boolean }): Promise<ApiResponse<any>> {
+    return this.post(`${base(accountId)}/audiences/preview`, payload);
+  }
+
+  test(accountId: string, payload: { templateId?: string; campaignId?: string; phone: string; name?: string; variables?: TCampaignVariable[] }): Promise<ApiResponse<any>> {
+    return this.post(`${base(accountId)}/test`, payload);
   }
 
   getOptIn(accountId: string): Promise<ApiResponse<any>> {
-    return this.get(`/whatsapp/account/${accountId}/broadcast/optin`);
+    return this.get(`${base(accountId)}/optin`);
   }
 
   updateOptIn(accountId: string, payload: unknown): Promise<ApiResponse<any>> {
-    return this.put(`/whatsapp/account/${accountId}/broadcast/optin`, payload);
+    return this.put(`${base(accountId)}/optin`, payload);
   }
 }
 

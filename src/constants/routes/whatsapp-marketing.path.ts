@@ -13,6 +13,11 @@ export const WHATSAPP_MARKETING_PATHS = {
     `${ACCOUNT_PATHS.byId(accountId)}/${WHATSAPP_MARKETING_ROUTES.ROOT}/campaigns`,
   createCampaign: (accountId: string) =>
     `${ACCOUNT_PATHS.byId(accountId)}/${WHATSAPP_MARKETING_ROUTES.ROOT}/campaigns/create`,
+  /** Edit a draft (also where a "Retarget" follow-up opens). */
+  editCampaign: (accountId: string, campaignId: string) =>
+    `${ACCOUNT_PATHS.byId(accountId)}/${WHATSAPP_MARKETING_ROUTES.ROOT}/campaigns/create?draft=${encodeURIComponent(campaignId)}`,
+  /** WhatsApp templates (create / approve marketing templates). */
+  templates: (accountId: string) => `${ACCOUNT_PATHS.byId(accountId)}/broadcast/templates`,
   campaign: (accountId: string, campaignId: string) =>
     `${ACCOUNT_PATHS.byId(accountId)}/${WHATSAPP_MARKETING_ROUTES.ROOT}/campaigns/${campaignId}`,
 };

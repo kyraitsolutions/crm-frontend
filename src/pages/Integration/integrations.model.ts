@@ -2,6 +2,7 @@ import { Code2, FileText, MessagesSquare, PhoneCall, type LucideIcon } from "luc
 import type { IconType } from "react-icons";
 import { SiAmazonsimpleemailservice, SiFacebook, SiGoogleads, SiGooglesheets, SiInstagram, SiWhatsapp } from "react-icons/si";
 
+import exotelLogo from "@/assets/logos/exotel.svg";
 import { ApiService } from "@/services/api.service";
 
 // Settings › Integrations. What Kyra connects to today (status from the API) and what is
@@ -34,6 +35,8 @@ export type TCatalogItem = {
   /** What it does, on the Manage page. */
   about: string[];
   icon: IconType | LucideIcon;
+  /** The provider's own logo (an image URL). Shown instead of `icon` when set. */
+  logo?: string;
   /** Brand colour for the icon tile. */
   color: string;
   /** Where Connect / Set up goes (account id filled in). */
@@ -148,7 +151,8 @@ export const CATALOG: TCatalogItem[] = [
     summary: "Call leads from Kyra, record calls and see your Exotel balance.",
     about: ["Click to call a lead; the call is logged on the lead with its recording.", "See your Exotel balance and recharge from here.", "Missed calls become follow-ups."],
     icon: PhoneCall,
-    color: "#0E7490",
+    logo: exotelLogo,
+    color: "#16A34A",
     planned: true,
   },
   {
