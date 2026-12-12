@@ -1,4 +1,4 @@
-import { ArrowLeft, AtSign, BarChart3, CircleAlert, CircleDot, CirclePause, CirclePlay, CircleSlash, Download, Eye, Info, Link2, MailCheck, MailOpen, MailX, Monitor, MonitorSmartphone, MousePointerClick, Pencil, Search, Send, Server, ShieldAlert, Smartphone, Tablet, Tag, User, UserMinus, Users } from "lucide-react";
+import { ArrowLeft, AtSign, BarChart3, CircleAlert, CircleDot, CirclePause, CirclePlay, CircleSlash, Download, Eye, FileText, Info, Link2, MailCheck, MailOpen, MailX, Monitor, MonitorSmartphone, MousePointerClick, Pencil, Search, Send, Server, ShieldAlert, Smartphone, Tablet, Tag, User, UserMinus, Users } from "lucide-react";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -20,6 +20,7 @@ import type { ApiError } from "@/types";
 import { emailPaths } from "./email-paths";
 import { emailMarketingService } from "./services/email-marketing.service";
 import { emailPlusApi, type TCampaignReport, type TRecipientRow, type TRecipientTimeline } from "./services/email-plus.api";
+import { downloadEmailCampaignReport } from "./ui/email-report";
 import { CARD, Card, CampaignStatus, EmailPage, EmptyState, ErrorBanner, INPUT, MeterRow, MUTED, PageHeader, Pill, Skeleton, num, pct, when } from "./ui/email-ui";
 
 type TTab = "overview" | "recipients" | "bounces" | "email";
@@ -51,6 +52,19 @@ export default function CampaignReportPage() {
   const [params, setParams] = useSearchParams();
   const tab = (TABS.some((t) => t.key === params.get("tab")) ? params.get("tab") : "overview") as TTab;
   const [report, setReport] = useState<TCampaignReport | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const workspace = useAuthStore((s) => s.accountName) ?? "";
+  const exportPdf = async () => {
+    if (!report) return;
+    setExporting(true);
+    try {
+      await downloadEmailCampaignReport(report, workspace);
+    } catch {
+      enqueueSnackbar("Couldn't create the PDF. Try again.", { variant: "error" });
+    } finally {
+      setExporting(false);
+    }
+  };
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [busy, setBusy] = useState(false);
 
@@ -156,9 +170,14 @@ export default function CampaignReportPage() {
                   </KyraButton>
                 )}
                 {report.totals.sent > 0 && (
-                  <KyraButton variant="secondary" onClick={() => void exportCsv()}>
-                    <Download aria-hidden /> Export
-                  </KyraButton>
+                  <>
+                    <KyraButton variant="secondary" onClick={() => void exportPdf()} loading={exporting} loadingText="Preparing…">
+                      <FileText aria-hidden /> Download PDF
+                    </KyraButton>
+                    <KyraButton variant="secondary" onClick={() => void exportCsv()}>
+                      <Download aria-hidden /> Export
+                    </KyraButton>
+                  </>
                 )}
               </>
             )

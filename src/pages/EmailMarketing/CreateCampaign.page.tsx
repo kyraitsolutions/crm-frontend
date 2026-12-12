@@ -740,7 +740,7 @@ function ContentStep({
                     className="group block w-full overflow-hidden rounded-xl border border-[var(--ky-border)] text-left outline-none hover:border-[var(--ky-brand-solid)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
                   >
                     <div className="pointer-events-none h-36 overflow-hidden bg-white">
-                      <EmailPreviewFrame html={t.html} className="h-[28rem] origin-top-left scale-50 [width:200%]" title={`Preview of ${t.name}`} />
+                      <EmailPreviewFrame html={t.html} className="h-[28rem] origin-top-left scale-50 w-[200%]" title={`Preview of ${t.name}`} />
                     </div>
                     <div className="border-t border-[var(--ky-border)] p-3">
                       <p className="truncate text-sm font-semibold text-[var(--ky-text)]">{t.name}</p>

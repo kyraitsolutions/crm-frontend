@@ -1,4 +1,5 @@
-import { ArrowRight, ChartNoAxesColumn, ChartSpline, CircleCheck, CircleDot, Filter, Gauge, LayoutDashboard, MailOpen, MailWarning, MailX, Megaphone, MousePointerClick, Plus, Send, ShieldAlert, Trophy, UserMinus, UsersRound } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, Download, ChartSpline, CircleCheck, CircleDot, Filter, Gauge, LayoutDashboard, MailOpen, MailWarning, MailX, Megaphone, MousePointerClick, Plus, Send, ShieldAlert, Trophy, UserMinus, UsersRound } from "lucide-react";
+import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -15,6 +16,7 @@ import { useAccountAccessStore } from "@/stores/account-access.store";
 
 import { emailPlusApi, type TEmailOverview, type TOverviewRange } from "./services/email-plus.api";
 import { emailPaths } from "./email-paths";
+import { downloadEmailOverviewReport } from "./ui/email-report";
 import { CARD, Card, CampaignStatus, EmailPage, EmptyState, ErrorBanner, MUTED, PageHeader, RangeToggle, Skeleton, day, num, pct } from "./ui/email-ui";
 
 const RANGES = [
@@ -33,6 +35,19 @@ export default function EmailOverviewPage() {
   const range = (RANGES.some((r) => r.value === search.get("range")) ? search.get("range") : "30d") as TOverviewRange;
   const [data, setData] = useState<TEmailOverview | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [exporting, setExporting] = useState(false);
+  const workspace = useAuthStore((s) => s.accountName) ?? "";
+  const exportPdf = async () => {
+    if (!data) return;
+    setExporting(true);
+    try {
+      await downloadEmailOverviewReport(data, workspace);
+    } catch {
+      enqueueSnackbar("Couldn't create the PDF. Try again.", { variant: "error" });
+    } finally {
+      setExporting(false);
+    }
+  };
   const paths = emailPaths(accountId);
 
   const load = useCallback(async () => {
@@ -82,6 +97,11 @@ export default function EmailOverviewPage() {
             actions={
               <>
                 <RangeToggle label="Period" value={range} options={RANGES} onChange={setRange} />
+                {data && (
+                  <KyraButton variant="secondary" onClick={() => void exportPdf()} loading={exporting} loadingText="Preparing…">
+                    <Download aria-hidden /> Download PDF
+                  </KyraButton>
+                )}
                 {canCreate && (
                   <KyraButton asChild>
                     <Link to={paths.createCampaign}>

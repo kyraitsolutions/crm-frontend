@@ -22,6 +22,20 @@ export const TEMPLATE_CATEGORIES = [
   { value: "event", label: "Event" },
 ];
 
+/** Older categories some templates still carry; shown, but no longer offered for new ones. */
+const LEGACY_CATEGORIES = [
+  { value: "marketing", label: "Marketing" },
+  { value: "transactional", label: "Transactional" },
+  { value: "lead-response", label: "Lead response" },
+  { value: "thank-you", label: "Thank you" },
+  { value: "notification", label: "Notification" },
+  { value: "onboarding", label: "Onboarding" },
+  { value: "reminder", label: "Reminder" },
+];
+
+export const templateCategoryLabel = (value?: string) =>
+  [...TEMPLATE_CATEGORIES, ...LEGACY_CATEGORIES].find((c) => c.value === (value || "general"))?.label ?? value ?? "General";
+
 type TProps = {
   open: boolean;
   onClose: () => void;
@@ -52,6 +66,11 @@ export function CreateTemplateDialog({ open, onClose, accountId, onCreated, temp
     setErrors({});
     setEditorKey((k) => k + 1);
   }, [open, template]);
+
+  // An older template keeps its category in the list so the field isn't blank.
+  const categoryOptions = TEMPLATE_CATEGORIES.some((c) => c.value === form.category)
+    ? TEMPLATE_CATEGORIES
+    : [...TEMPLATE_CATEGORIES, { value: form.category, label: templateCategoryLabel(form.category) }];
 
   const set = (k: keyof typeof form, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -91,7 +110,7 @@ export function CreateTemplateDialog({ open, onClose, accountId, onCreated, temp
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
           <div className="grid gap-4 md:grid-cols-2">
             <Text id={`${id}-name`} label="Template name" value={form.name} onChange={(v) => set("name", v)} error={errors.name} placeholder="Christmas offer" />
-            <KyraSelectField id={`${id}-cat`} label="Category" options={TEMPLATE_CATEGORIES} value={form.category} onValueChange={(v) => set("category", v)} />
+            <KyraSelectField id={`${id}-cat`} label="Category" options={categoryOptions} value={form.category} onValueChange={(v) => set("category", v)} />
             <Text id={`${id}-subject`} label="Subject line" value={form.subject} onChange={(v) => set("subject", v)} error={errors.subject} placeholder="20% off for you, {{firstName}}" />
             <Text id={`${id}-pre`} label="Preview text" optional value={form.preheader} onChange={(v) => set("preheader", v)} placeholder="Ends 25 December" />
           </div>

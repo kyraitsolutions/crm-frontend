@@ -542,6 +542,16 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Fixed: the template pop-up crashed on a template without a name.
 - [x] Tests: `pages/LiveChat/__tests__/message-bubble.test.tsx` (4).
 
+### On `fix/email-templates`: Email templates, email PDF reports (cut from `fix/chatbot`)
+- [x] **Templates** (`pages/EmailMarketing/templates.page.tsx`): key numbers (templates and how many are in use, emails sent from them, open and click rate, best open rate with 20+ sent), sliding category tabs with counts, sort (recently edited, most sent, best open rate, name), search by name or subject. Each card shows the preview, category, draft state, sent / opens / clicks and where it's used ("Used in 2 campaigns and 1 automation", last used). Category, sort and the "new" dialog are kept in the address.
+  - **Preview sheet**: results (campaigns, sent, delivered, opens, clicks, bounces, unsubscribes, last used), the automations that send it, the full email with its preview text; Edit and "Use in a campaign".
+  - **Delete** asks in a dialog (it was a browser `confirm`) and says that campaigns and automations keep their own copy.
+  - Older categories (Marketing, Transactional, …) show their name and stay selectable when editing such a template; saving General / Promotion / Offer / Welcome / Event works again (the backend refused them).
+  - Card and campaign-picker thumbnails filled only half their width.
+- [x] **PDF reports** (`ui/email-report.ts`, shared `src/lib/pdf-report.ts`): "Download PDF" on Templates (totals, open rate by template, every template with its results, automations using them), on the email **Overview** (the period's KPIs with change, funnel, emails per day, daily table, campaigns, deliverability score) and on each **campaign report** (sender and audience, KPIs, funnel, opens over time, links clicked, devices, mail apps, bounce reasons and domains).
+- [x] Light and dark, desktop and phone checked (`e2e/email-templates.spec.ts`, which also downloads the three PDFs).
+- [x] Tests: `pages/EmailMarketing/__tests__/email-templates.test.tsx` (7), e2e (3).
+
 ### On `fix/chatbot`: Chatbots list + builder (cut from `fix/whatsapp-campaigns`)
 - [x] **List** (`pages/Chatbots/ChatbotsPage.tsx`, also at Settings › chatbot): cards with name, description, attached flow (warns when it's a draft), created date, on / off switch (sends only `{ status }`), Edit, ⋯ menu (copy install code, manage flows, delete with a clear confirmation; it used to say "Delete Account"). Search, counts, loading / empty / error states.
 - [x] **Builder** (`pages/Chatbots/ChatbotBuilderPage.tsx`, `/chatbot/create` and `/chatbot/:id/builder`): one page with a jump bar (Basics · Look · Launcher · Messages · Behaviour · Branding · Install) instead of the in-page tab bar, and a sticky **live preview** (`ChatbotPreview.tsx`) of the widget on a mock website. Basics (name, on / off, description, conversation flow), Look (main colour swatches + hex with readable text colour picked automatically, bot text colour, font, size, corners, times, picture), Launcher (position, animation, button, size, label), Messages (welcome, didn't understand, connecting, end of chat: these were never editable), Behaviour (auto-open, start, language, reply speed, typing, rating, transcript, voice notes), Branding, Install code (HTML and Next.js, copy).
@@ -604,7 +614,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
 6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Dashboard home + date range picker (on `fix/dashboard`)
-8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp marketing done (overview, campaigns, templates, PDF reports; `fix/whatsapp-campaigns`); Automation done: Chatbots list + builder, Chatflows list + editor, AI Agent studio (`fix/chatbot`). Next: Email templates. Each on its own `fix/<area>` branch, cut from the previous one
+8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp marketing done (overview, campaigns, templates, PDF reports; `fix/whatsapp-campaigns`); Automation done: Chatbots list + builder, Chatflows list + editor, AI Agent studio (`fix/chatbot`); Email templates and email PDF reports done (`fix/email-templates`). Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 
