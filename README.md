@@ -542,14 +542,19 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Fixed: the template pop-up crashed on a template without a name.
 - [x] Tests: `pages/LiveChat/__tests__/message-bubble.test.tsx` (4).
 
-### On `fix/whatsapp-campaigns`: WhatsApp campaigns (Figma N7), Exotel logo, deploy guide (cut from `fix/inbox-whatsapp-look`)
+### On `fix/whatsapp-campaigns`: WhatsApp marketing (Figma N7: overview, campaigns, templates, PDF reports), Exotel logo, deploy guide (cut from `fix/inbox-whatsapp-look`)
 - [x] **Deploy guide**: `DEPLOY.md` (frontend steps, `VITE_*` keys, backend first) next to `crm-backend/DEPLOY.md`; `CLAUDE.md` tells an AI assistant to go through both before any deploy.
 - [x] **Exotel logo**: the traced SVG (46 KB, 145 paths) reduced to 3 KB, two shapes, same look (`src/assets/logos/exotel.svg`); shown on the Integrations card (Exotel stays "coming soon"). Calling has no other screen yet.
 - [x] **Campaigns list** (`pages/WhatsappMarketing/campaigns.page.tsx`): status tabs with counts, search, table (recipients, delivered, read, replied with rates), cards on a phone, ⋯ menu (report, edit, pause, resume, cancel, delete with confirmation), pagination. The in-page tab bar is gone (the docked menu has those links).
 - [x] **Create / edit** (`CreateCampaign.page.tsx`, drafts at `?draft=<id>`): Details · Audience · Template · Preview · Schedule, with a step bar that shows what is done. Audience: all contacts, by source / tag (chips with counts), or a follow-up; skip opted-out; live count and over-quota warning. Each template slot gets an editor (fill with name / field / same text, fallback, header photo link, link ending). Phone preview in WhatsApp colours for a sample contact, "Send a test" to any number, send now or schedule (`KyraDateTimeField`), cost estimate, Save draft.
 - [x] **Report** (`CampaignDetail.page.tsx`): funnel with drop-off, failed / opted out / cost, failure reasons with "can retry / won't retry", recipients with status tabs, search and the reason for each failure. Actions: Retarget unread, Retry failures, follow up on no-reply, edit, pause, resume, cancel. Updates every 10 s while sending.
+- [x] **Overview** (`pages/WhatsappMarketing/index.tsx`, replaces the old dashboard): 7D / 30D / 90D switch (sliding highlight, kept in `?range=`), the WhatsApp number strip (quality rating, messaging limit used, reachable contacts), six KPIs with change vs the previous period (sent, delivered, read, replied, failed, opted out), sending / scheduled campaigns with progress, the sent → delivered → read → replied funnel, how fast people respond (time to read / reply, read within an hour, best hour and day), a chart per day, reads and replies by hour or weekday, why messages failed, campaigns in the period, templates that work, and estimated cost (per read, per reply).
+- [x] **PDF reports** (`src/lib/pdf-report.ts`, shared; `ui/wa-report.ts`): "Download PDF" on the Overview (the period's numbers, funnel, daily table, hours, failures, campaigns, templates, cost) and on each campaign report (summary, funnel, failure reasons, every recipient with failed ones first). jsPDF is loaded only when asked.
+- [x] **Templates** (`templates.page.tsx`, at Broadcast › Templates; replaces the old email-template page `pages/MessageTemplates` and `layouts/templates.layout`): approved / in review / needs action / best read rate, status tabs with counts, category filter, search, per template the campaigns, sent, read and reply rates and last use, preview sheet with the campaign results, and "Use in a campaign" for approved Marketing templates (opens Create with it chosen, `?template=<id>`). Cards on a phone. `/broadcast/templates/mytemplates` redirects.
+- [x] **Sliding tabs** (`KyraSlidingTabs` in `components/kyra`): the highlight box slides to the chosen tab (arrow keys, follows resizes, no motion with reduced motion). Used on the campaign and template status tabs and the Create step bar.
+- [x] **Create step bar** stays at the top while scrolling and marks the step being read (`hooks/useScrollSpy.ts`); clicking a step scrolls to it.
 - [x] Light and dark, desktop and phone checked (`e2e/whatsapp-campaigns.spec.ts`).
-- [x] Tests: `pages/WhatsappMarketing/__tests__/whatsapp-campaigns.test.tsx` (10), e2e (2).
+- [x] Tests: `pages/WhatsappMarketing/__tests__/whatsapp-campaigns.test.tsx` (10), `whatsapp-overview.test.tsx` (9: overview, PDF, templates, sliding tabs), e2e (4).
 
 ### On `fix/settings-company-config`: Settings › Company details + Configuration (N11 settings frame), dev speed
 
@@ -572,7 +577,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 5. Notification settings, sound, pop-ups and Notifications page (done on `fix/notification-settings`)
 6. Lead detail, plus the N10 / N11 recheck (on `fix/lead-detail`)
 7. Dashboard home + date range picker (on `fix/dashboard`)
-8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp campaigns done (`fix/whatsapp-campaigns`). Next: Chatbots. Each on its own `fix/<area>` branch, cut from the previous one
+8. Inbox, Email (compose + N8 marketing) and Contacts done; Settings › Company details + Configuration done; WhatsApp marketing done (overview, campaigns, templates, PDF reports; `fix/whatsapp-campaigns`). Next: Chatbots. Each on its own `fix/<area>` branch, cut from the previous one
 
 ### Known issues (not changed yet)
 

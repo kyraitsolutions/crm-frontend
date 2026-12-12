@@ -18,3 +18,4 @@ export { KyraDateRangePicker, type KyraDateRangePickerProps } from "./date-range
 export { DATE_PRESETS, presetRange, matchPreset, rangeLabel, type DateRangeValue, type DatePresetId } from "./date-range/date-range.utils";
 export { KyraDateTimePicker, TimeSteppers, type KyraDateTimePickerProps } from "./date-time/kyra-date-time-picker";
 export { KyraDateTimeField, KyraTimeField, parseHm, toHm, parseLocalDateTime, toLocalDateTime, toLocalDate, type KyraDateTimeFieldProps, type KyraTimeFieldProps } from "./date-time/kyra-date-time-field";
+export { KyraSlidingTabs, type TSlidingTab } from "./kyra-sliding-tabs";

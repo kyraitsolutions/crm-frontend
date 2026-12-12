@@ -19,6 +19,15 @@ export class WhatsAppBroadcastService extends ApiService {
     return this.get(`${base(accountId)}/context`);
   }
 
+  insights(accountId: string, range: string, tz: string): Promise<ApiResponse<any>> {
+    return this.get(`${base(accountId)}/insights`, { range, tz });
+  }
+
+  /** Campaign results per template (non-draft campaigns), keyed by templateId. */
+  templatePerformance(accountId: string): Promise<ApiResponse<any>> {
+    return this.get(`${base(accountId)}/templates/performance`);
+  }
+
   overview(accountId: string): Promise<ApiResponse<any>> {
     return this.get(`${base(accountId)}/overview`);
   }

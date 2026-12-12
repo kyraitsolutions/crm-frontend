@@ -5,7 +5,7 @@ import type { QueryParams } from "@/types";
 export class WhatsAppTemplateService extends ApiService {
   async getTemplates(
     accountId: string,
-    query: { status: string } & QueryParams,
+    query: { status?: string; category?: string } & QueryParams,
   ) {
     const queryParams = new URLSearchParams();
 
@@ -13,6 +13,7 @@ export class WhatsAppTemplateService extends ApiService {
     if (query.page) queryParams.append("page", query.page.toString());
     if (query.limit) queryParams.append("limit", query.limit.toString());
     if (query.status) queryParams.append("status", query.status);
+    if (query.category) queryParams.append("category", query.category);
 
     const response = await this.get(
       `${API_ENDPOINT_PATH.WHATSAPP.TEMPLATES.getTemplateListPath(accountId)}?${queryParams.toString()}`,

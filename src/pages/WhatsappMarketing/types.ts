@@ -142,3 +142,42 @@ export type TRecipient = {
 };
 
 export type TPagination = { totalDocs?: number; totalPages?: number; page?: number };
+
+export type TInsightRange = "7d" | "30d" | "90d";
+type TKpi = { value: number; change: number | null };
+
+/** GET /broadcast/insights: the marketing overview for a period. */
+export type TWhatsAppInsights = {
+  range: { key: TInsightRange; days: number; from: string; to: string; timeZone: string };
+  totals: { queued: number; sent: number; delivered: number; read: number; replied: number; failed: number; optedOut: number; campaigns: number };
+  rates: { deliveredRate: number; readRate: number; replyRate: number; failRate: number; optOutRate: number };
+  kpis: { sent: TKpi; deliveredRate: TKpi; readRate: TKpi; replyRate: TKpi; failRate: TKpi; optOutRate: TKpi };
+  funnel: { sent: number; delivered: number; read: number; replied: number };
+  daily: { day: string; sent: number; delivered: number; read: number; replied: number; failed: number }[];
+  engagement: { readsByHour: number[]; repliesByHour: number[]; readsByWeekday: number[]; bestHour: number | null; bestWeekday: number | null };
+  timing: { avgReadMinutes: number | null; avgReplyMinutes: number | null; readWithinHourRate: number | null };
+  failureReasons: TFailureReason[];
+  topCampaigns: { id: string; name: string; status: string; templateName?: string; sentAt?: string; sent: number; delivered: number; read: number; replied: number; failed: number; deliveredRate: number; readRate: number; replyRate: number }[];
+  templates: { name: string; campaigns: number; sent: number; deliveredRate: number; readRate: number; replyRate: number }[];
+  active: { id: string; name: string; status: string; templateName?: string; scheduledAt?: string | null; total: number; done: number }[];
+  cost: { rate: number; currency: string; delivered: number; total: number };
+  generatedAt: string;
+};
+
+/** GET /broadcast/templates/performance: how each template did across sent campaigns. */
+export type TTemplatePerformance = {
+  templateId: string | null;
+  name: string;
+  campaigns: number;
+  sent: number;
+  delivered: number;
+  read: number;
+  replied: number;
+  failed: number;
+  lastUsedAt: string | null;
+  deliveredRate: number | null;
+  readRate: number | null;
+  replyRate: number | null;
+  failRate: number | null;
+  optOutRate: number | null;
+};

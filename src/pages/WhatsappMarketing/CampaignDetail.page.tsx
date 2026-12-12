@@ -9,6 +9,7 @@ import {
   Filter,
   Pencil,
   RefreshCw,
+  Download,
   RotateCcw,
   Search,
   Target,
@@ -75,6 +76,29 @@ const WhatsAppCampaignDetailPage = () => {
   const [data, setData] = useState<TCampaignAnalytics | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error" | "missing">("loading");
   const [busy, setBusy] = useState<string | null>(null);
+  const workspace = useAuthStore((s) => s.accountName) ?? "";
+
+  /** PDF of this campaign: numbers, failure reasons and up to 2,000 recipients (failed first). */
+  const exportPdf = async () => {
+    if (!data) return;
+    setBusy("pdf");
+    try {
+      const rows: TRecipient[] = [];
+      for (let page = 1; page <= 20; page += 1) {
+        const res = await whatsappBroadcastService.recipients(accountId, campaignId, { page, limit: 100 });
+        const docs = (res.data?.docs ?? []) as TRecipient[];
+        rows.push(...docs);
+        const pages = Number(res.data?.pagination?.totalPages ?? 1);
+        if (!docs.length || page >= pages) break;
+      }
+      const { downloadCampaignReport } = await import("./ui/wa-report");
+      await downloadCampaignReport(data, rows, workspace);
+    } catch {
+      enqueueSnackbar("Couldn't make the PDF. Try again.", { variant: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const load = useCallback(
     async (quiet = false) => {
@@ -226,6 +250,9 @@ const WhatsAppCampaignDetailPage = () => {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
+                <KyraButton variant="secondary" onClick={exportPdf} loading={busy === "pdf"} loadingText="Making PDF…" disabled={!!busy}>
+                  <Download aria-hidden /> PDF
+                </KyraButton>
                 <KyraButton variant="ghost" size="icon" aria-label="Refresh" onClick={() => load(true)} disabled={!!busy}>
                   <RefreshCw aria-hidden />
                 </KyraButton>

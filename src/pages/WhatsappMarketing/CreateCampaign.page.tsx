@@ -18,13 +18,14 @@ import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { KyraButton, KyraDateTimeField, KyraFieldLabel, KyraPhoneField, KyraSelectField, validatePhone } from "@/components/kyra";
+import { KyraButton, KyraDateTimeField, KyraFieldLabel, KyraPhoneField, KyraSelectField, KyraSlidingTabs, validatePhone } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { WHATSAPP_MARKETING_PATHS } from "@/constants/routes/whatsapp-marketing.path";
 import { FEATURE } from "@/constants/subscription.constant";
 import useDebounce from "@/hooks/useDebounce";
+import { useScrollSpy } from "@/hooks/useScrollSpy";
 import { cn } from "@/lib/utils";
 import { PERMISSIONS, hasPermission } from "@/rbac";
 import { useAuthStore } from "@/stores";
@@ -91,6 +92,7 @@ const STEPS = [
   { id: "preview", label: "Preview" },
   { id: "schedule", label: "Schedule" },
 ] as const;
+const STEP_IDS = STEPS.map((s) => `wa-${s.id}`);
 
 function audienceOf(form: TForm): TAudience {
   if (form.audienceMode === "retarget" && form.retarget) return { mode: "retarget", retarget: form.retarget };
@@ -126,6 +128,7 @@ const CreateWhatsAppCampaignPage = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const draftId = params.get("draft") ?? "";
+  const presetTemplate = params.get("template") ?? "";
 
   const [form, setForm] = useState<TForm>(EMPTY);
   const [templates, setTemplates] = useState<TMarketingTemplate[] | null>(null);
@@ -151,7 +154,11 @@ const CreateWhatsAppCampaignPage = () => {
         whatsappBroadcastService.audienceOptions(accountId).catch(() => null),
         draftId ? whatsappBroadcastService.getCampaign(accountId, draftId) : Promise.resolve(null),
       ]);
-      setTemplates((tpl.data?.docs ?? []) as TMarketingTemplate[]);
+      const list = (tpl.data?.docs ?? []) as TMarketingTemplate[];
+      setTemplates(list);
+      // "Use in a campaign" from Templates: ?template=<id> starts a new campaign with it.
+      const preset = !draftId ? list.find((t) => t.id === presetTemplate) : undefined;
+      if (preset) setForm((f) => ({ ...f, templateId: preset.id, variables: defaultVariables(preset), name: f.name || preset.name.replace(/_/g, " ") }));
       setContext((ctx?.data?.doc ?? null) as TBroadcastContext | null);
       setOptions((opts?.data?.doc ?? null) as TAudienceOptions | null);
       const campaign = (draft?.data?.doc ?? null) as TWhatsAppCampaign | null;
@@ -171,7 +178,7 @@ const CreateWhatsAppCampaignPage = () => {
     } catch {
       setState("error");
     }
-  }, [accountId, draftId, navigate]);
+  }, [accountId, draftId, navigate, presetTemplate]);
 
   useEffect(() => {
     void load();
@@ -221,6 +228,7 @@ const CreateWhatsAppCampaignPage = () => {
     schedule: !scheduleProblem,
   };
   const ready = Object.values(done).every(Boolean) && !overQuota;
+  const spy = useScrollSpy(STEP_IDS, { enabled: state === "ready" && !!templates });
 
   const payload = () => ({
     name: form.name.trim() || template?.name || "WhatsApp campaign",
@@ -264,7 +272,7 @@ const CreateWhatsAppCampaignPage = () => {
     setShowErrors(true);
     if (!ready) {
       const first = STEPS.find((s) => !done[s.id]);
-      if (first) document.getElementById(`wa-${first.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (first) spy.jump(`wa-${first.id}`);
       toast(overQuota ? "This audience is bigger than today's WhatsApp sending limit." : "Finish the highlighted steps first.", "error");
       return;
     }
@@ -320,37 +328,38 @@ const CreateWhatsAppCampaignPage = () => {
         {state === "ready" && templates && (
           <>
             {/* Steps */}
-            <nav aria-label="Steps" className={cn(CARD, "mt-6 overflow-x-auto px-3 py-2.5")}>
-              <ol className="flex min-w-max items-center gap-1">
-                {STEPS.map((step, i) => {
+            <nav aria-label="Steps" className={cn(CARD, "sticky top-0 z-20 mt-6 px-2 py-2 shadow-sm")}>
+              <KyraSlidingTabs
+                mode="nav"
+                label="Steps"
+                value={spy.active}
+                onChange={spy.jump}
+                className="mx-0 px-0"
+                itemClassName="h-10 gap-2 px-2.5"
+                items={STEPS.map((step, i) => {
                   const ok = done[step.id];
                   const warn = showErrors && !ok;
-                  return (
-                    <li key={step.id} className="flex items-center gap-1">
-                      {i > 0 && <span className={cn("mx-1 h-px w-5 bg-[var(--ky-border-strong)]")} aria-hidden />}
-                      <a
-                        href={`#wa-${step.id}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          document.getElementById(`wa-${step.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-                        }}
-                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--ky-text)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
+                  return {
+                    value: `wa-${step.id}`,
+                    icon: (
+                      <span
+                        className={cn(
+                          "grid size-6 place-items-center rounded-full border text-xs tabular-nums transition-colors duration-300",
+                          ok ? "border-transparent bg-[var(--ky-success)] text-white" : warn ? "border-[var(--ky-danger)] text-[var(--ky-danger)]" : "border-[var(--ky-border-strong)] text-[var(--ky-text-secondary)]",
+                        )}
                       >
-                        <span
-                          className={cn(
-                            "grid size-6 place-items-center rounded-full border text-xs tabular-nums",
-                            ok ? "border-transparent bg-[var(--ky-success)] text-white" : warn ? "border-[var(--ky-danger)] text-[var(--ky-danger)]" : "border-[var(--ky-border-strong)] text-[var(--ky-text-secondary)]",
-                          )}
-                        >
-                          {ok ? <Check className="size-3.5" aria-hidden /> : i + 1}
-                        </span>
+                        {ok ? <Check className="size-3.5" aria-hidden /> : i + 1}
+                      </span>
+                    ),
+                    label: (
+                      <>
                         {step.label}
                         <span className="sr-only">{ok ? "(done)" : "(to do)"}</span>
-                      </a>
-                    </li>
-                  );
+                      </>
+                    ),
+                  };
                 })}
-              </ol>
+              />
             </nav>
 
             {!templates.length && (
@@ -372,7 +381,7 @@ const CreateWhatsAppCampaignPage = () => {
 
             <div className="mt-4 grid items-start gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
               {/* Details */}
-              <Card id="wa-details" title="Details" icon={MessageCircle} className="scroll-mt-4">
+              <Card id="wa-details" title="Details" icon={MessageCircle} className="scroll-mt-20">
                 <div className="space-y-4">
                   <div className="flex flex-col gap-1.5">
                     <KyraFieldLabel htmlFor="wa-name" label="Campaign name" requirement="required" />
@@ -407,7 +416,7 @@ const CreateWhatsAppCampaignPage = () => {
               </Card>
 
               {/* Audience */}
-              <Card id="wa-audience" title="Audience" icon={UsersRound} className="scroll-mt-4">
+              <Card id="wa-audience" title="Audience" icon={UsersRound} className="scroll-mt-20">
                 <AudienceEditor form={form} set={set} options={options} sourceCampaign={sourceCampaign} showErrors={showErrors} filtersEmpty={filtersEmpty} />
                 <div className="mt-4 rounded-xl bg-[var(--ky-bg-surface-sunken)] p-3" aria-live="polite">
                   <div className="flex items-baseline justify-between gap-3">
@@ -430,7 +439,7 @@ const CreateWhatsAppCampaignPage = () => {
               </Card>
 
               {/* Template + variables */}
-              <Card id="wa-template" title="Template + variables" icon={FileText} className="scroll-mt-4 @2xl:col-span-2 @6xl:col-span-1">
+              <Card id="wa-template" title="Template + variables" icon={FileText} className="scroll-mt-20 @2xl:col-span-2 @6xl:col-span-1">
                 <div className="space-y-4">
                   <KyraSelectField
                     id="wa-template-select"
@@ -463,7 +472,7 @@ const CreateWhatsAppCampaignPage = () => {
               </Card>
 
               {/* Phone preview */}
-              <Card id="wa-preview" title="Phone preview" icon={Smartphone} className="scroll-mt-4">
+              <Card id="wa-preview" title="Phone preview" icon={Smartphone} className="scroll-mt-20">
                 <MessagePreview template={template} variables={form.variables} businessName={businessName} />
                 {template && (
                   <p className={cn("mt-2 text-xs", MUTED)}>
@@ -478,7 +487,7 @@ const CreateWhatsAppCampaignPage = () => {
               </Card>
 
               {/* Schedule */}
-              <Card id="wa-schedule" title="Schedule" icon={CalendarClock} className="scroll-mt-4">
+              <Card id="wa-schedule" title="Schedule" icon={CalendarClock} className="scroll-mt-20">
                 <div className="space-y-4">
                   <div role="radiogroup" aria-label="When to send" className="grid grid-cols-2 gap-2">
                     {(

@@ -1,5 +1,7 @@
 import { ArrowRight, ChevronLeft, CircleAlert, Copy, ExternalLink, FileText, Image as ImageIcon, MapPin, Phone, Reply, Video, Wrench, X, type LucideIcon } from "lucide-react";
 
+import type { ReactNode } from "react";
+
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useIntegrationStore } from "@/stores/integration.store";
 import type { TTemplate } from "../types/templates";
@@ -16,7 +18,21 @@ const MEDIA_ICON: Record<string, LucideIcon> = { IMAGE: ImageIcon, VIDEO: Video,
  * Template preview (Figma N7 "Template preview"): side sheet with status, category / type / language,
  * WhatsApp's rejection reason, and the message in a WhatsApp phone. Variables stay as {{1}}.
  */
-export function TemplatePreviewSheet({ template, onClose, onFix }: { template: TTemplate | null; onClose: () => void; onFix?: (template: TTemplate) => void }) {
+export function TemplatePreviewSheet({
+  template,
+  onClose,
+  onFix,
+  children,
+  actions,
+}: {
+  template: TTemplate | null;
+  onClose: () => void;
+  onFix?: (template: TTemplate) => void;
+  /** Extra details under the phone (e.g. campaign results on the marketing Templates page). */
+  children?: ReactNode;
+  /** Footer buttons shown when the template doesn't need fixing (e.g. "Use in a campaign"). */
+  actions?: ReactNode;
+}) {
   const account = useIntegrationStore((state) => state.integration?.data) as TWhatsAppAccount | undefined;
   const business = account?.phoneNumberInfo?.verifiedName || account?.businessInfo?.name || "Your business";
   const needsFix = template && ["REJECTED", "PAUSED", "DISABLED"].includes(String(template.status).toUpperCase());
@@ -71,6 +87,7 @@ export function TemplatePreviewSheet({ template, onClose, onFix }: { template: T
               <div className="mt-3 rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] px-4 py-6">
                 <WhatsAppPhone business={business} components={template.components as Component[]} />
               </div>
+              {children}
             </div>
 
             {needsFix && onFix && (
@@ -80,6 +97,7 @@ export function TemplatePreviewSheet({ template, onClose, onFix }: { template: T
                 </button>
               </div>
             )}
+            {!(needsFix && onFix) && actions && <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--ky-border)] px-6 py-4">{actions}</div>}
           </>
         )}
       </SheetContent>

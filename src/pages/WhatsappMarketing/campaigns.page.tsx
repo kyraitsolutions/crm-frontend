@@ -3,7 +3,7 @@ import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { KyraButton, KyraTh } from "@/components/kyra";
+import { KyraButton, KyraSlidingTabs, KyraTh } from "@/components/kyra";
 import { FeatureGate } from "@/components/subscription/FeatureGate";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -142,28 +142,12 @@ const WhatsAppCampaignsPage = () => {
         />
 
         <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div role="tablist" aria-label="Status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-            {TABS.map((t) => {
-              const count = t.value === "ALL" ? allCount : (list?.counts[t.value] ?? 0);
-              const active = status === t.value;
-              return (
-                <button
-                  key={t.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => update({ status: t.value, page: null })}
-                  className={cn(
-                    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]",
-                    active ? "bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]" : "text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]",
-                  )}
-                >
-                  {t.label}
-                  {list && <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-[var(--ky-bg-surface)]" : "bg-[var(--ky-bg-surface-sunken)]")}>{count}</span>}
-                </button>
-              );
-            })}
-          </div>
+          <KyraSlidingTabs
+            label="Status"
+            items={TABS.map((t) => ({ value: t.value, label: t.label, count: list ? (t.value === "ALL" ? allCount : (list.counts[t.value] ?? 0)) : undefined }))}
+            value={status}
+            onChange={(v) => update({ status: v, page: null })}
+          />
           <label className="relative block w-full lg:w-72">
             <span className="sr-only">Search campaigns</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ky-text-secondary)]" aria-hidden />
