@@ -12,7 +12,7 @@ const PhoneNumberDetails = () => {
     const { phoneNumberSID } = useParams();
 
     console.log(phoneNumberSID)
-    const [myNumberDetails, setMyNumberDetails] = useState<{} | any>({});
+    const [myNumberDetails, setMyNumberDetails] = useState<Record<string, any>>({});
     const [loading, setLoading] = useState(false);
     const getMyNumbers = async () => {
         setLoading(true)
