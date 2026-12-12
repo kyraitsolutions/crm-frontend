@@ -1,13 +1,7 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 // import { CircleHelp, Info } from "lucide-react";
 
 // import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { TTemplateButton } from "@/pages/Channels/whatsapp/types/templates";
 import { useTemplateButtons } from "../buttons-field.context";
 
@@ -42,26 +36,11 @@ export function WhatsAppFields({ button }: IWhatsAppFieldsProps) {
           {/* <CircleHelp className="h-4 w-4 text-muted-foreground" /> */}
         </label>
 
-        <Select
-          value={button.activeFor}
-          onValueChange={(value) =>
+        <KyraCombobox value={button.activeFor ?? ""} onValueChange={(value) =>
             updateButton(button.id, {
               activeFor: value as TTemplateButton["activeFor"],
             })
-          }
-        >
-          <SelectTrigger className="input-field rounded-xl!">
-            <SelectValue />
-          </SelectTrigger>
-
-          <SelectContent>
-            {ACTIVE_FOR_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          } options={ACTIVE_FOR_OPTIONS.map((option) => ({ value: String(option.value), label: String(option.label) }))} aria-label="Active for" />
       </div>
 
       {/* Info */}

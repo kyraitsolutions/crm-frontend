@@ -39,7 +39,7 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
 
   const filteredTemplates = useMemo(() => {
     return templates.filter((t) =>
-      t.name.toLowerCase().includes(search.toLowerCase()),
+      (t.name ?? "").toLowerCase().includes(search.toLowerCase()),
     );
   }, [search, templates]);
 
@@ -210,7 +210,7 @@ export default TemplatePopup;
 
 //   const filteredTemplates = useMemo(() => {
 //     return templates.filter((t) =>
-//       t.name.toLowerCase().includes(search.toLowerCase()),
+//       (t.name ?? "").toLowerCase().includes(search.toLowerCase()),
 //     );
 //   }, [search, templates]);
 

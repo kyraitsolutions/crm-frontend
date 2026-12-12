@@ -160,7 +160,7 @@ export function KyraSubnavPanel({
 
   return (
     <aside className={cn("hidden shrink-0 border-r border-gray-200 bg-white transition-[width] duration-200 lg:block", collapsed ? "w-16" : "w-64")}>
-      <nav aria-label={label} className="hide-scrollbar sticky top-0 max-h-dvh overflow-y-auto px-3 pb-6 pt-5">
+      <nav aria-label={label} className="hide-scrollbar sticky top-0 max-h-[calc(100dvh-4rem)] overflow-y-auto px-3 pb-6 pt-5">
         <div className={cn("mb-4 flex items-center", collapsed ? "justify-center" : "justify-between gap-2 pl-1")}>
           {!collapsed && (
             <div className="min-w-0">

@@ -1,172 +1,124 @@
-import React, { useEffect, useState } from "react";
-import type { AutomationDraft } from "../../store/automation.store";
-import {
-  ACTION_OPTIONS,
-  CONDITION_OPERATORS,
-  TRIGGER_OPTIONS,
-} from "../../constants/automation.constants";
-import Loader from "@/components/Loader";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight, Filter, Send, Workflow, Zap } from "lucide-react";
+import React, { useEffect, useState, type ReactNode } from "react";
+
+import { KyraButton } from "@/components/kyra";
+import { AuthField } from "@/pages/Auth/components/form/auth-field";
+import { ACTION_OPTIONS, CONDITION_OPERATORS, TRIGGER_OPTIONS } from "../../constants/automation.constants";
+import { useAutomationStore, type AutomationAction, type AutomationDraft } from "../../store/automation.store";
+import { ACTION_CONFIG_FIELDS } from "./ChooseactionsStep";
+import { StepFooter, StepTitle } from "./SelecttriggerStep";
 
 interface ReviewStepProps {
   draft: AutomationDraft;
   onBack: () => void;
-  onSave: ({
-    name,
-    status,
-  }: {
-    name: string;
-    status: "published" | "draft";
-  }) => void;
+  onSave: (value: { name: string; status: "published" | "draft" }) => void;
   loading?: boolean;
   isEditing?: boolean;
 }
 
-const ReviewStep: React.FC<ReviewStepProps> = ({
-  draft,
-  onBack,
-  onSave,
-  loading,
-  isEditing,
-}) => {
+const Block = ({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) => (
+  <div className="rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] p-4">
+    <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ky-text-secondary)] [&_svg]:size-3.5">
+      {icon} {title}
+    </p>
+    {children}
+  </div>
+);
+
+const ReviewStep: React.FC<ReviewStepProps> = ({ draft, onBack, onSave, loading, isEditing }) => {
+  const labels = useAutomationStore((s) => s.optionLabels);
   const [name, setName] = useState(draft.name || "");
-  const [currentButton, setCurrentButton] = useState<
-    "draft" | "published" | null
-  >(null);
+  const [error, setError] = useState("");
+  const [pressed, setPressed] = useState<"draft" | "published" | null>(null);
 
   useEffect(() => {
     if (draft.name) setName(draft.name);
   }, [draft.name]);
 
-  const triggerLabel =
-    TRIGGER_OPTIONS.find((t) => t.value === draft.trigger)?.label || "";
+  const nameOf = (value: string) => labels[value] ?? value;
+  const operator = (op: string) => CONDITION_OPERATORS.find((o) => o.value === op)?.label.toLowerCase() ?? op;
+  const describe = (action: AutomationAction) =>
+    (ACTION_CONFIG_FIELDS[action.type] ?? [])
+      .map((field) => {
+        const raw = action.config[field.key];
+        if (!raw) return "";
+        const value = field.options?.find((o) => o.value === raw)?.label ?? nameOf(raw);
+        return field.key === "dueType" && raw === "custom" && action.config.dueDate ? `due ${new Date(action.config.dueDate).toLocaleDateString()}` : `${field.label.toLowerCase()}: ${value}`;
+      })
+      .filter(Boolean)
+      .join(" · ");
 
-  const getActionLabel = (type: string) =>
-    ACTION_OPTIONS.find((a) => a.value === type)?.label || type;
-
-  const operatorLabel = (op: string) =>
-    CONDITION_OPERATORS.find((o) => o.value === op)?.label || op;
+  const save = (status: "draft" | "published") => {
+    const trimmed = name.trim();
+    if (!trimmed) return setError("Give the automation a name.");
+    if (trimmed.length > 100) return setError("Keep the name under 100 characters.");
+    setPressed(status);
+    onSave({ name: trimmed, status });
+  };
 
   return (
     <div>
-      <h2 className="text-base font-semibold text-gray-800 mb-1">
-        Review Automation
-      </h2>
-      <p className="text-xs text-gray-500 mb-4">
-        {isEditing
-          ? "Update and save your automation"
-          : "Review your automation settings before saving"}
-      </p>
+      <StepTitle title="Review and save" description={isEditing ? "Check the changes, then save." : "Publish to start running it now, or keep it as a draft."} />
 
-      <div className="space-y-3">
-        <div>
-          <label className="text-xs font-medium text-gray-500 block mb-1">
-            Automation Name
-          </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Qualified Lead Assignment"
-            className="w-full text-sm border border-gray-200 rounded-md px-3 py-2 focus:outline-none focus:border-violet-400"
-          />
-        </div>
+      <AuthField
+        id="automation-name"
+        icon={<Workflow />}
+        label="Automation name"
+        requirement="required"
+        value={name}
+        maxLength={100}
+        placeholder="e.g. Assign Facebook leads"
+        error={error}
+        onChange={(e) => {
+          setName(e.target.value);
+          setError("");
+        }}
+      />
 
-        <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-            When
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">
-              {triggerLabel}
-            </span>
-          </div>
+      <div className="mt-4 grid gap-3">
+        <Block icon={<Zap />} title="When">
+          <p className="text-sm font-medium text-[var(--ky-text)]">{TRIGGER_OPTIONS.find((t) => t.value === draft.trigger)?.label ?? draft.trigger}</p>
+        </Block>
 
-          {draft.conditions.length > 0 ? (
-            <>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mt-3 mb-1">
-                And
-              </p>
-              {draft.conditions.map((c, i) => (
-                <div key={i} className="text-xs text-gray-600">
-                  <span className="font-medium">{c.field}</span>{" "}
-                  <span className="text-gray-400">
-                    {operatorLabel(c.operator)}
-                  </span>{" "}
-                  <span className="font-medium text-violet-600">
-                    {Array.isArray(c.values) ? c.values.join(", ") : c.values}
-                  </span>
-                </div>
-              ))}
-            </>
+        <Block icon={<Filter />} title="Only if">
+          {draft.conditions.length === 0 ? (
+            <p className="text-sm text-[var(--ky-text-secondary)]">Always (no conditions)</p>
           ) : (
-            <p className="text-xs text-gray-500 mt-2">No conditions (always)</p>
+            <ul className="space-y-1 text-sm text-[var(--ky-text)]">
+              {draft.conditions.map((c, i) => (
+                <li key={i}>
+                  {i > 0 && <span className="text-[var(--ky-text-secondary)]">and </span>}
+                  <span className="font-medium">{c.field}</span> <span className="text-[var(--ky-text-secondary)]">{operator(c.operator)}</span>{" "}
+                  {c.values.length > 0 && <span className="font-medium text-[var(--ky-primary-text)]">{c.values.map(nameOf).join(", ")}</span>}
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </Block>
 
-        <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-            Then
-          </p>
-          <div className="space-y-1.5">
+        <Block icon={<ArrowRight />} title="Then">
+          <ol className="space-y-1.5 text-sm">
             {draft.actions.map((action, i) => (
-              <div key={i} className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-violet-400 mt-1.5 shrink-0" />
-                <div className="text-xs text-gray-600">
-                  <span className="font-medium">
-                    {getActionLabel(action.type)}
-                  </span>
-                  {Object.entries(action.config).length > 0 && (
-                    <span className="text-gray-400 ml-1">
-                      →{" "}
-                      {Object.entries(action.config)
-                        .filter(([k]) => k !== "dueDate" || action.config.dueType === "custom")
-                        .map(([, v]) => v)
-                        .filter(Boolean)
-                        .join(", ")}
-                    </span>
-                  )}
-                </div>
-              </div>
+              <li key={i} className="flex gap-2">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--ky-primary-subtle)] text-[11px] font-semibold text-[var(--ky-primary-text)]">{i + 1}</span>
+                <span className="min-w-0">
+                  <span className="font-medium text-[var(--ky-text)]">{ACTION_OPTIONS.find((a) => a.value === action.type)?.label ?? action.type}</span>
+                  {describe(action) && <span className="block text-xs text-[var(--ky-text-secondary)]">{describe(action)}</span>}
+                </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </Block>
       </div>
 
-      <div className="flex justify-between mt-6">
-        <Button onClick={onBack} className="actions-btn px-2!">
-          <ArrowLeft /> Back
-        </Button>
-
-        <div className="flex gap-2">
-          <Button
-            onClick={() => {
-              if (!name.trim()) return;
-              setCurrentButton("draft");
-              onSave({ name: name.trim(), status: "draft" });
-            }}
-            disabled={!name.trim() || loading}
-            className="actions-btn px-4!"
-          >
-            Save Draft
-            {loading && currentButton === "draft" && <Loader color="gray" />}
-          </Button>
-
-          <Button
-            onClick={() => {
-              if (!name.trim()) return;
-              setCurrentButton("published");
-              onSave({ name: name.trim(), status: "published" });
-            }}
-            disabled={!name.trim() || loading}
-            className="px-5 py-2 bg-primary/90 text-white text-sm font-medium rounded-2xl hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-          >
-            {isEditing ? "Update Automation" : "Save Automation"}
-            {loading && currentButton === "published" && <Loader />}
-          </Button>
-        </div>
-      </div>
+      <StepFooter onBack={onBack}>
+        <KyraButton variant="secondary" onClick={() => save("draft")} disabled={loading && pressed !== "draft"} loading={loading && pressed === "draft"} loadingText="Saving…">
+          Save as draft
+        </KyraButton>
+        <KyraButton onClick={() => save("published")} disabled={loading && pressed !== "published"} loading={loading && pressed === "published"} loadingText="Saving…">
+          <Send className="size-4" aria-hidden /> {isEditing ? "Save and publish" : "Publish"}
+        </KyraButton>
+      </StepFooter>
     </div>
   );
 };

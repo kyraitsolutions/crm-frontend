@@ -1,17 +1,19 @@
+import { lazy } from "react";
 import { ROUTES } from "@/constants";
-import { FacebookLayout } from "@/layouts/facebook.layout";
-import Facebook from "@/pages/Channels/facebook/pages/FacebookPage";
-import InsightsPage from "@/pages/Channels/facebook/pages/InsightsPage";
-import LeadFormsPage from "@/pages/Channels/facebook/pages/LeadFormsPage";
-import LeadsPage from "@/pages/Channels/facebook/pages/LeadsPage";
-import MetaCallbackPage from "@/pages/Channels/facebook/pages/MetaCallbackPage";
-import PostsPage from "@/pages/Channels/facebook/pages/PostsPage";
-import Setting from "@/pages/Channels/facebook/pages/Setting";
-import { MetaRouteGuard } from "@/pages/Channels/facebook/routes/MetaRouteGuard";
-import MetaWorkspace from "@/pages/Channels/facebook/sections/MetaWorkspace";
 import { PERMISSIONS } from "@/rbac";
 import type { RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
+
+const FacebookLayout = lazy(() => import("@/layouts/facebook.layout").then((m) => ({ default: m.FacebookLayout })));
+const Facebook = lazy(() => import("@/pages/Channels/facebook/pages/FacebookPage"));
+const InsightsPage = lazy(() => import("@/pages/Channels/facebook/pages/InsightsPage"));
+const LeadFormsPage = lazy(() => import("@/pages/Channels/facebook/pages/LeadFormsPage"));
+const LeadsPage = lazy(() => import("@/pages/Channels/facebook/pages/LeadsPage"));
+const MetaCallbackPage = lazy(() => import("@/pages/Channels/facebook/pages/MetaCallbackPage"));
+const PostsPage = lazy(() => import("@/pages/Channels/facebook/pages/PostsPage"));
+const Setting = lazy(() => import("@/pages/Channels/facebook/pages/Setting"));
+const MetaRouteGuard = lazy(() => import("@/pages/Channels/facebook/routes/MetaRouteGuard").then((m) => ({ default: m.MetaRouteGuard })));
+const MetaWorkspace = lazy(() => import("@/pages/Channels/facebook/sections/MetaWorkspace"));
 
 export const facebookRoutes: RouteObject[] = [
   {

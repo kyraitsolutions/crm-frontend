@@ -1,10 +1,4 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { TIMEZONE_OPTIONS } from "../../utils/defaultSchedule";
 
 interface Props {
@@ -21,23 +15,7 @@ const TimezoneSelect = ({ value, onChange }: Props) => {
     <div className="w-full flex items-center gap-6">
       <label className="text-sm">Timezone</label>
 
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="w-full rounded-xl shadow-none max-w-lg">
-          <SelectValue />
-        </SelectTrigger>
-
-        <SelectContent className="shadow-none rounded-xl">
-          {options.map((option) => (
-            <SelectItem
-              className="rounded-xl"
-              key={option.value}
-              value={option.value}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <KyraCombobox value={value} onValueChange={onChange} options={options.map((option) => ({ value: String(option.value), label: String(option.label) }))} aria-label="Time zone" />
     </div>
   );
 };

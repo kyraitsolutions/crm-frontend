@@ -15,7 +15,9 @@ export class WhatsAppService extends ApiService {
     const response = await this.post(
       API_ENDPOINT_PATH.WHATSAPP.MESSAGES.getSendMessagePath(accountId),
       payload,
-      { headers: { "Content-Type": "multipart/form-data" } },
+      // Media goes through our server and then up to Meta: the default 30s is too short for a
+      // 16 MB video on a slow line, and a timeout here would mark a message failed that was sent.
+      { headers: { "Content-Type": "multipart/form-data" }, timeout: 120_000 },
     );
     return response;
   }

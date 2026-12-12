@@ -47,7 +47,8 @@ const NodeSettingsRenderer = ({
 
   return (
     <div
-      className={`fixed top-0 right-0 z-80 h-full w-full max-w-125 overflow-hidden border-l border-white/10 bg-slate-900 backdrop-blur-xl duration-300 ${open ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}`}
+      aria-hidden={!open}
+      className={`absolute inset-y-0 right-0 z-40 w-full max-w-[500px] overflow-hidden border-l border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)] shadow-[var(--ky-shadow-xl)] transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-full opacity-0"}`}
     >
       {/* <div className="flex justify-end p-3">
         <ButtonClose onClose={() => onClose && onClose()} />

@@ -323,7 +323,7 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
 
                   {/* IMAGE */}
                   {item.type === "image" && (
-                    <div className="rounded-xl space-y-3 bg-slate-200/50 border border-blue-100 p-3">
+                    <div className="rounded-xl space-y-3 bg-[var(--ky-bg-surface-sunken)] border border-blue-100 p-3">
                       {/* ✅ IMAGE PREVIEW */}
                       {item.image?.link && (
                         <div className="relative group">
@@ -338,7 +338,7 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                               <Upload size={18} />
                             </div>
 
-                            <p className="text-sm font-medium text-white">
+                            <p className="text-sm font-medium text-[var(--ky-text)]">
                               Replace Image
                             </p>
 
@@ -357,12 +357,12 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                       {/* Upload Box */}
                       {!item.image?.link && (
                         <div>
-                          <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-blue-200 rounded-lg bg-white transition-all duration-200 hover:bg-blue-50">
+                          <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-blue-200 rounded-lg bg-[var(--ky-bg-surface)] transition-all duration-200 hover:bg-blue-50">
                             <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-600 mb-2">
                               <Upload size={18} />
                             </div>
 
-                            <p className="text-sm font-medium text-gray-700">
+                            <p className="text-sm font-medium text-[var(--ky-text)]">
                               Upload Image
                             </p>
 
@@ -384,11 +384,11 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
 
                       {/* Caption */}
                       <div className="space-y-1">
-                        <p className="text-[10px] text-gray-500">(optional)</p>
+                        <p className="text-[10px] text-[var(--ky-text-secondary)]">(optional)</p>
                         <Input
                           placeholder="Caption..."
                           value={item.image?.caption || ""}
-                          className="input-field bg-white text-xs! rounded-xl!"
+                          className="input-field bg-[var(--ky-bg-surface)] text-xs! rounded-xl!"
                           onChange={(e) =>
                             updateItem(index, {
                               ...item,
@@ -416,19 +416,19 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                       )}
 
                       {!item?.video?.link && (
-                        <div className="rounded-xl space-y-3 bg-slate-200/50 border border-purple-100 p-3">
+                        <div className="rounded-xl space-y-3 bg-[var(--ky-bg-surface-sunken)] border border-purple-100 p-3">
                           {/* Upload Box */}
-                          <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-purple-200 rounded-lg bg-white hover:bg-purple-50 transition-all duration-200">
+                          <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-purple-200 rounded-lg bg-[var(--ky-bg-surface)] hover:bg-purple-50 transition-all duration-200">
                             {/* Icon */}
                             <div className="flex items-center justify-center w-10 h-10 rounded-full bg-purple-100 text-purple-600 mb-2">
                               <Video />
                             </div>
 
                             {/* Text */}
-                            <p className="text-sm font-medium text-gray-700">
+                            <p className="text-sm font-medium text-[var(--ky-text)]">
                               Upload Video
                             </p>
-                            <p className="text-xs text-gray-400">
+                            <p className="text-xs text-[var(--ky-text-secondary)]">
                               Click or drag & drop
                             </p>
 
@@ -444,7 +444,7 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                           </label>
 
                           {/* Footer Info */}
-                          <p className="text-[11px] text-gray-400 text-center">
+                          <p className="text-[11px] text-[var(--ky-text-secondary)] text-center">
                             Max size: 20MB
                           </p>
                         </div>
@@ -463,7 +463,7 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                           const Icon = doc?.icon;
 
                           return (
-                            <div className="rounded-xl border border-gray-200 bg-slate-200/50 p-4 space-y-3">
+                            <div className="rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] p-4 space-y-3">
                               <a
                                 href={item.document.link}
                                 target="_blank"
@@ -475,13 +475,13 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                                     backgroundColor: doc?.badgeBg,
                                     color: doc?.badgeText,
                                   }}
-                                  className="size-12 rounded-xl bg-white border flex items-center justify-center"
+                                  className="size-12 rounded-xl bg-[var(--ky-bg-surface)] border flex items-center justify-center"
                                 >
                                   {Icon && <Icon />}
                                 </div>
 
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-xs text-gray-500">
+                                  <p className="text-xs text-[var(--ky-text-secondary)]">
                                     {doc.label?.toUpperCase()} Document
                                   </p>
 
@@ -495,7 +495,7 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                               </a>
 
                               {/* Replace */}
-                              <label className="flex items-center justify-center p-3 cursor-pointer border-2 border-dashed rounded-xl bg-white hover:bg-gray-100 transition">
+                              <label className="flex items-center justify-center p-3 cursor-pointer border-2 border-dashed rounded-xl bg-[var(--ky-bg-surface)] hover:bg-[var(--ky-bg-surface-sunken)] transition">
                                 <p className="text-sm">Replace Document</p>
 
                                 <Input
@@ -514,17 +514,17 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
                           );
                         })()
                       ) : (
-                        <div className="rounded-xl space-y-3 bg-slate-200/50 border border-gray-200 p-3">
-                          <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-all duration-200">
-                            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 text-gray-700 mb-2">
+                        <div className="rounded-xl space-y-3 bg-[var(--ky-bg-surface-sunken)] border border-[var(--ky-border)] p-3">
+                          <label className="flex flex-col items-center justify-center p-6 cursor-pointer border-2 border-dashed border-[var(--ky-border-strong)] rounded-lg bg-[var(--ky-bg-surface)] hover:bg-[var(--ky-bg-surface-sunken)] transition-all duration-200">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text)] mb-2">
                               <Upload size={18} />
                             </div>
 
-                            <p className="text-sm font-medium text-gray-700">
+                            <p className="text-sm font-medium text-[var(--ky-text)]">
                               Upload Document
                             </p>
 
-                            <p className="text-xs text-gray-400">
+                            <p className="text-xs text-[var(--ky-text-secondary)]">
                               PDF, DOCX, XLSX, PPTX
                             </p>
 

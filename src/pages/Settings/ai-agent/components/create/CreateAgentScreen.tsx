@@ -1,5 +1,5 @@
+import { KyraButton } from "@/components/kyra";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -60,15 +60,15 @@ const CreateAgentScreen = () => {
   };
 
   return (
-    <div className="flex h-[calc(100vh-128px)] items-start justify-center overflow-y-auto bg-[#f3f1f2] px-4 py-8">
-      <section className="w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
+    <div className="flex min-h-[calc(100dvh_-_8rem_-_env(safe-area-inset-bottom))] sm:min-h-[calc(100dvh-4rem)] items-start justify-center bg-[var(--ky-bg-canvas)] px-4 py-8">
+      <section className="w-full max-w-2xl rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-6 shadow-[var(--ky-shadow-md)]">
         <div className="flex items-center gap-2">
           {STEPS.map((label, index) => (
             <div key={label} className="flex min-w-0 flex-1 items-center gap-2">
               <span
                 className={cn(
                   "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
-                  index <= step ? "bg-primary text-white" : "bg-slate-100 text-slate-400",
+                  index <= step ? "bg-primary text-white" : "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]",
                 )}
               >
                 {index + 1}
@@ -76,13 +76,13 @@ const CreateAgentScreen = () => {
               <span
                 className={cn(
                   "truncate text-xs font-medium",
-                  index === step ? "text-slate-900" : "text-slate-400",
+                  index === step ? "text-[var(--ky-text)]" : "text-[var(--ky-text-secondary)]",
                 )}
               >
                 {label}
               </span>
               {index < STEPS.length - 1 ? (
-                <span className={cn("h-px flex-1", index < step ? "bg-primary" : "bg-slate-200")} />
+                <span className={cn("h-px flex-1", index < step ? "bg-primary" : "bg-[var(--ky-bg-surface-sunken)]")} />
               ) : null}
             </div>
           ))}
@@ -90,8 +90,8 @@ const CreateAgentScreen = () => {
 
         {step === 0 ? (
           <div className="mt-6">
-            <h1 className="text-sm font-semibold text-slate-900">Tell us about the business</h1>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <h1 className="text-sm font-semibold text-[var(--ky-text)]">Tell us about the business</h1>
+            <p className="mt-1 text-xs leading-5 text-[var(--ky-text-secondary)]">
               This is how the agent introduces itself. You can change it later.
             </p>
             <div className="mt-5 grid gap-5 md:grid-cols-2">
@@ -147,8 +147,8 @@ const CreateAgentScreen = () => {
 
         {step === 1 ? (
           <div className="mt-6">
-            <h1 className="text-sm font-semibold text-slate-900">What should this agent do?</h1>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <h1 className="text-sm font-semibold text-[var(--ky-text)]">What should this agent do?</h1>
+            <p className="mt-1 text-xs leading-5 text-[var(--ky-text-secondary)]">
               Pick the jobs it should handle. You can add or turn these off later.
             </p>
             <div className="mt-4 space-y-2">
@@ -163,20 +163,20 @@ const CreateAgentScreen = () => {
                       "flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors",
                       selected
                         ? "border-primary bg-primary/5"
-                        : "border-slate-200 bg-white hover:border-slate-300",
+                        : "border-[var(--ky-border)] bg-[var(--ky-bg-surface)] hover:border-[var(--ky-border-strong)]",
                     )}
                   >
                     <SkillIconTile icon={skill.icon} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-slate-900">{skill.name}</span>
-                      <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+                      <span className="block text-sm font-medium text-[var(--ky-text)]">{skill.name}</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-[var(--ky-text-secondary)]">
                         {CAPABILITY_SUMMARY[skill.type]}
                       </span>
                     </span>
                     <span
                       className={cn(
                         "mt-1 size-4 shrink-0 rounded border",
-                        selected ? "border-primary bg-primary" : "border-slate-300 bg-white",
+                        selected ? "border-primary bg-primary" : "border-[var(--ky-border-strong)] bg-[var(--ky-bg-surface)]",
                       )}
                     />
                   </button>
@@ -188,8 +188,8 @@ const CreateAgentScreen = () => {
 
         {step === 2 ? (
           <div className="mt-6">
-            <h1 className="text-sm font-semibold text-slate-900">Anything it should always follow?</h1>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <h1 className="text-sm font-semibold text-[var(--ky-text)]">Anything it should always follow?</h1>
+            <p className="mt-1 text-xs leading-5 text-[var(--ky-text-secondary)]">
               Optional. Add one rule per line. You can skip this and edit rules later.
             </p>
             <p className={cn(fieldLabel, "mt-5")}>Ground rules</p>
@@ -204,26 +204,24 @@ const CreateAgentScreen = () => {
         ) : null}
 
         <div className="mt-6 flex items-center justify-between">
-          <Button
-            variant="outline"
-            className="h-9 rounded-xl"
+          <KyraButton
+            variant="secondary"
             disabled={step === 0 || creating}
             onClick={() => setStep((current) => Math.max(0, current - 1))}
           >
             Back
-          </Button>
+          </KyraButton>
           {step < STEPS.length - 1 ? (
-            <Button
-              className="h-9 rounded-xl"
+            <KyraButton
               disabled={step === 0 && !name.trim()}
               onClick={() => setStep((current) => current + 1)}
             >
               Continue
-            </Button>
+            </KyraButton>
           ) : (
-            <Button className="h-9 rounded-xl" disabled={creating || !name.trim()} onClick={finish}>
+            <KyraButton disabled={creating || !name.trim()} onClick={finish}>
               {creating ? "Creating..." : "Create agent"}
-            </Button>
+            </KyraButton>
           )}
         </div>
       </section>

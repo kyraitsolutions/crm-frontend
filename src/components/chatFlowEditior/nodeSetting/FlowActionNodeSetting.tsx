@@ -58,7 +58,7 @@ const TITLES: Record<TFlowActionType, { title: string; description: string }> = 
   connect_flow: { title: "Connect Flow", description: "Continue in another published flow" },
 };
 
-const fieldClass = "input-field w-full border-white/15! bg-white/5 text-white";
+const fieldClass = "input-field w-full border-[var(--ky-border)]! bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text)]";
 
 const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
   const { setNodes, getNodes } = useReactFlow();
@@ -138,11 +138,11 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
   const otherNodes = getNodes().filter((node) => node.id !== id);
 
   return (
-    <div className="flex h-full flex-col bg-slate-900 text-white">
-      <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
+    <div className="flex h-full flex-col bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--ky-border)] px-5 py-4">
         <div>
           <h2 className="text-lg font-semibold">{copy.title}</h2>
-          <p className="text-xs text-gray-400">{copy.description}</p>
+          <p className="text-xs text-[var(--ky-text-secondary)]">{copy.description}</p>
         </div>
         <ButtonClose onClose={() => onClose?.()} />
       </div>
@@ -191,7 +191,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                 </SelectContent>
               </Select>
             </Field>
-            <label className="flex items-center gap-2 text-sm text-gray-300">
+            <label className="flex items-center gap-2 text-sm text-[var(--ky-text-secondary)]">
               <input
                 type="checkbox"
                 checked={Boolean(draft.keyword?.caseSensitive)}
@@ -208,7 +208,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
               />
               Case sensitive
             </label>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               This checks only the latest message in this conversation. Green continues when it matches. Red is the unmatched path.
             </p>
           </>
@@ -239,15 +239,15 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
               const rules = draft.condition?.rules || [];
               const canRemove = rules.length > 1;
               return (
-                <div key={index} className="space-y-2 rounded-xl bg-white/5 p-3">
+                <div key={index} className="space-y-2 rounded-xl bg-[var(--ky-bg-surface-sunken)] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-gray-400">Rule {index + 1}</span>
+                    <span className="text-xs text-[var(--ky-text-secondary)]">Rule {index + 1}</span>
                     {canRemove ? (
                       <button
                         type="button"
                         aria-label={`Remove rule ${index + 1}`}
                         title="Remove rule"
-                        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-red-300 hover:bg-white/10 hover:text-red-200"
+                        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-red-300 hover:bg-[var(--ky-bg-surface-sunken)] hover:text-red-200"
                         onClick={() => removeRule(index)}
                       >
                         <Trash2 size={14} />
@@ -308,7 +308,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
               Add rule
             </Button>
 
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               Use {"{{reply}}"} for the latest message and {"{{name}}"} for a saved attribute. An empty or invalid number does not pass a comparison. Green is true, red is false.
             </p>
           </div>
@@ -401,7 +401,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                 }
               />
             </Field>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               {"{{reply}}"} is the latest message, {"{{phone}}"} is the phone number, and {"{{name}}"} is a value saved earlier. A blank value does not overwrite an existing attribute. Contact name and email update those contact fields. Other contact values are stored on the contact without changing unrelated fields.
             </p>
           </>
@@ -415,7 +415,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
               value={draft.tag?.name || ""}
               onChange={(event) => setDraft({ ...draft, tag: { name: event.target.value } })}
             />
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               {type === "add_tag"
                 ? "Adds this tag on the current contact. Typing a new name creates it. Adding it again does nothing."
                 : "Removes this tag from the current contact. If the contact or tag is already missing, the flow continues."}
@@ -470,7 +470,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                 </SelectContent>
               </Select>
             </div>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               The wait is scheduled and the flow continues later. Limits are 300 seconds, 1,440 minutes, 72 hours, or 30 days. A paused conversation, opt-out, or cancelled flow is not resumed.
             </p>
           </Field>
@@ -495,7 +495,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               The flow jumps to that node and stops after 8 jumps, including a loop back to the same node.
             </p>
           </Field>
@@ -559,7 +559,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                   })
                 }
               />
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-[var(--ky-text-secondary)]">
                 Header values are saved with this flow. Do not put long-lived secrets here.
               </p>
             </Field>
@@ -591,7 +591,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                 }
               />
             </Field>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               Only HTTPS is allowed. Private networks and redirects are blocked. Green continues on success. Red continues when the request fails. Later nodes can read {"{{api.status}}"}.
             </p>
           </>
@@ -660,7 +660,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                 }
               />
             </Field>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               This pauses automated replies for this conversation. Assigning a specific teammate is not available on the conversation yet.
             </p>
           </>
@@ -673,7 +673,7 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
               value={draft.ask?.text || ""}
               onChange={(event) => setDraft({ ...draft, ask: { text: event.target.value } })}
             />
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               The flow waits for the customer, then saves the reply as{" "}
               {type === "ask_address" ? "{{address}}" : type === "ask_location" ? "{{location}}" : "{{media}}"}.
             </p>
@@ -700,20 +700,20 @@ const FlowActionNodeSetting = ({ id, data, onClose }: Props) => {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--ky-text-secondary)]">
               Continues from the first node of that published flow and does not return here. Connecting back to a flow already in this run stops the flow.
             </p>
           </Field>
         ) : null}
 
         {type === "end" ? (
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-[var(--ky-text-secondary)]">
             This stops the current flow only. The contact and the conversation stay as they are.
           </p>
         ) : null}
       </div>
 
-      <div className="flex shrink-0 justify-end gap-2 border-t border-white/10 bg-[#0f172a] p-3">
+      <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-3">
         <Button className="node-setting-footer-btns" onClick={() => onClose?.()}>
           Cancel
         </Button>
@@ -781,7 +781,7 @@ function PairList({
       ))}
       <Button
         type="button"
-        className="bg-white/10"
+        className="bg-[var(--ky-bg-surface-sunken)]"
         onClick={() => onChange([...(rows || []), { key: "", value: "" }])}
       >
         Add
@@ -793,7 +793,7 @@ function PairList({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <label className="text-sm text-gray-400">{label}</label>
+      <label className="text-sm text-[var(--ky-text-secondary)]">{label}</label>
       {children}
     </div>
   );

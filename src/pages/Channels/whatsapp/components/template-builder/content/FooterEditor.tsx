@@ -10,12 +10,12 @@ export const FooterEditor = () => {
   const footerText = useWatch({ control, name: "footerText" });
 
   return (
-    <section className="rounded-2xl border border-gray-200 px-5 py-3">
+    <section className="rounded-2xl border border-[var(--ky-border)] px-5 py-3">
       <div className="mb-4">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-gray-800">Footer</span>
+          <span className="text-sm font-semibold text-[var(--ky-text)]">Footer</span>
 
-          <span className="text-xs text-gray-400">(Optional)</span>
+          <span className="text-xs text-[var(--ky-text-secondary)]">(Optional)</span>
         </div>
 
         <p className="mt-1 text-xs text-muted-foreground">
@@ -51,8 +51,8 @@ export const FooterEditor = () => {
         </span>
       </div>
 
-      <div className="mt-3 border border-blue-100 bg-blue-50 py-2 px-4 rounded-2xl!">
-        <p className="text-xs text-blue-700 ">
+      <div className="mt-3 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] px-4 py-2">
+        <p className="text-xs text-[var(--ky-text-secondary)]">
           Footer text does not support variables and can contain up to 60
           characters.
         </p>

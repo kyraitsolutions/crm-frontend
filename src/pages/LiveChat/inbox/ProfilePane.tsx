@@ -1,43 +1,37 @@
-import { Ban, Check, ExternalLink, FileText, Loader2, Plus, UserPlus, X } from "lucide-react";
+import { Ban, BadgeCheck, ExternalLink, FileText, Hourglass, Loader2, Mail, Phone, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { AddFollowUpButton, FollowUpList } from "@/components/follow-ups/FollowUps";
 import Tags from "@/components/Tag/Tags";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LEADS_PATHS } from "@/constants/routes/leads.path";
 import { cn } from "@/lib/utils";
 import { hasPermission, PERMISSIONS } from "@/rbac";
-import { ApiService, ToastMessageService } from "@/services";
+import { ToastMessageService } from "@/services";
 import { useAuthStore } from "@/stores";
 import { useAccountAccessStore } from "@/stores/account-access.store";
 
 import { conversationService } from "../services/conversation.service";
-import { inboxApi } from "../services/inbox.service";
+import { inboxApi, type TInboxLead } from "../services/inbox.service";
 import { useConversationStore } from "../store/conversation.store";
 import { useMessageStore } from "../store/message.store";
-import type { TConversation, TConversationFollowUp, TConversationTag } from "../types/conversation.type";
+import type { TConversation, TConversationTag } from "../types/conversation.type";
 import { extractSharedMedia } from "../utils/extract-shared-media.utils";
 import { getWhatsappMediaUrl } from "../utils/getWhatsappMediaUrl";
-import { assigneeOf, avatarTone, channelMeta, contactName, initials, liveWindow, shortTime, statusLabel, windowLabel } from "./inbox.utils";
+import { assigneeOf, avatarTone, channelMeta, contactName, initials, liveWindow, shortTime, statusLabel, windowCountdown } from "./inbox.utils";
 
-/** Contact profile (Figma "N6", right pane / drawer / phone page). */
+/**
+ * Contact profile (Figma "N6": right pane, tablet drawer, phone page). Read top to bottom:
+ * who it is → how long you can still reply → their lead → follow-ups → details. Notes,
+ * media and older chats are folded away at the end.
+ */
 
 const toast = new ToastMessageService();
-
-type TLeadHit = { _id: string; name?: string; email?: string; phone?: string; stage?: string };
-
-class LeadLookup extends ApiService {
-  /** Leads with this phone or email (account search, newest first). */
-  async find(accountId: string, query: string): Promise<TLeadHit[]> {
-    const res = await this.get(`/account/${accountId}/search?query=${encodeURIComponent(query)}`);
-    const doc = (res.data?.doc ?? (res.data as { docs?: unknown })?.docs) as { leads?: TLeadHit[] } | undefined;
-    return doc?.leads ?? [];
-  }
-}
-const leadLookup = new LeadLookup();
-
-const digits = (s?: string | null) => String(s || "").replace(/\D/g, "");
 const fmtDate = (v?: unknown) => (v ? new Date(v as string).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
+const fmtDateTime = (v: Date) => v.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const SECTION = "border-t border-[var(--ky-border)] px-4 py-4";
+const SECTION_TITLE = "text-xs font-semibold uppercase tracking-wide text-[var(--ky-text-secondary)]";
 
 export function ProfilePane({ conversation, onClose, onOpenConversation, variant }: { conversation: TConversation; onClose: () => void; onOpenConversation: (c: TConversation) => void; variant: "pane" | "drawer" | "page" }) {
   const navigate = useNavigate();
@@ -56,41 +50,32 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
   const email = conversation.contact?.email || "";
   const channel = channelMeta(conversation.platform);
   const assignee = assigneeOf(conversation);
-  const window_ = liveWindow(conversation);
 
-  const [lead, setLead] = useState<TLeadHit | null | undefined>(undefined);
+  const [lead, setLead] = useState<TInboxLead | null | undefined>(undefined);
   const [previous, setPrevious] = useState<TConversation[] | null>(null);
-  const [taskOpen, setTaskOpen] = useState(false);
-  const [taskNote, setTaskNote] = useState("");
-  const [taskDue, setTaskDue] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [blocking, setBlocking] = useState(false);
 
-  // Is this person already a lead? Matched by phone (last 10 digits) or email.
+  // The lead with this phone / email (server-side match, same rule the follow-ups use).
   useEffect(() => {
     setLead(undefined);
-    const key = phone ? digits(phone).slice(-10) : email;
-    if (!accountId || !canLeads || !key || key.length < 4) {
+    if (!accountId || !canLeads) {
       setLead(null);
       return;
     }
     let alive = true;
-    leadLookup
-      .find(accountId, key)
-      .then((hits) => {
-        if (!alive) return;
-        const match = hits.find((h) => (phone && digits(h.phone).endsWith(digits(phone).slice(-10))) || (email && h.email?.toLowerCase() === email.toLowerCase()));
-        setLead(match ?? null);
-      })
+    inboxApi
+      .lead(accountId, conversation.id)
+      .then((doc) => alive && setLead(doc))
       .catch(() => alive && setLead(null));
     return () => {
       alive = false;
     };
-  }, [accountId, canLeads, phone, email, conversation.id]);
+  }, [accountId, canLeads, conversation.id]);
 
   // Other chats with the same person.
   useEffect(() => {
     setPrevious(null);
-    const key = phone ? digits(phone).slice(-10) : email;
+    const key = phone ? phone.replace(/\D/g, "").slice(-10) : email;
     if (!accountId || !key) {
       setPrevious([]);
       return;
@@ -105,43 +90,23 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
     };
   }, [accountId, phone, email, conversation.id]);
 
-  const followUps = useMemo(
-    () => ((conversation.followUps ?? []) as (TConversationFollowUp & { _id?: string })[]).map((f) => ({ ...f, id: String(f.id || f._id || "") })),
-    [conversation.followUps],
-  );
-  const openFollowUps = followUps.filter((f) => !f.completedAt);
   const media = useMemo(() => extractSharedMedia(messages).filter((m) => m.type === "image" || m.type === "video" || m.type === "document"), [messages]);
   const teamNotes = useMemo(() => notes.filter((n) => n.kind === "note").slice().reverse(), [notes]);
   const tags = (conversation.tags ?? []) as TConversationTag[];
 
-  const saveProfile = async (payload: { tags?: TConversationTag[]; followUps?: TConversationFollowUp[] }, done: string) => {
-    setSaving(true);
+  const saveTags = async (next: TConversationTag[]) => {
     try {
-      const res = await conversationService.updateConversation(accountId, conversation.id, payload as never);
+      const res = await conversationService.updateConversation(accountId, conversation.id, { tags: next } as never);
       const doc = res.data?.doc as Partial<TConversation> | undefined;
-      patchConversation(conversation.id, { ...(doc?.tags && { tags: doc.tags }), ...(doc?.followUps && { followUps: doc.followUps }) } as Partial<TConversation>);
-      toast.success(done);
-      return true;
+      if (doc?.tags) patchConversation(conversation.id, { tags: doc.tags });
+      toast.success("Tags saved");
     } catch (err) {
-      toast.error((err as { message?: string })?.message || "Couldn't save");
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const addTask = async () => {
-    if (!taskNote.trim() && !taskDue) return;
-    const ok = await saveProfile({ followUps: [...followUps, { note: taskNote.trim(), dueAt: taskDue || null, createdAt: new Date().toISOString() }] }, "Task added");
-    if (ok) {
-      setTaskNote("");
-      setTaskDue("");
-      setTaskOpen(false);
+      toast.error((err as { message?: string })?.message || "Couldn't save tags");
     }
   };
 
   const toggleBlock = async () => {
-    setSaving(true);
+    setBlocking(true);
     try {
       const doc = await inboxApi.update(accountId, conversation.id, { isBlocked: !conversation.isBlocked });
       if (doc?.id) updateRealtime({ conversation: doc });
@@ -149,172 +114,153 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
     } catch (err) {
       toast.error((err as { message?: string })?.message || "Couldn't update");
     } finally {
-      setSaving(false);
+      setBlocking(false);
     }
   };
 
   const createLead = () =>
     navigate(LEADS_PATHS.getCreate(accountId), {
-      state: { prefill: { name: conversation.contact?.name || "", email, phone, mobile: conversation.platform === "whatsapp" ? phone : "", source: conversation.platform === "chatbot" ? "website" : conversation.platform, message: conversation.lastMessage?.text || "" } },
+      state: {
+        prefill: {
+          name: conversation.contact?.name || "",
+          email,
+          phone,
+          mobile: conversation.platform === "whatsapp" ? phone : "",
+          source: conversation.platform === "chatbot" ? "website" : conversation.platform,
+          message: conversation.lastMessage?.text || "",
+        },
+      },
     });
-
-  const action = "inline-flex h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[var(--ky-border)] px-1.5 text-xs font-semibold text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] disabled:opacity-50";
-  const row = "flex items-start justify-between gap-3 py-1.5 text-sm";
+  const openLead = (id: string) => navigate(LEADS_PATHS.getLeadDetail(accountId, id));
 
   return (
     <aside aria-label="Contact profile" className={cn("flex min-h-0 flex-col bg-[var(--ky-bg-surface)]", variant === "pane" && "border-l border-[var(--ky-border)]")}>
-      <div className="flex items-center justify-between px-4 pb-2 pt-4">
-        <h2 className="text-lg font-semibold text-[var(--ky-text)]">Profile</h2>
+      <div className="flex items-center justify-between px-4 pb-1 pt-4">
+        <h2 className="text-base font-semibold text-[var(--ky-text)]">Profile</h2>
         <button type="button" onClick={onClose} aria-label="Close profile" className="grid size-8 place-items-center rounded-lg text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)]">
           <X className="size-4" />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
-        <div className="flex items-center gap-3">
-          {conversation.contact?.profilePicture ? (
-            <img src={conversation.contact.profilePicture} alt="" className="size-11 rounded-xl object-cover" />
-          ) : (
-            <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-sm font-bold", avatarTone(name))} aria-hidden>
-              {initials(name)}
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-[var(--ky-text)]">{name}</p>
-            {email && <p className="truncate text-xs text-[var(--ky-text-secondary)]">{email}</p>}
-          </div>
-        </div>
-        {phone && (
-          <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="mt-3 block text-sm text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]">
-            {phone}
-          </a>
-        )}
-
-        <div className="mt-4 flex gap-2">
-          {lead ? (
-            <button type="button" className={action} onClick={() => navigate(LEADS_PATHS.getLeadDetail(accountId, String(lead._id)))}>
-              <ExternalLink className="size-4" /> Open lead
-            </button>
-          ) : (
-            <button type="button" className={action} disabled={!canCreateLead || lead === undefined} onClick={createLead}>
-              <UserPlus className="size-4" /> Create lead
-            </button>
-          )}
-          <button type="button" className={action} disabled={!canEdit} onClick={() => setTaskOpen((v) => !v)} aria-expanded={taskOpen}>
-            <Plus className="size-4" /> Add task
-          </button>
-          <button type="button" className={cn(action, conversation.isBlocked && "text-[var(--ky-danger,#dc2626)]")} disabled={!canEdit || saving} onClick={() => void toggleBlock()}>
-            <Ban className="size-4" /> {conversation.isBlocked ? "Unblock" : "Block"}
-          </button>
-        </div>
-
-        {taskOpen && (
-          <div className="mt-3 space-y-2 rounded-xl border border-[var(--ky-border)] p-3">
-            <input value={taskNote} onChange={(e) => setTaskNote(e.target.value)} placeholder="What needs doing?" aria-label="Task" className="h-9 w-full rounded-lg border border-[var(--ky-border)] bg-transparent px-3 text-sm text-[var(--ky-text)] outline-none focus:border-[var(--ky-brand-solid)]" />
-            <div className="flex gap-2">
-              <input type="date" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} aria-label="Due date" className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--ky-border)] bg-transparent px-3 text-sm text-[var(--ky-text)] outline-none [color-scheme:light] dark:[color-scheme:dark]" />
-              <button type="button" disabled={saving || (!taskNote.trim() && !taskDue)} onClick={() => void addTask()} className="h-9 rounded-lg bg-[var(--ky-brand-solid)] px-3 text-sm font-semibold text-[var(--ky-brand-on-solid)] disabled:opacity-50">
-                Add
-              </button>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-6">
+        {/* Who */}
+        <div className="px-4 pb-4 pt-2">
+          <div className="flex items-center gap-3">
+            {conversation.contact?.profilePicture ? (
+              <img src={conversation.contact.profilePicture} alt="" className="size-12 rounded-2xl object-cover" />
+            ) : (
+              <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl text-sm font-bold", avatarTone(name))} aria-hidden>
+                {initials(name)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-base font-semibold text-[var(--ky-text)]">{name}</p>
+              <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[var(--ky-text-secondary)]">
+                <span className={cn("size-1.5 rounded-full", channel.dot)} aria-hidden />
+                {channel.label} · {statusLabel(conversation.status)}
+                {conversation.isBlocked && <span className="font-semibold text-[var(--ky-danger,#dc2626)]">· Blocked</span>}
+              </p>
             </div>
           </div>
-        )}
-
-        <Accordion type="multiple" defaultValue={["conversation"]} className="mt-4 border-t border-[var(--ky-border)]">
-          <Section value="conversation" title="Conversation">
-            <dl className="divide-y divide-[var(--ky-border)]">
-              <div className={row}>
-                <dt className="text-[var(--ky-text-secondary)]">Status</dt>
-                <dd className="font-medium">{statusLabel(conversation.status)}</dd>
-              </div>
-              <div className={row}>
-                <dt className="text-[var(--ky-text-secondary)]">Assigned to</dt>
-                <dd className="font-medium">{assignee?.name ?? "Nobody"}</dd>
-              </div>
-              <div className={row}>
-                <dt className="text-[var(--ky-text-secondary)]">Channel</dt>
-                <dd className="font-medium">{channel.label}</dd>
-              </div>
-              {windowLabel(window_) && (
-                <div className={row}>
-                  <dt className="text-[var(--ky-text-secondary)]">Reply window</dt>
-                  <dd className="font-medium">{windowLabel(window_)}</dd>
-                </div>
-              )}
-              <div className={row}>
-                <dt className="text-[var(--ky-text-secondary)]">Started</dt>
-                <dd className="font-medium">{fmtDate(conversation.createdAt)}</dd>
-              </div>
-              <div className={row}>
-                <dt className="text-[var(--ky-text-secondary)]">Messages</dt>
-                <dd className="text-right font-medium">
-                  {conversation.totalMessages || (conversation.inboundCount ?? 0) + (conversation.outboundCount ?? 0)}
-                  <span className="block text-xs font-normal text-[var(--ky-text-secondary)]">
-                    {conversation.inboundCount ?? 0} in · {conversation.outboundCount ?? 0} out
-                  </span>
+          <dl className="mt-3 space-y-1.5 text-sm">
+            {phone && (
+              <div className="flex items-center gap-2">
+                <dt className="sr-only">Phone</dt>
+                <Phone className="size-4 shrink-0 text-[var(--ky-text-secondary)]" aria-hidden />
+                <dd className="min-w-0 truncate">
+                  <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-[var(--ky-text)] hover:underline">
+                    {phone}
+                  </a>
                 </dd>
               </div>
-            </dl>
-            <p className="mb-1.5 mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--ky-text-secondary)]">Tags</p>
-            <Tags
-              tags={tags}
-              onChange={(next) => patchConversation(conversation.id, { tags: typeof next === "function" ? next(tags) : next })}
-              onSave={(next) => void saveProfile({ tags: next }, "Tags saved")}
-            />
-          </Section>
+            )}
+            {email && (
+              <div className="flex items-center gap-2">
+                <dt className="sr-only">Email</dt>
+                <Mail className="size-4 shrink-0 text-[var(--ky-text-secondary)]" aria-hidden />
+                <dd className="min-w-0 truncate">
+                  <a href={`mailto:${email}`} className="text-[var(--ky-text)] hover:underline">
+                    {email}
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
 
-          <Section value="lead" title="Lead">
+        {/* Reply window */}
+        <ReplyWindowCard conversation={conversation} />
+
+        {/* Lead */}
+        <section aria-labelledby="pp-lead" className={SECTION}>
+          <h3 id="pp-lead" className={SECTION_TITLE}>
+            Lead
+          </h3>
+          <div className="mt-2.5">
             {lead === undefined ? (
-              <Loader2 className="size-4 animate-spin text-[var(--ky-text-secondary)]" aria-label="Looking for a lead" />
+              <div className="h-14 animate-pulse rounded-xl bg-[var(--ky-bg-surface-sunken)]" aria-label="Looking for a lead" />
             ) : lead ? (
-              <button type="button" onClick={() => navigate(LEADS_PATHS.getLeadDetail(accountId, String(lead._id)))} className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--ky-border)] p-3 text-left hover:bg-[var(--ky-bg-surface-sunken)]">
-                <span className="min-w-0">
+              <button type="button" onClick={() => openLead(lead.id)} className="flex w-full items-center gap-3 rounded-xl border border-[var(--ky-border)] p-3 text-left transition-colors hover:bg-[var(--ky-bg-surface-sunken)]">
+                <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-[var(--ky-text)]">{lead.name || lead.phone || lead.email}</span>
-                  <span className="block text-xs text-[var(--ky-text-secondary)]">{statusLabel(lead.stage || "new")}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-md bg-[var(--ky-primary-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ky-primary-text)]">{statusLabel(lead.stage || "new")}</span>
+                    {lead.convertedAt && (
+                      <span className="inline-flex items-center gap-0.5 rounded-md bg-[color-mix(in_oklab,#10b981_16%,var(--ky-bg-surface))] px-1.5 py-0.5 text-[11px] font-semibold text-[color-mix(in_oklab,#047857_90%,var(--ky-text))]">
+                        <BadgeCheck className="size-3" aria-hidden /> Converted{/whatsapp/i.test(lead.conversionSource || "") ? " on WhatsApp" : ""}
+                      </span>
+                    )}
+                    {lead.source?.name && <span className="text-[11px] text-[var(--ky-text-secondary)]">from {statusLabel(lead.source.name)}</span>}
+                  </span>
                 </span>
-                <ExternalLink className="size-4 text-[var(--ky-text-secondary)]" />
+                <ExternalLink className="size-4 shrink-0 text-[var(--ky-text-secondary)]" aria-label="Open lead" />
               </button>
             ) : (
-              <p className="text-sm text-[var(--ky-text-secondary)]">
-                Not a lead yet.{" "}
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--ky-border)] p-3">
+                <p className="text-sm text-[var(--ky-text-secondary)]">Not a lead yet</p>
                 {canCreateLead && (
-                  <button type="button" onClick={createLead} className="font-semibold text-[var(--ky-primary-text)]">
-                    Create lead
+                  <button type="button" onClick={createLead} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--ky-brand-solid)] px-3 text-xs font-semibold text-[var(--ky-brand-on-solid)]">
+                    <UserPlus className="size-3.5" /> Create lead
                   </button>
                 )}
-              </p>
+              </div>
             )}
-          </Section>
+          </div>
+        </section>
 
-          <Section value="followups" title="Follow-ups" count={openFollowUps.length}>
-            {!openFollowUps.length ? (
-              <p className="text-sm text-[var(--ky-text-secondary)]">No open follow-ups. Use Add task above.</p>
-            ) : (
-              <ul className="space-y-2">
-                {openFollowUps.map((f, i) => (
-                  <li key={f.id || i} className="flex items-start justify-between gap-2 rounded-xl border border-[var(--ky-border)] p-3 text-sm">
-                    <span className="min-w-0">
-                      <span className="block font-medium text-[var(--ky-text)]">{f.note || "Follow up"}</span>
-                      {f.dueAt && <span className={cn("block text-xs", new Date(f.dueAt as string) < new Date() ? "text-[var(--ky-danger,#dc2626)]" : "text-[var(--ky-text-secondary)]")}>Due {fmtDate(f.dueAt)}</span>}
-                    </span>
-                    {canEdit && (
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void saveProfile({ followUps: followUps.map((x) => (x === f ? { ...x, completedAt: new Date().toISOString() } : x)) }, "Marked done")}
-                        className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--ky-primary-text)]"
-                      >
-                        <Check className="size-3.5" /> Done
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {followUps.length > openFollowUps.length && <p className="mt-2 text-xs text-[var(--ky-text-secondary)]">{followUps.length - openFollowUps.length} done</p>}
-          </Section>
+        {/* Follow-ups */}
+        <section aria-labelledby="pp-follow" className={SECTION}>
+          <div className="flex items-center justify-between">
+            <h3 id="pp-follow" className={SECTION_TITLE}>
+              Follow-ups
+            </h3>
+            <AddFollowUpButton accountId={accountId} target={{ type: "conversation", id: conversation.id }} disabled={!canEdit} />
+          </div>
+          <div className="mt-2">
+            <FollowUpList accountId={accountId} target={{ type: "conversation", id: conversation.id }} canEdit={canEdit} emptyText="Nothing planned. Set a reminder to get back to them." />
+          </div>
+        </section>
 
-          <Section value="notes" title="Notes" count={teamNotes.length}>
+        {/* Details */}
+        <section aria-labelledby="pp-details" className={SECTION}>
+          <h3 id="pp-details" className={SECTION_TITLE}>
+            Details
+          </h3>
+          <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+            <Detail label="Assigned to" value={assignee?.name ?? "Nobody"} />
+            <Detail label="Status" value={statusLabel(conversation.status)} />
+            <Detail label="Started" value={fmtDate(conversation.createdAt)} />
+            <Detail label="Messages" value={`${conversation.inboundCount ?? 0} in · ${conversation.outboundCount ?? 0} out`} />
+          </dl>
+          <p className={cn(SECTION_TITLE, "mt-4")}>Tags</p>
+          <div className="mt-2">
+            <Tags tags={tags} onChange={(next) => patchConversation(conversation.id, { tags: typeof next === "function" ? next(tags) : next })} onSave={(next) => void saveTags(next)} />
+          </div>
+        </section>
+
+        {/* More */}
+        <Accordion type="multiple" className="border-t border-[var(--ky-border)] px-4">
+          <Fold value="notes" title="Team notes" count={teamNotes.length}>
             {!teamNotes.length ? (
               <p className="text-sm text-[var(--ky-text-secondary)]">No notes yet. Write one from the Internal note tab.</p>
             ) : (
@@ -329,11 +275,11 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
                 ))}
               </ul>
             )}
-          </Section>
+          </Fold>
 
-          <Section value="media" title="Media" count={media.length}>
+          <Fold value="media" title="Photos and files" count={media.length}>
             {!media.length ? (
-              <p className="text-sm text-[var(--ky-text-secondary)]">No photos, videos or files in the loaded messages.</p>
+              <p className="text-sm text-[var(--ky-text-secondary)]">Nothing shared in the loaded messages.</p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {media.slice(0, 12).map((m) => (
@@ -349,9 +295,9 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
                 ))}
               </div>
             )}
-          </Section>
+          </Fold>
 
-          <Section value="previous" title="Previous chats" count={previous?.length}>
+          <Fold value="previous" title="Other chats" count={previous?.length}>
             {previous === null ? (
               <Loader2 className="size-4 animate-spin text-[var(--ky-text-secondary)]" aria-label="Loading" />
             ) : !previous.length ? (
@@ -371,17 +317,98 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
                 ))}
               </ul>
             )}
-          </Section>
+          </Fold>
         </Accordion>
+
+        {canEdit && (
+          <div className="px-4 pt-4">
+            <button
+              type="button"
+              disabled={blocking}
+              onClick={() => void toggleBlock()}
+              className={cn(
+                "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold disabled:opacity-50",
+                conversation.isBlocked ? "border-[var(--ky-border)] text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)]" : "border-[color-mix(in_oklab,#dc2626_35%,var(--ky-border))] text-[var(--ky-danger,#dc2626)] hover:bg-[color-mix(in_oklab,#dc2626_8%,transparent)]",
+              )}
+            >
+              <Ban className="size-4" /> {conversation.isBlocked ? "Unblock contact" : "Block contact"}
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );
 }
 
-function Section({ value, title, count, children }: { value: string; title: string; count?: number; children: React.ReactNode }) {
+/** Time left to reply freely (Meta's 24-hour rule), ticking every 30 s. */
+function ReplyWindowCard({ conversation }: { conversation: TConversation }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const w = liveWindow(conversation, now);
+  if (w.state === "none") return null;
+  const expires = conversation.customerWindowExpiresAt ? new Date(conversation.customerWindowExpiresAt as unknown as string) : null;
+  const pct = w.msLeft ? Math.max(2, Math.min(100, (w.msLeft / (24 * 3600_000)) * 100)) : 0;
+  const tone = w.state === "expired" ? "expired" : w.msLeft != null && w.msLeft <= 3600_000 ? "critical" : w.state === "expiring" ? "warning" : "ok";
+  const channel = conversation.platform === "instagram" ? "Instagram" : "WhatsApp";
+
   return (
-    <AccordionItem value={value} className="border-b border-[var(--ky-border)]">
-      <AccordionTrigger className="py-4 text-sm font-semibold text-[var(--ky-text)] hover:no-underline">
+    <section aria-labelledby="pp-window" className={SECTION}>
+      <div
+        className={cn(
+          "rounded-xl p-3",
+          tone === "ok" && "bg-[color-mix(in_oklab,#10b981_10%,var(--ky-bg-surface))]",
+          tone === "warning" && "bg-[color-mix(in_oklab,#f59e0b_14%,var(--ky-bg-surface))]",
+          tone === "critical" && "bg-[color-mix(in_oklab,#ef4444_12%,var(--ky-bg-surface))]",
+          tone === "expired" && "bg-[var(--ky-bg-surface-sunken)]",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 id="pp-window" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ky-text-secondary)]">
+            <Hourglass className="size-3.5" aria-hidden /> Reply window
+          </h3>
+          <span
+            className={cn(
+              "text-sm font-bold tabular-nums",
+              tone === "ok" && "text-[color-mix(in_oklab,#047857_90%,var(--ky-text))]",
+              tone === "warning" && "text-[color-mix(in_oklab,#b45309_90%,var(--ky-text))]",
+              tone === "critical" && "text-[var(--ky-danger,#dc2626)]",
+              tone === "expired" && "text-[var(--ky-text-secondary)]",
+            )}
+          >
+            {windowCountdown(w)}
+          </span>
+        </div>
+        {tone !== "expired" && (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--ky-text)_10%,transparent)]" role="progressbar" aria-label="Reply window left" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+            <div className={cn("h-full rounded-full", tone === "ok" && "bg-emerald-500", tone === "warning" && "bg-amber-500", tone === "critical" && "bg-red-500")} style={{ width: `${pct}%` }} />
+          </div>
+        )}
+        <p className="mt-2 text-xs leading-relaxed text-[var(--ky-text-secondary)]">
+          {tone === "expired"
+            ? `${channel} only allows approved templates until the customer writes again.`
+            : `You can reply freely until ${expires ? fmtDateTime(expires) : "the window closes"}. After that, only approved templates.`}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-[var(--ky-text-secondary)]">{label}</dt>
+      <dd className="mt-0.5 truncate font-medium text-[var(--ky-text)]">{value}</dd>
+    </div>
+  );
+}
+
+function Fold({ value, title, count, children }: { value: string; title: string; count?: number; children: React.ReactNode }) {
+  return (
+    <AccordionItem value={value} className="border-b border-[var(--ky-border)] last:border-b-0">
+      <AccordionTrigger className="py-3.5 text-sm font-semibold text-[var(--ky-text)] hover:no-underline">
         <span className="flex items-center gap-2">
           {title}
           {!!count && <span className="rounded-full bg-[var(--ky-bg-surface-sunken)] px-1.5 text-[11px] font-semibold text-[var(--ky-text-secondary)]">{count}</span>}

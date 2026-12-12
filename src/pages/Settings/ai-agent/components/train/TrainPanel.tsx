@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ToastMessageService } from "@/services";
 import { useAuthStore } from "@/stores";
 import clsx from "clsx";
-import { Bot, RotateCcw } from "lucide-react";
+import { Bot, RotateCcw, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { MdSend } from "react-icons/md";
 import { aiAgentStudioService } from "../../services/ai-agent.service";
 import { useAiAgentStudioStore } from "../../store/ai-agent.store";
@@ -34,15 +35,15 @@ const TypingDots = () => (
     <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-white">
       <Bot size={12} />
     </div>
-    <div className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-2.5 ring-1 ring-slate-200/80">
-      <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" />
-      <span className="size-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:150ms]" />
-      <span className="size-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:300ms]" />
+    <div className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-[var(--ky-bg-surface)] px-3 py-2.5 ring-1 ring-[var(--ky-border)]">
+      <span className="size-1.5 rounded-full bg-[var(--ky-border-strong)] animate-bounce" />
+      <span className="size-1.5 rounded-full bg-[var(--ky-border-strong)] animate-bounce [animation-delay:150ms]" />
+      <span className="size-1.5 rounded-full bg-[var(--ky-border-strong)] animate-bounce [animation-delay:300ms]" />
     </div>
   </div>
 );
 
-const TrainPanel = () => {
+const TrainPanel = ({ className, onClose }: { className?: string; onClose?: () => void }) => {
   const { accountId } = useAuthStore();
   const agentName = useAiAgentStudioStore(
     (state) => state.config.identity.name || state.agent?.name || "Chat agent",
@@ -126,23 +127,29 @@ const TrainPanel = () => {
   };
 
   return (
-    <aside className="flex h-full w-90 shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
-      <header className="shrink-0 border-b border-slate-100 bg-white px-3.5 py-3">
+    <aside
+      aria-label="Test your agent"
+      className={cn(
+        "flex h-full w-90 shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] shadow-[var(--ky-shadow-md)]",
+        className,
+      )}
+    >
+      <header className="shrink-0 border-b border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3.5 py-3">
         <div className="flex items-center gap-2.5">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white">
             <Bot size={16} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <h3 className="truncate text-sm font-semibold text-slate-900">{agentName}</h3>
-              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+              <h3 className="truncate text-sm font-semibold text-[var(--ky-text)]">{agentName}</h3>
+              <span className="size-1.5 shrink-0 rounded-full bg-[var(--ky-success)]" />
             </div>
-            <p className="truncate text-[11px] text-slate-400">
+            <p className="truncate text-[11px] text-[var(--ky-text-secondary)]">
               {isDraft ? "Draft preview" : "Live preview"} · not sent on WhatsApp
             </p>
           </div>
           <div className="flex items-center gap-1">
-            <div className="flex rounded-2xl bg-slate-100 p-0.5">
+            <div className="flex rounded-2xl bg-[var(--ky-bg-surface-sunken)] p-0.5">
               {(["train", "live"] as const).map((item) => (
                 <button
                   key={item}
@@ -154,8 +161,8 @@ const TrainPanel = () => {
                   className={clsx(
                     "cursor-pointer rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors",
                     mode === item
-                      ? "bg-white text-slate-900 shadow-sm"
-                      : "text-slate-500 hover:text-slate-700",
+                      ? "bg-[var(--ky-bg-surface)] text-[var(--ky-text)] shadow-sm"
+                      : "text-[var(--ky-text-secondary)] hover:text-[var(--ky-text)]",
                   )}
                 >
                   {item === "train" ? "Draft" : "Live"}
@@ -167,24 +174,34 @@ const TrainPanel = () => {
               title="Clear chat"
               onClick={resetThread}
               disabled={!messages.length && !threadId}
-              className="cursor-pointer rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-30"
+              className="cursor-pointer rounded-full p-1.5 text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] disabled:cursor-not-allowed disabled:opacity-30"
             >
               <RotateCcw size={14} />
             </button>
+            {onClose && (
+              <button
+                type="button"
+                aria-label="Close test chat"
+                onClick={onClose}
+                className="cursor-pointer rounded-full p-1.5 text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <div
         ref={scrollerRef}
-        className="hide-scrollbar min-h-0 flex-1 overflow-y-auto bg-[linear-gradient(180deg,#fff8fa_0%,#f6f4f5_48%,#f3f4f6_100%)] px-3.5 py-4"
+        className="hide-scrollbar min-h-0 flex-1 overflow-y-auto bg-[var(--ky-bg-surface-sunken)] px-3.5 py-4"
       >
         <div className="flex flex-col gap-2.5">
           <div className="flex items-end gap-2">
             <div className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
               <Bot size={12} />
             </div>
-            <div className="max-w-[82%] rounded-2xl rounded-bl-md bg-white px-3 py-2 text-[13px] leading-5 text-slate-800 ring-1 ring-slate-200/70">
+            <div className="max-w-[82%] rounded-2xl rounded-bl-md bg-[var(--ky-bg-surface)] px-3 py-2 text-[13px] leading-5 text-[var(--ky-text)] ring-1 ring-[var(--ky-border)]">
               {intro}
             </div>
           </div>
@@ -196,7 +213,7 @@ const TrainPanel = () => {
                   key={starter}
                   type="button"
                   onClick={() => void send(starter)}
-                  className="cursor-pointer rounded-2xl border border-slate-200 bg-white px-3 py-1.5 text-left text-[12px] text-slate-600 transition-colors hover:border-primary/40 hover:text-primary"
+                  className="cursor-pointer rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 py-1.5 text-left text-[12px] text-[var(--ky-text-secondary)] transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   {starter}
                 </button>
@@ -206,7 +223,7 @@ const TrainPanel = () => {
 
           {messages.length ? (
             <div className="flex justify-center py-1">
-              <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-medium text-slate-500 shadow-sm">
+              <span className="rounded-full bg-[var(--ky-bg-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--ky-text-secondary)] shadow-sm">
                 Today
               </span>
             </div>
@@ -236,7 +253,7 @@ const TrainPanel = () => {
                       "px-3 pt-2 pb-1 text-[13px] leading-5 wrap-break-word whitespace-pre-wrap",
                       isUser
                         ? "rounded-2xl rounded-br-md bg-primary text-white"
-                        : "rounded-2xl rounded-bl-md bg-white text-slate-800 ring-1 ring-slate-200/70",
+                        : "rounded-2xl rounded-bl-md bg-[var(--ky-bg-surface)] text-[var(--ky-text)] ring-1 ring-[var(--ky-border)]",
                       msg.failed && "opacity-70",
                     )}
                   >
@@ -244,13 +261,13 @@ const TrainPanel = () => {
                       <img src={msg.image.link} alt="" className="mb-2 max-h-40 w-full rounded-lg object-cover" />
                     ) : null}
                     {msg.interactive?.header?.text ? (
-                      <p className="mb-1 text-[12px] font-semibold text-slate-900">
+                      <p className="mb-1 text-[12px] font-semibold text-[var(--ky-text)]">
                         {msg.interactive.header.text}
                       </p>
                     ) : null}
                     <p className="whitespace-pre-wrap">{msg.content}</p>
                     {msg.interactive?.footer?.text ? (
-                      <p className="mt-1 text-[11px] text-slate-400">{msg.interactive.footer.text}</p>
+                      <p className="mt-1 text-[11px] text-[var(--ky-text-secondary)]">{msg.interactive.footer.text}</p>
                     ) : null}
                     {!isUser ? (
                       <InteractiveReply
@@ -262,7 +279,7 @@ const TrainPanel = () => {
                     <p
                       className={clsx(
                         "mt-1 text-right text-[10px] leading-4",
-                        isUser ? "text-white/70" : "text-slate-400",
+                        isUser ? "text-white/70" : "text-[var(--ky-text-secondary)]",
                       )}
                     >
                       {formatTime(msg.at)}
@@ -270,7 +287,7 @@ const TrainPanel = () => {
                     </p>
                   </div>
                   {msg.meta ? (
-                    <p className="mt-1 max-w-full truncate px-0.5 text-[10px] text-slate-500">
+                    <p className="mt-1 max-w-full truncate px-0.5 text-[10px] text-[var(--ky-text-secondary)]">
                       {msg.meta.detectedIntent || "general"}
                       {msg.meta.routeTaken ? ` · ${msg.meta.routeTaken}` : ""}
                       {msg.meta.latencyMs ? ` · ${msg.meta.latencyMs}ms` : ""}
@@ -286,7 +303,7 @@ const TrainPanel = () => {
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-slate-100 bg-white px-3 py-3">
+      <div className="shrink-0 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-3 py-3">
         <div className="flex items-center gap-2">
           <input
             ref={inputRef}
@@ -294,7 +311,7 @@ const TrainPanel = () => {
             value={input}
             placeholder="Type a message"
             disabled={sending}
-            className="input-field h-10 min-w-0 flex-1 border bg-white px-3.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-60"
+            className="input-field h-10 min-w-0 flex-1 border bg-[var(--ky-bg-surface)] px-3.5 text-sm text-[var(--ky-text)] outline-none placeholder:text-[var(--ky-text-disabled)] disabled:opacity-60"
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -306,7 +323,7 @@ const TrainPanel = () => {
           <button
             type="button"
             disabled={!canSend}
-            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-primary text-white transition-opacity disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-primary text-white transition-opacity disabled:cursor-not-allowed disabled:bg-[var(--ky-border-strong)]"
             onClick={() => void send()}
           >
             <MdSend size={15} />

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { KyraButton } from "@/components/kyra";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,8 +28,8 @@ const SettingsSection = () => {
               ["onLowConfidence", "Hand off on low confidence"],
             ] as const
           ).map(([key, title]) => (
-            <div key={key} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 px-3.5 py-2.5">
-              <p className="text-xs text-slate-700">{title}</p>
+            <div key={key} className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--ky-border)] px-3.5 py-2.5">
+              <p className="text-xs text-[var(--ky-text)]">{title}</p>
               <Switch
                 checked={Boolean(config.safety[key])}
                 onCheckedChange={(checked) =>
@@ -81,34 +81,33 @@ const SettingsSection = () => {
         description="Restore a published version into the current draft. Live WhatsApp still uses the previous agent until you switch it."
       >
         {live?.version ? (
-          <p className="mb-3 text-xs text-slate-500">Published version {live.version}</p>
+          <p className="mb-3 text-xs text-[var(--ky-text-secondary)]">Published version {live.version}</p>
         ) : (
-          <p className="mb-3 text-xs text-slate-400">Not published yet.</p>
+          <p className="mb-3 text-xs text-[var(--ky-text-secondary)]">Not published yet.</p>
         )}
         <div className="space-y-2.5">
           {versions.map((version) => (
             <div
               key={version.id}
-              className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5"
+              className="flex items-center justify-between rounded-xl border border-[var(--ky-border)] px-3 py-2.5"
             >
               <div>
-                <p className="text-sm font-medium text-slate-900">Version {version.version}</p>
-                <p className="mt-0.5 text-xs text-slate-400">{version.status}</p>
+                <p className="text-sm font-medium text-[var(--ky-text)]">Version {version.version}</p>
+                <p className="mt-0.5 text-xs text-[var(--ky-text-secondary)]">{version.status}</p>
               </div>
               {version.status === "published" ? (
-                <Button
-                  variant="outline"
+                <KyraButton
+                  variant="secondary"
                   size="sm"
-                  className="h-8 rounded-lg text-xs"
                   onClick={() => void rollback(version.id)}
                 >
                   Restore
-                </Button>
+                </KyraButton>
               ) : null}
             </div>
           ))}
           {!versions.length ? (
-            <p className="text-xs text-slate-400">No versions yet.</p>
+            <p className="text-xs text-[var(--ky-text-secondary)]">No versions yet.</p>
           ) : null}
         </div>
       </StudioSection>

@@ -43,10 +43,10 @@ export function MediaUploader({
 
     return (
       <div className="flex items-center gap-3 rounded-lg border p-4">
-        <FileText className="h-8 w-8 text-gray-500" />
+        <FileText className="h-8 w-8 text-[var(--ky-text-secondary)]" />
         <div>
           <p className="font-medium">{file.name}</p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--ky-text-secondary)]">
             {(file.size / 1024 / 1024).toFixed(2)} MB
           </p>
         </div>
@@ -63,8 +63,8 @@ export function MediaUploader({
 
       {renderPreview()}
 
-      <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-300 p-8 transition hover:border-green-500 hover:bg-green-50">
-        <UploadCloud className="mb-2 h-8 w-8 text-gray-400" />
+      <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--ky-border)] p-8 transition hover:border-[var(--ky-brand-solid)] hover:bg-[var(--ky-primary-subtle)]">
+        <UploadCloud className="mb-2 h-8 w-8 text-[var(--ky-text-secondary)]" />
 
         <p className="font-medium">Drag & drop or click to upload</p>
 

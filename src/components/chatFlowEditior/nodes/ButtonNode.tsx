@@ -41,20 +41,20 @@ const ButtonNode = ({ data }: TButtonNodeProps) => {
     return (
       <div className="w-full">
         {type === "text" && text && (
-          <div className="flex items-center gap-2 text-gray-600 break-all">
+          <div className="flex items-center gap-2 text-[var(--ky-text-secondary)] break-all">
             <Type size={14} />
             <span>{text}</span>
           </div>
         )}
 
         {type === "image" && (
-          <div className="flex items-center gap-2 text-gray-600 w-full">
+          <div className="flex items-center gap-2 text-[var(--ky-text-secondary)] w-full">
             <img src={image?.link} className="object-cover w-full h-40" />
           </div>
         )}
 
         {type === "video" && (
-          <div className="flex items-center gap-2 text-gray-600 w-full">
+          <div className="flex items-center gap-2 text-[var(--ky-text-secondary)] w-full">
             <video
               controls
               src={video?.link}
@@ -100,7 +100,7 @@ const ButtonNode = ({ data }: TButtonNodeProps) => {
       transition={{ duration: 0.35, ease: "easeOut" }}
       // className="group relative w-[260px] bg-card rounded-none shadow-node antialiased overflow-visible"
       style={{ fontFeatureSettings: '"tnum"' }}
-      className=" w-90 bg-white rounded-xl shadow-lg border overflow-hidden will-change-transform"
+      className=" w-90 bg-[var(--ky-bg-surface)] rounded-xl shadow-lg border overflow-hidden will-change-transform"
     >
       {/* HEADER */}
       <NodeHeader
@@ -115,10 +115,10 @@ const ButtonNode = ({ data }: TButtonNodeProps) => {
         {header && renderHeader(header)}
 
         {/* BODY */}
-        <pre className="text-gray-800 whitespace-pre-wrap">{bodyText}</pre>
+        <pre className="text-[var(--ky-text)] whitespace-pre-wrap">{bodyText}</pre>
 
         {/* FOOTER */}
-        {footerText && <p className="text-xs text-gray-400">{footerText}</p>}
+        {footerText && <p className="text-xs text-[var(--ky-text-secondary)]">{footerText}</p>}
 
         {/* BUTTONS */}
         <div className="space-y-2 flex flex-col">

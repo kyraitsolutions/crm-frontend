@@ -1,89 +1,48 @@
-import type {
-  TTemplate,
-  TTemplateComponent,
-} from "@/pages/Channels/whatsapp/types/templates";
+import type { TTemplate, TTemplateComponent } from "@/pages/Channels/whatsapp/types/templates";
 import type { TOutgoingMessage } from "./buildOutgoingMessage";
-import { extractVariableIds } from "@/pages/Channels/whatsapp/utils/template/template.utils";
+import { fillTemplateText, getTemplateParams } from "./templateParams";
 
-export const buildTemplateOutgoingMessage = (
-  template: TTemplate,
-  variables: Record<string, string>,
-): TOutgoingMessage => {
+/** The bubble shown while a template is sending: its text with the values filled in. */
+export const buildTemplateOutgoingMessage = (template: TTemplate, variables: Record<string, string>): TOutgoingMessage => {
   const components = [];
+  const find = (type: string) => template.components.find((component) => component?.type === type) as (TTemplateComponent & Record<string, any>) | undefined;
 
-  const header = template.components.find(
-    (component) => component?.type === "HEADER",
-  );
+  const header = find("HEADER");
+  const body = find("BODY");
+  const footer = find("FOOTER");
+  const buttons = find("BUTTONS");
+  const params = getTemplateParams(template);
 
-  const body = template.components.find(
-    (component) => component.type === "BODY",
-  );
-
-  const footer = template.components.find(
-    (component) => component.type === "FOOTER",
-  );
-
-  const buttons = template.components.find(
-    (component) => component.type === "BUTTONS",
-  );
-
-  // HEADER
-  if (header && header?.text) {
-    const variableIds = extractVariableIds(
-      header.text,
-      template.parameterFormat as "NUMBER" | "NAMED",
-    );
-
+  const media = params.find((p) => p.id === "HEADER:media");
+  if (media) {
+    const link = variables[media.id] ?? "";
     components.push({
       type: "HEADER",
-      text: replaceTemplateVariables(
-        header.text,
-        variables,
-        "HEADER",
-        template.parameterFormat,
-      ),
-      parameters: variableIds.map((id) => ({
-        type: "text",
-        text: variables[`HEADER:${id}`] ?? "",
-      })),
+      format: String(header?.format || "").toUpperCase(),
+      parameters: [{ type: media.kind, [media.kind]: { link } }],
+    });
+  } else if (header?.text) {
+    components.push({
+      type: "HEADER",
+      text: fillTemplateText(header.text, "HEADER", variables),
+      parameters: params.filter((p) => p.component === "HEADER").map((p) => ({ type: "text", text: variables[p.id] ?? "" })),
     });
   }
 
-  // BODY
-  if (body && body?.text) {
-    const variableIds = extractVariableIds(
-      body.text,
-      template.parameterFormat as "NUMBER" | "NAMED",
-    );
-
+  if (body?.text) {
     components.push({
       type: "BODY",
-      text: replaceTemplateVariables(
-        body.text,
-        variables,
-        "BODY",
-        template.parameterFormat,
-      ),
-      parameters: variableIds.map((id) => ({
-        type: "text",
-        text: variables[`BODY:${id}`] ?? "",
-      })),
+      text: fillTemplateText(body.text, "BODY", variables),
+      parameters: params.filter((p) => p.component === "BODY").map((p) => ({ type: "text", text: variables[p.id] ?? "" })),
     });
   }
 
-  // FOOTER
-  if (footer && footer?.text) {
-    components.push({
-      type: "FOOTER",
-      text: footer.text,
-    });
+  if (footer?.text) {
+    components.push({ type: "FOOTER", text: footer.text });
   }
 
   if (buttons) {
-    components.push({
-      type: "BUTTONS",
-      buttons: buttons?.buttons,
-    });
+    components.push({ type: "BUTTONS", buttons: buttons.buttons });
   }
 
   return {
@@ -92,21 +51,7 @@ export const buildTemplateOutgoingMessage = (
       name: template.name,
       language: template.language,
       category: template.category,
-      components: components,
+      components,
     },
   };
-};
-
-export const replaceTemplateVariables = (
-  text: string,
-  variables: Record<string, string>,
-  component: TTemplateComponent["type"],
-  parameterFormat: TTemplate["parameterFormat"],
-) => {
-  const regex = parameterFormat === "Name" ? /{{([^{}]+)}}/g : /{{(\d+)}}/g;
-
-  return text.replace(regex, (_, id: string) => {
-    const variableId = id.trim();
-    return variables[`${component}:${variableId}`] ?? `{{${variableId}}}`;
-  });
 };

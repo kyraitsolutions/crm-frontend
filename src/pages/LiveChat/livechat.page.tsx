@@ -10,10 +10,10 @@ import { useSocketEvent } from "@/websocket/socket.hook";
 
 import { FullChatSkeleton } from "./components/skeletons/FullChatSkeleton";
 import { ConversationPane } from "./inbox/ConversationPane";
-import { InboxListPane } from "./inbox/InboxListPane";
+import { InboxListPane, type TWindowFilter } from "./inbox/InboxListPane";
 import { ProfilePane } from "./inbox/ProfilePane";
 import { useInboxLookups } from "./inbox/use-inbox-lookups";
-import { INBOX_VIEWS, type TInboxNote, type TInboxPlatform, type TInboxView } from "./services/inbox.service";
+import { EXPIRING_WITHIN, INBOX_VIEWS, INBOX_WINDOWS, type TInboxNote, type TInboxPlatform, type TInboxView, type TInboxWindow } from "./services/inbox.service";
 import { useConversationStore } from "./store/conversation.store";
 import { useMessageStore } from "./store/message.store";
 import type { TConversation } from "./types/conversation.type";
@@ -71,6 +71,11 @@ const LiveChat = () => {
   const viewParam = params.get("view") as TInboxView | null;
   const platform: TInboxPlatform = platformParam && PLATFORMS.includes(platformParam) ? platformParam : "all";
   const view: TInboxView = viewParam && (INBOX_VIEWS as readonly string[]).includes(viewParam) ? viewParam : "all";
+  const windowParam = params.get("window") as TInboxWindow | null;
+  const windowKey: TInboxWindow = windowParam && (INBOX_WINDOWS as readonly string[]).includes(windowParam) ? windowParam : "all";
+  const withinParam = Number(params.get("within"));
+  const within = (EXPIRING_WITHIN as readonly number[]).includes(withinParam) ? withinParam : 3;
+  const waiting = params.get("replied") !== "1";
   const conversationParam = params.get("conversation");
   const messageParam = params.get("message");
   const pageParam = params.get("pane"); // "profile" on phones
@@ -102,15 +107,16 @@ const LiveChat = () => {
   // Filters follow the URL.
   useEffect(() => {
     if (!accountId) return;
-    const q = useConversationStore.getState().conversationQuery;
-    const fresh = useConversationStore.getState().currentAccountId !== accountId || !useConversationStore.getState().hasFetchedOnce;
-    if (fresh) {
-      useConversationStore.setState((s) => ({ conversationQuery: { ...s.conversationQuery, platform, view } }));
+    const st = useConversationStore.getState();
+    const q = st.conversationQuery;
+    const next = { platform, view, window: windowKey, within, waiting };
+    if (st.currentAccountId !== accountId || !st.hasFetchedOnce) {
+      useConversationStore.setState((s) => ({ conversationQuery: { ...s.conversationQuery, ...next } }));
       void fetchConversations(accountId);
-    } else if (q.platform !== platform || q.view !== view) {
-      void updateQuery({ platform, view });
+    } else if (q.platform !== platform || q.view !== view || q.window !== windowKey || q.within !== within || q.waiting !== waiting) {
+      void updateQuery(next);
     }
-  }, [accountId, platform, view, fetchConversations, updateQuery]);
+  }, [accountId, platform, view, windowKey, within, waiting, fetchConversations, updateQuery]);
 
   // The open chat follows the URL; a deep link to a chat outside the first page is fetched.
   useEffect(() => {
@@ -166,7 +172,7 @@ const LiveChat = () => {
     useCallback((data: { conversation?: TConversation }) => data?.conversation && updateRealtime({ conversation: data.conversation }), [updateRealtime]),
   );
   useSocketEvent(
-    "INBOX_NOTE",
+    LIVE_CHAT_SOCKET_EVENTS.INBOX.NOTE,
     useCallback((data: { note?: TInboxNote }) => data?.note && appendNote(data.note), [appendNote]),
   );
 
@@ -194,6 +200,14 @@ const LiveChat = () => {
             view={view}
             onPlatform={(p) => setParam({ channel: p === "all" ? null : p })}
             onView={(v) => setParam({ view: v === "all" ? null : v })}
+            windowFilter={{ window: windowKey, within, waiting } satisfies TWindowFilter}
+            onWindow={(w) =>
+              setParam({
+                ...(w.window !== undefined && { window: w.window === "all" ? null : w.window }),
+                ...(w.within !== undefined && { within: w.within === 3 ? null : String(w.within) }),
+                ...(w.waiting !== undefined && { replied: w.waiting ? null : "1" }),
+              })
+            }
           />
         </div>
 

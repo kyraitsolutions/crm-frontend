@@ -1,3 +1,5 @@
+import { KY_NATIVE_RADIO } from "@/components/kyra/kyra-radio-group";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Bell, KeyRound, Megaphone } from "lucide-react";
 import React, { useState } from "react";
@@ -87,14 +89,14 @@ export const TemplateSetupStep: React.FC<TemplateSetupStepProps> = ({
     <section>
       <div className="w-full space-y-4">
         <div>
-          <h1 className="text-base font-semibold text-gray-800">
+          <h1 className="text-base font-semibold text-[var(--ky-text)]">
             Set up your template
           </h1>
 
-          <p className="text-xs text-gray-500 max-w-2xl mt-1">
+          <p className="text-xs text-[var(--ky-text-secondary)] max-w-2xl mt-1">
             Choose the category that best describes your message template. Then,
             select the type of message that you want to send.{" "}
-            <a href="#" className="text-blue-600 hover:underline">
+            <a href="#" className="text-[var(--ky-primary-text)] hover:underline">
               Learn more about categories.
             </a>
           </p>
@@ -115,7 +117,7 @@ export const TemplateSetupStep: React.FC<TemplateSetupStepProps> = ({
                 className={`actions-btn p-2! flex items-center justify-center gap-2 rounded-xl! border px-3 py-2.5 text-sm font-medium transition-colors  ${
                   active
                     ? "bg-primary! text-white!"
-                    : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                    : "bg-[var(--ky-bg-surface)] border-[var(--ky-border)] text-[var(--ky-text-secondary)] hover:bg-[var(--ky-bg-surface-sunken)]"
                 }`}
               >
                 {Icon && <Icon className="w-4 h-4" />}
@@ -126,14 +128,14 @@ export const TemplateSetupStep: React.FC<TemplateSetupStepProps> = ({
         </div>
 
         {/* Type list */}
-        <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
+        <div className="rounded-xl border border-[var(--ky-border)] divide-y divide-[var(--ky-border)] overflow-hidden">
           {typeOptions.map((opt: any) => {
             const active = opt.value === type;
             return (
               <label
                 key={opt.value}
                 className={`flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                  active ? "bg-blue-50" : "hover:bg-gray-50"
+                  active ? "bg-[var(--ky-primary-subtle)]" : "hover:bg-[var(--ky-bg-surface-sunken)]"
                 }`}
               >
                 <input
@@ -141,13 +143,13 @@ export const TemplateSetupStep: React.FC<TemplateSetupStepProps> = ({
                   name="template-type"
                   checked={active}
                   onChange={() => setType(opt.value)}
-                  className="mt-1 accent-primary"
+                  className={cn(KY_NATIVE_RADIO, "mt-0.5")}
                 />
                 <div>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-sm font-medium text-[var(--ky-text)]">
                     {opt.title}
                   </p>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-xs text-[var(--ky-text-secondary)] mt-0.5">
                     {opt.description}
                   </p>
                 </div>

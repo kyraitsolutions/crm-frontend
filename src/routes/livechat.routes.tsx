@@ -1,8 +1,10 @@
+import { lazy } from "react";
 import { type RouteObject } from "react-router-dom";
 import { LIVE_CHAT_PATHS } from "@/constants/routes/livechat.path";
-import LiveChat from "@/pages/LiveChat/livechat.page";
 import { PERMISSIONS } from "@/rbac";
 import { RequirePermission } from "./route-access/RequirePermission";
+
+const LiveChat = lazy(() => import("@/pages/LiveChat/livechat.page"));
 
 export const liveChatRoutes: RouteObject[] = [
   {

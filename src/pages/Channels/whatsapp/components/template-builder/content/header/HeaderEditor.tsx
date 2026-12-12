@@ -1,12 +1,6 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { Button } from "@/components/ui/button";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 import { Input } from "@/components/ui/input";
 import type { TemplateForm } from "@/pages/Channels/whatsapp/validations/template.schema";
@@ -194,17 +188,17 @@ export const HeaderEditor = () => {
   };
 
   return (
-    <section className="rounded-2xl border border-gray-200 space-y-3 px-5 py-3">
+    <section className="rounded-2xl border border-[var(--ky-border)] space-y-3 px-5 py-3">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-sm font-semibold text-gray-800">Header</span>
+          <span className="text-sm font-semibold text-[var(--ky-text)]">Header</span>
 
-          <span className="ml-2 text-xs text-gray-400">(Optional)</span>
+          <span className="ml-2 text-xs text-[var(--ky-text-secondary)]">(Optional)</span>
         </div>
 
         {canAddVariable && (
           <Button
-            className="flex bg-transparent! items-center gap-1.5 text-xs text-green-700 font-medium border border-green-300 h-7! hover:bg-green-50 transition-colors rounded-2xl"
+            className="flex bg-transparent! items-center gap-1.5 text-xs text-[var(--ky-primary-text)] font-medium border border-[var(--ky-primary-subtle-border)] h-7! hover:bg-[var(--ky-primary-subtle)] transition-colors rounded-2xl"
             onClick={addHeaderVariable}
           >
             <Pencil size={12} />
@@ -215,26 +209,11 @@ export const HeaderEditor = () => {
 
       <div className="flex gap-2">
         <div>
-          <Select
-            value={headerType}
-            onValueChange={(value) =>
+          <KyraCombobox value={headerType} onValueChange={(value) =>
               setValue("headerType", value, {
                 shouldValidate: true,
               })
-            }
-          >
-            <SelectTrigger className="input-field">
-              <SelectValue />
-            </SelectTrigger>
-
-            <SelectContent className="rounded">
-              {HEADER_TYPES.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {type}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            } options={HEADER_TYPES.map((type) => ({ value: String(type), label: String(type) }))} aria-label="Header type" />
         </div>
 
         <div className="flex-1">
@@ -257,7 +236,7 @@ export const HeaderEditor = () => {
                 }}
               />
 
-              <span className="absolute bottom-1 right-2 text-xs text-gray-400">
+              <span className="absolute bottom-1 right-2 text-xs text-[var(--ky-text-secondary)]">
                 {headerText.length}/{headerMaxLen}
               </span>
             </div>
@@ -268,7 +247,7 @@ export const HeaderEditor = () => {
       </div>
 
       {headerType === "Text" && (
-        <p className="mb-2 flex items-center gap-1 text-xs text-blue-500">
+        <p className="mb-2 flex items-center gap-1 text-xs text-[var(--ky-text-secondary)]">
           <span>ℹ️</span>
           Text headers support 1 variable only.
         </p>
@@ -334,16 +313,16 @@ export const HeaderEditor = () => {
 //   };
 
 //   return (
-//     <section className="rounded-2xl border border-gray-200 space-y-3 px-5 py-3">
+//     <section className="rounded-2xl border border-[var(--ky-border)] space-y-3 px-5 py-3">
 //       <div className="flex items-center justify-between">
 //         <div>
-//           <span className="text-sm font-semibold text-gray-800">Header</span>
-//           <span className="ml-2 text-xs text-gray-400">(Optional)</span>
+//           <span className="text-sm font-semibold text-[var(--ky-text)]">Header</span>
+//           <span className="ml-2 text-xs text-[var(--ky-text-secondary)]">(Optional)</span>
 //         </div>
 
 //         {canAddVariable && (
 //           <Button
-//             className="flex bg-transparent! items-center gap-1.5 text-xs text-green-700 font-medium border border-green-300 h-7! hover:bg-green-50 transition-colors rounded-xl"
+//             className="flex bg-transparent! items-center gap-1.5 text-xs text-[var(--ky-primary-text)] font-medium border border-[var(--ky-primary-subtle-border)] h-7! hover:bg-[var(--ky-primary-subtle)] transition-colors rounded-xl"
 //             onClick={addHeaderVariable}
 //           >
 //             <Pencil size={12} />
@@ -390,7 +369,7 @@ export const HeaderEditor = () => {
 //                 }
 //               />
 
-//               <span className="absolute bottom-1 right-2 text-xs text-gray-400">
+//               <span className="absolute bottom-1 right-2 text-xs text-[var(--ky-text-secondary)]">
 //                 {headerText.length}/{headerMaxLen}
 //               </span>
 //             </div>
@@ -409,7 +388,7 @@ export const HeaderEditor = () => {
 //               onChange={(e) => setHeaderText(e.target.value)}
 //             />
 
-//             <span className="absolute bottom-1 right-2 text-xs text-gray-400">
+//             <span className="absolute bottom-1 right-2 text-xs text-[var(--ky-text-secondary)]">
 //               {headerText.length}/{headerMaxLen}
 //             </span>
 //           </div>
@@ -417,7 +396,7 @@ export const HeaderEditor = () => {
 //       </div>
 
 //       {headerType === "Text" && (
-//         <p className="mb-2 flex items-center gap-1 text-xs text-blue-500">
+//         <p className="mb-2 flex items-center gap-1 text-xs text-[var(--ky-text-secondary)]">
 //           <span>ℹ️</span>
 //           Text headers support 1 variable only.
 //         </p>

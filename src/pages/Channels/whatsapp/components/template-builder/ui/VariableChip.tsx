@@ -15,8 +15,8 @@ export const VariableChip: React.FC<VariableChipProps> = ({
     "px-2.5 py-1 rounded-full border text-xs transition-colors cursor-pointer";
   const variantClass =
     variant === "custom"
-      ? "border-green-300 text-green-700 hover:bg-green-50"
-      : "border-gray-300 text-gray-700 hover:border-green-500 hover:text-green-700 hover:bg-green-50";
+      ? "border-[var(--ky-primary-subtle-border)] text-[var(--ky-primary-text)] hover:bg-[var(--ky-primary-subtle)]"
+      : "border-[var(--ky-border)] text-[var(--ky-text)] hover:border-[var(--ky-brand-solid)] hover:text-[var(--ky-primary-text)] hover:bg-[var(--ky-primary-subtle)]";
 
   return (
     <button className={`${baseClass} ${variantClass}`} onClick={onClick}>

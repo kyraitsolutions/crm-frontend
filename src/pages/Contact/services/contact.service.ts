@@ -1,6 +1,6 @@
 import { ApiService } from "@/services";
 import type { ApiResponse } from "@/types";
-import type { TCreateContact } from "../types/contact.type";
+import type { TContactProfile, TCreateContact } from "../types/contact.type";
 
 export class ContactService extends ApiService {
     async createContact(payload: TCreateContact): Promise<ApiResponse<any>> {
@@ -16,6 +16,11 @@ export class ContactService extends ApiService {
         return await this.post(`/contacts`,payload);
     }
     
+    /** Contact details page: the contact, emails, groups, address health and history. */
+    async profile(accountId: string, contactId: string): Promise<ApiResponse<TContactProfile>> {
+        return await this.get(`/contacts/${accountId}/${contactId}/profile`);
+    }
+
     async getContact(accountId: string,subscriberId:string): Promise<ApiResponse<any>> {
         return await this.get(`/account/${accountId}/email/subscriber/${subscriberId}`);
     }

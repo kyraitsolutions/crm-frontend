@@ -17,6 +17,11 @@ export class AccountService extends ApiService {
     return await this.get(API_ENDPOINT_PATH?.ACCOUNTS?.GET_ACCOUNTS);
   }
 
+  /** Workspace picker cards: members, plan and last activity per workspace. */
+  async getWorkspaceSummaries(): Promise<ApiResponse<{ id: string; memberCount: number; plan: string | null; lastActiveAt: string | null }>> {
+    return await this.get(`${API_ENDPOINT_PATH.ACCOUNTS.GET_ACCOUNTS}/workspaces/summary`);
+  }
+
   async getAccountById(id: string): Promise<ApiResponse<IAccount>> {
     return await this.get(API_ENDPOINT_PATH?.ACCOUNTS?.getAccountByIdPath(id));
   }
@@ -25,6 +30,11 @@ export class AccountService extends ApiService {
     return await this.get(
       API_ENDPOINT_PATH?.ACCOUNTS?.getAccountAccessPath(id),
     );
+  }
+
+  /** Rename a workspace or change its email. */
+  async updateAccount(id: string, data: Partial<CreateAccountPayload>): Promise<ApiResponse<IAccount>> {
+    return await this.put(API_ENDPOINT_PATH.ACCOUNTS.updateAccountPath(id), data);
   }
 
   async deleteAccount(id: string): Promise<ApiResponse<any>> {

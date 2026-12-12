@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Mail, Calendar, User } from "lucide-react";
+import { sanitizeHtml } from "@/utils/sanitize-html";
 
 interface Email {
     id: string;
@@ -186,7 +187,7 @@ const Emails = ({ lead, onCompose }: EmailsProps) => {
                                                 {/* Email Body */}
                                                 <div
                                                     className="p-5 prose prose-sm max-w-none bg-white"
-                                                    dangerouslySetInnerHTML={{ __html: email.html }}
+                                                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(email.html ?? "") }}
                                                 />
                                             </div>
                                         </div>

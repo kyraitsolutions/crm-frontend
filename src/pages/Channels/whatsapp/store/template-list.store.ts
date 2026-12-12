@@ -8,11 +8,14 @@ interface TemplateListState {
 
   pagination: Pagination;
 
+  /** Templates per status tab (same search), from the list API. */
+  counts: TTemplateCounts | null;
+
   fetchTemplates(accountId: string): Promise<void>;
 
   setSearch(search: string): void;
 
-  setStatus(status?: TemplateStatus): void;
+  setStatus(status?: TemplateStatus | string): void;
 
   setCategory(category?: TemplateCategory): void;
 
@@ -39,10 +42,12 @@ import type {
 import { whatsappTemplateService } from "../services/whatsapp-template.service";
 import type { Pagination } from "@/types/pagination.type";
 
+export type TTemplateCounts = { all: number; draft: number; pending: number; approved: number; actionRequired: number };
+
 const defaultFilters = {
   search: "",
   page: 1,
-  limit: 10,
+  limit: 20,
   sortBy: "createdAt",
   sortOrder: "desc",
 };
@@ -66,6 +71,8 @@ export const useTemplateListStore = create<TemplateListState>((set, get) => ({
 
   pagination: defaultPagination,
 
+  counts: null,
+
   fetchTemplates: async (accountId: string) => {
     try {
       set({ loading: true });
@@ -80,6 +87,7 @@ export const useTemplateListStore = create<TemplateListState>((set, get) => ({
       set({
         templates: response.data?.docs ?? [],
         pagination: response.data?.pagination as any,
+        counts: (response.data as { counts?: TTemplateCounts } | undefined)?.counts ?? null,
       });
     } finally {
       set({ loading: false });

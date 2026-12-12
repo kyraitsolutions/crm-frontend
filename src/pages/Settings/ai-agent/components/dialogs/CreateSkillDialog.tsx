@@ -1,5 +1,5 @@
+import { KyraButton } from "@/components/kyra";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -119,28 +119,28 @@ const CreateSkillDialog = ({
 
         <div className="space-y-5">
           <div>
-            <p className="text-sm font-medium text-slate-800">
+            <p className="text-sm font-medium text-[var(--ky-text)]">
               Start from a suggestion{" "}
-              <span className="font-normal text-slate-400">tap to prefill</span>
+              <span className="font-normal text-[var(--ky-text-secondary)]">tap to prefill</span>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {CUSTOM_SKILL_SUGGESTIONS.map((item) => (
-                <Button
+                <KyraButton
                   key={item.id}
                   type="button"
-                  variant={suggestionId === item.id ? "default" : "outline"}
+                  variant={suggestionId === item.id ? "primary" : "secondary"}
                   className="h-auto rounded-full px-3 py-1.5 text-xs"
                   onClick={() => applySuggestion(item)}
                 >
                   <SkillGlyph icon={item.icon} className="size-3.5" />
                   {item.label}
-                </Button>
+                </KyraButton>
               ))}
             </div>
           </div>
 
           <div>
-            <p className="text-sm font-medium text-slate-800">Or describe what this skill should do</p>
+            <p className="text-sm font-medium text-[var(--ky-text)]">Or describe what this skill should do</p>
             <Textarea
               className="input-field mt-2 min-h-[88px] resize-none"
               placeholder="e.g. handle product return requests and check eligibility"
@@ -149,19 +149,19 @@ const CreateSkillDialog = ({
             />
           </div>
 
-          <Button
+          <KyraButton
             type="button"
-            variant="outline"
-            className="h-11 w-full rounded-xl border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+            variant="secondary"
+            className="w-full border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
             disabled={drafting}
             onClick={() => void draftWithAi()}
           >
             <Sparkles className="size-4" />
             {drafting ? "Drafting..." : "Draft with AI"}
-          </Button>
+          </KyraButton>
 
           <div>
-            <p className="text-sm font-medium text-slate-800">Icon & name</p>
+            <p className="text-sm font-medium text-[var(--ky-text)]">Icon & name</p>
             <div className="mt-2 flex items-center gap-3">
               <SkillIconTile icon={icon} />
               <Input
@@ -179,7 +179,7 @@ const CreateSkillDialog = ({
                   className={`flex size-9 items-center justify-center rounded-lg border ${
                     icon === item
                       ? "border-primary bg-primary/10 text-primary"
-                      : "border-slate-200 text-slate-500 hover:border-slate-300"
+                      : "border-[var(--ky-border)] text-[var(--ky-text-secondary)] hover:border-[var(--ky-border-strong)]"
                   }`}
                   onClick={() => setIcon(item)}
                   aria-label={item}
@@ -191,7 +191,7 @@ const CreateSkillDialog = ({
           </div>
 
           <div>
-            <p className="text-sm font-medium text-slate-800">When should the agent use it?</p>
+            <p className="text-sm font-medium text-[var(--ky-text)]">When should the agent use it?</p>
             <Textarea
               className="input-field mt-2 min-h-[72px] resize-none"
               placeholder="Customer asks about ordering in bulk or business pricing."
@@ -199,14 +199,14 @@ const CreateSkillDialog = ({
               onChange={(e) => setWhenToUse(e.target.value)}
             />
             {isDistinct ? (
-              <p className="mt-2 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-[#21733F]">
+              <p className="mt-2 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-[var(--ky-primary-text)]">
                 Distinct ✓
               </p>
             ) : null}
           </div>
 
           <div>
-            <p className="text-sm font-medium text-slate-800">Instructions</p>
+            <p className="text-sm font-medium text-[var(--ky-text)]">Instructions</p>
             <Textarea
               className="input-field mt-2 min-h-[88px] resize-none"
               placeholder="Collect company name and quantity, then share the wholesale rate card and create a lead."
@@ -217,11 +217,10 @@ const CreateSkillDialog = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <Button variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
+          <KyraButton variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
-          </Button>
-          <Button
-            className="rounded-xl"
+          </KyraButton>
+          <KyraButton
             onClick={() => {
               if (!name.trim()) {
                 toast.error("Skill name is required");
@@ -249,7 +248,7 @@ const CreateSkillDialog = ({
             }}
           >
             + Add skill
-          </Button>
+          </KyraButton>
         </div>
       </DialogContent>
     </Dialog>

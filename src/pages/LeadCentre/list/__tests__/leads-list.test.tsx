@@ -43,11 +43,11 @@ const lead = (id: string, name: string, extra: Record<string, unknown> = {}) => 
 
 describe("lead list query", () => {
   it("round-trips through the URL and drops bad values", () => {
-    const query = { ...EMPTY_QUERY, search: "priya", status: ["active", "pending"], owner: ["unassigned"], from: "2026-12-01", to: "2026-12-04", sort: "score" as const, page: 3, size: 50 };
+    const query = { ...EMPTY_QUERY, search: "priya", status: ["active", "pending"], owner: ["unassigned"], from: "2026-12-01", to: "2026-12-04", followUp: "today" as const, sort: "score" as const, page: 3, size: 50 };
     expect(queryFromParams(paramsFromQuery(query))).toEqual(query);
     expect(paramsFromQuery(EMPTY_QUERY).toString()).toBe("");
-    const bad = queryFromParams(new URLSearchParams("size=999&page=-2&sort=$where&from=yesterday"));
-    expect(bad).toMatchObject({ size: 25, page: 1, sort: "newest", from: "" });
+    const bad = queryFromParams(new URLSearchParams("size=999&page=-2&sort=$where&from=yesterday&due=soon"));
+    expect(bad).toMatchObject({ size: 25, page: 1, sort: "newest", from: "", followUp: "" });
   });
 
   it("sends lists, local day bounds and the sort field", () => {
@@ -122,8 +122,9 @@ describe("LeadsCentrePage", () => {
         const body = (await request.json()) as Record<string, unknown>;
         bodies.push(body);
         const filters = (body.filters ?? {}) as { status?: string[] };
-        const docs = filters.status?.includes("pending") ? [lead("l2", "Rahul Verma", { status: "pending" })] : [lead("l1", "Priya Sharma"), lead("l2", "Rahul Verma", { status: "pending" })];
-        return ok({ docs, pagination: { totalDocs: docs.length, totalPages: 1 }, counts: { status: { active: 1, pending: 1 } }, summary: { total: 40, byStatus: { active: 30, pending: 10 }, byStage: { new: 20, contacted: 12, won: 8 } } });
+        const priya = lead("l1", "Priya Sharma", { nextFollowUp: { id: "t1", title: "Send the price list", dueAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), fromChat: true, open: 2 } });
+        const docs = body.followUp === "overdue" ? [priya] : filters.status?.includes("pending") ? [lead("l2", "Rahul Verma", { status: "pending" })] : [priya, lead("l2", "Rahul Verma", { status: "pending" })];
+        return ok({ docs, pagination: { totalDocs: docs.length, totalPages: 1 }, counts: { status: { active: 1, pending: 1 }, followUp: { overdue: 1, today: 0, week: 4 } }, summary: { total: 40, byStatus: { active: 30, pending: 10 }, byStage: { new: 20, contacted: 12, won: 8 } } });
       }),
       http.post("*/account/:accountId/leads/bulk-update", async ({ request }) => {
         bulkBody = (await request.json()) as Record<string, unknown>;
@@ -162,6 +163,26 @@ describe("LeadsCentrePage", () => {
     await waitFor(() => expect(bodies.at(-1)).toMatchObject({ filters: { status: ["pending"] } }));
     expect(screen.getByText("Status: Pending")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryAllByRole("link", { name: "Priya Sharma" })).toHaveLength(0));
+  });
+
+  it("shows the next follow-up and filters by Overdue / Today / This week", async () => {
+    renderPage();
+    await screen.findAllByRole("link", { name: "Priya Sharma" });
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Overdue · 3h")).toBeInTheDocument();
+    expect(within(table).getByText("Send the price list")).toBeInTheDocument();
+    expect(within(table).getByLabelText("Set on a chat")).toBeInTheDocument();
+    expect(within(table).getByText("+1")).toBeInTheDocument();
+    const group = screen.getByRole("radiogroup", { name: "Follow-ups due" });
+    expect(within(group).getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
+    expect(within(group).getByRole("radio", { name: /This week/ })).toHaveTextContent("4");
+    await userEvent.click(within(group).getByRole("radio", { name: /Overdue/ }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("due=overdue"));
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ followUp: "overdue", tzOffset: new Date().getTimezoneOffset() }));
+    expect(screen.getByText("Follow-up: Overdue")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryAllByRole("link", { name: "Rahul Verma" })).toHaveLength(0));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Follow-up: Overdue" }));
+    await waitFor(() => expect(screen.getByTestId("where")).not.toHaveTextContent("due="));
   });
 
   it("opens with the filters from the URL", async () => {

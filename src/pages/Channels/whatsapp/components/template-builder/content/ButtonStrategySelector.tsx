@@ -27,8 +27,8 @@ export const ButtonStrategySelector = () => {
             className={cn(
               "border px-3 py-1.5! text-xs font-medium transition-all rounded-2xl",
               buttonStrategy === strategy
-                ? "border-green-600 bg-green-600 text-white hover:bg-green-700"
-                : "border-gray-200 text-gray-700 hover:border-green-300 hover:text-green-700 bg-transparent!",
+                ? "border-[var(--ky-brand-solid)] bg-[var(--ky-brand-solid)] text-white hover:bg-[var(--ky-primary-hover)]"
+                : "border-[var(--ky-border)] text-[var(--ky-text)] hover:border-[var(--ky-primary-subtle-border)] hover:text-[var(--ky-primary-text)] bg-transparent!",
             )}
           >
             {strategy}

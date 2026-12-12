@@ -26,6 +26,10 @@ export type LeadListPayload = {
     field?: string;
     order: "asc" | "desc";
   };
+  /** Leads with an open follow-up overdue / due today / due this week. */
+  followUp?: "overdue" | "today" | "week";
+  /** Date#getTimezoneOffset() of the viewer, for "today" and "this week". */
+  tzOffset?: number;
   /** Also return how many leads each status has (filter panel). */
   withCounts?: boolean;
   /** Only these leads (export of selected rows). */

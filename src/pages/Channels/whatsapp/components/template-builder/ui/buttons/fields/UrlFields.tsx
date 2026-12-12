@@ -1,11 +1,5 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { TTemplateButton } from "@/pages/Channels/whatsapp/types/templates";
 import { useTemplateButtons } from "../buttons-field.context";
 
@@ -22,23 +16,11 @@ export function UrlFields({ button }: IUrlFieldsProps) {
       <div className="col-span-2 space-y-1.5">
         <label className="text-sm font-medium">URL type</label>
 
-        <Select
-          value={button.urlType || "STATIC"}
-          onValueChange={(value) =>
+        <KyraCombobox value={button.urlType || "STATIC"} onValueChange={(value) =>
             updateButton(button.id, {
               urlType: value as "STATIC" | "DYNAMIC",
             })
-          }
-        >
-          <SelectTrigger className="input-field rounded-xl!">
-            <SelectValue />
-          </SelectTrigger>
-
-          <SelectContent className="rounded-xl!">
-            <SelectItem value="STATIC">Static</SelectItem>
-            <SelectItem value="DYNAMIC">Dynamic</SelectItem>
-          </SelectContent>
-        </Select>
+          } options={[{ value: "STATIC", label: "Static" }, { value: "DYNAMIC", label: "Dynamic" }]} aria-label="URL type" />
       </div>
 
       <div className="col-span-3 space-y-1.5">

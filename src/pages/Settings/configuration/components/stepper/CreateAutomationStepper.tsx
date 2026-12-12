@@ -1,7 +1,9 @@
+import React from "react";
+
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ToastMessageService } from "@/services";
 import { useAuthStore } from "@/stores";
 import type { ApiError } from "@/types";
-import React from "react";
 import { useAutomationStore } from "../../store/automation.store";
 import ChooseActionsStep from "./ChooseactionsStep";
 import ReviewStep from "./ReviewStep";
@@ -9,138 +11,52 @@ import SelectTriggerStep from "./SelecttriggerStep";
 import SetConditionStep from "./SetconditionStep";
 import StepperHeader from "./StepperHeader";
 
-const CreateAutomationStepper: React.FC = () => {
-  const toastService = new ToastMessageService();
-  const { accountId } = useAuthStore((state) => state);
-  const {
-    currentStep,
-    draft,
-    setCurrentStep,
-    updateDraft,
-    saveAutomation,
-    setIsCreating,
-    isSaving,
-    editingId,
-  } = useAutomationStore();
+// Create / edit an automation: Trigger → Conditions → Actions → Review (save as draft or publish).
+// A dialog now (focus kept inside, Esc closes), in the Kyra colours for light and dark.
 
+const toast = new ToastMessageService();
+
+const CreateAutomationStepper: React.FC = () => {
+  const accountId = useAuthStore((s) => s.accountId);
+  const { currentStep, draft, setCurrentStep, updateDraft, saveAutomation, setIsCreating, isSaving, editingId } = useAutomationStore();
   const isEditing = Boolean(editingId);
 
-  const handleNext = () => setCurrentStep(currentStep + 1);
-  const handleBack = () => setCurrentStep(currentStep - 1);
+  const next = () => setCurrentStep(currentStep + 1);
+  const back = () => setCurrentStep(currentStep - 1);
 
-  const handleSaveAutomation = async ({
-    name,
-    status,
-  }: {
-    name: string;
-    status: "published" | "draft";
-  }) => {
+  const save = async ({ name, status }: { name: string; status: "published" | "draft" }) => {
     try {
-      const response = await saveAutomation(String(accountId), { name, status });
-
-      if (response && (response?.status === 201 || response?.status === 200)) {
-        toastService.success(
-          response?.message ||
-            (isEditing
-              ? "Automation updated successfully!"
-              : "Automation created successfully!"),
-        );
-      }
+      await saveAutomation(String(accountId), { name, status });
+      toast.success(isEditing ? `${name} saved` : status === "published" ? `${name} published` : `${name} saved as a draft`);
     } catch (error) {
-      const err = error as ApiError;
-      if (err) {
-        toastService.apiError(err.message);
-      }
-    }
-  };
-
-  const renderStep = () => {
-    switch (currentStep) {
-      case 1:
-        return (
-          <SelectTriggerStep
-            selectedTrigger={draft.trigger}
-            onSelect={(trigger) =>
-              updateDraft({
-                trigger,
-                // Reset conditions when trigger changes on create; keep on edit if same
-                conditions: [],
-              })
-            }
-            onNext={handleNext}
-          />
-        );
-      case 2:
-        return (
-          <SetConditionStep
-            trigger={draft.trigger!}
-            conditions={draft.conditions}
-            onChange={(conditions) => updateDraft({ conditions })}
-            onBack={handleBack}
-            onNext={handleNext}
-          />
-        );
-      case 3:
-        return (
-          <ChooseActionsStep
-            trigger={draft.trigger}
-            actions={draft.actions}
-            onChange={(actions) => updateDraft({ actions })}
-            onBack={handleBack}
-            onNext={handleNext}
-          />
-        );
-      case 4:
-        return (
-          <ReviewStep
-            draft={draft}
-            onBack={handleBack}
-            onSave={handleSaveAutomation}
-            loading={isSaving}
-            isEditing={isEditing}
-          />
-        );
-      default:
-        return null;
+      toast.apiError((error as ApiError)?.message || "Couldn't save the automation. Try again.");
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl mx-4 max-h-[95vh] overflow-y-auto hide-scrollbar">
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-100">
-          <h1 className="text-base font-semibold text-gray-800">
-            {isEditing ? "Edit Automation" : "Create Automation"}
-          </h1>
-          <button
-            onClick={() => setIsCreating(false)}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => !open && !isSaving && setIsCreating(false)}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)] hide-scrollbar sm:max-w-2xl [&_[data-slot=dialog-description]]:text-[var(--ky-text-secondary)]">
+        <DialogHeader>
+          <DialogTitle>{isEditing ? "Edit automation" : "Create automation"}</DialogTitle>
+          <DialogDescription>When something happens, check the conditions, then run the actions.</DialogDescription>
+        </DialogHeader>
 
-        <div className="px-6 pt-5 pb-6">
-          <StepperHeader
-            currentStep={currentStep}
-            onStepClick={setCurrentStep}
-          />
-          {renderStep()}
+        <div className="mt-2">
+          <StepperHeader currentStep={currentStep} onStepClick={setCurrentStep} />
+          {currentStep === 1 && (
+            <SelectTriggerStep
+              selectedTrigger={draft.trigger}
+              // Conditions belong to a trigger: a new trigger starts with none.
+              onSelect={(trigger) => updateDraft(trigger === draft.trigger ? { trigger } : { trigger, conditions: [] })}
+              onNext={next}
+            />
+          )}
+          {currentStep === 2 && <SetConditionStep trigger={draft.trigger} conditions={draft.conditions} onChange={(conditions) => updateDraft({ conditions })} onBack={back} onNext={next} />}
+          {currentStep === 3 && <ChooseActionsStep trigger={draft.trigger} actions={draft.actions} onChange={(actions) => updateDraft({ actions })} onBack={back} onNext={next} />}
+          {currentStep === 4 && <ReviewStep draft={draft} onBack={back} onSave={save} loading={isSaving} isEditing={isEditing} />}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

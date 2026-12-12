@@ -1,5 +1,4 @@
 import { contactService } from './../services/contact.service';
-"use client";
 
 import { create } from "zustand";
 import type { TContact, TCreateContact } from "../types/contact.type";

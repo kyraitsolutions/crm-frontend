@@ -43,5 +43,14 @@ export const BenefitIcon = ({ Icon, active }: { Icon: LucideIcon; active?: boole
 );
 
 export const LegalFooter = ({ className }: { className?: string }) => (
-  <p className={cn("text-xs leading-4", className)}>© {new Date().getFullYear()} Kyra AI CRM · Privacy · Terms</p>
+  <p className={cn("text-xs leading-4", className)}>
+    © {new Date().getFullYear()} Kyra AI CRM ·{" "}
+    <a href="/legal#privacy" className="underline-offset-2 hover:underline">
+      Privacy
+    </a>{" "}
+    ·{" "}
+    <a href="/legal#terms" className="underline-offset-2 hover:underline">
+      Terms
+    </a>
+  </p>
 );

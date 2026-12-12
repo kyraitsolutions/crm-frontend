@@ -1,4 +1,7 @@
+import { Check } from "lucide-react";
 import React from "react";
+
+import { cn } from "@/lib/utils";
 import { STEPS } from "../../constants/automation.constants";
 
 interface StepperHeaderProps {
@@ -6,68 +9,38 @@ interface StepperHeaderProps {
   onStepClick?: (step: number) => void;
 }
 
-const StepperHeader: React.FC<StepperHeaderProps> = ({
-  currentStep,
-  onStepClick,
-}) => {
-  return (
-    <div className="flex items-center justify-between mb-6 px-2">
-      {STEPS.map((step, index) => {
-        const isCompleted = currentStep > step.id;
-        const isActive = currentStep === step.id;
-
-        return (
-          <React.Fragment key={step.id}>
-            <div
-              className="flex flex-col items-center cursor-pointer group"
-              onClick={() => isCompleted && onStepClick?.(step.id)}
+/** Trigger → Conditions → Actions → Review. Finished steps can be reopened. */
+const StepperHeader: React.FC<StepperHeaderProps> = ({ currentStep, onStepClick }) => (
+  <ol className="mb-6 flex items-start" aria-label="Steps">
+    {STEPS.map((step, index) => {
+      const done = currentStep > step.id;
+      const active = currentStep === step.id;
+      return (
+        <li key={step.id} className={cn("flex min-w-0 items-start", index < STEPS.length - 1 && "flex-1")}>
+          <button
+            type="button"
+            onClick={() => done && onStepClick?.(step.id)}
+            disabled={!done}
+            aria-current={active ? "step" : undefined}
+            className="group flex min-w-0 flex-col items-center gap-1.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:cursor-default"
+          >
+            <span
+              className={cn(
+                "grid size-8 place-items-center rounded-full text-sm font-semibold transition-colors",
+                done && "bg-[var(--ky-primary)] text-[var(--ky-primary-foreground)] group-hover:bg-[var(--ky-primary-hover)]",
+                active && "bg-[var(--ky-primary)] text-[var(--ky-primary-foreground)] ring-4 ring-[var(--ky-primary-subtle)]",
+                !done && !active && "border border-[var(--ky-border-strong)] bg-[var(--ky-bg-surface)] text-[var(--ky-text-secondary)]",
+              )}
             >
-              <div
-                className={`w-8 h-8 rounded flex items-center justify-center text-sm font-semibold transition-all duration-200
-                  ${isCompleted
-                    ? "bg-primary text-white"
-                    : isActive
-                      ? "bg-primary text-white ring-4 ring-primary/30"
-                      : "bg-gray-100 text-gray-400 border-2 border-gray-200"
-                  }`}
-              >
-                {isCompleted ? (
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2.5}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                ) : (
-                  step.id
-                )}
-              </div>
-              <span
-                className={`mt-1.5 text-xs font-medium whitespace-nowrap transition-colors
-                  ${isActive ? "text-primary" : isCompleted ? "text-primary/90" : "text-gray-400"}`}
-              >
-                {step.label}
-              </span>
-            </div>
-
-            {index < STEPS.length - 1 && (
-              <div
-                className={`flex-1 h-0.5 mx-2 mb-5 transition-colors duration-300
-                  ${currentStep > step.id ? "bg-violet-600" : "bg-gray-200"}`}
-              />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-};
+              {done ? <Check className="size-4" aria-hidden /> : step.id}
+            </span>
+            <span className={cn("hidden whitespace-nowrap text-xs font-medium sm:block", active || done ? "text-[var(--ky-text)]" : "text-[var(--ky-text-secondary)]")}>{step.label}</span>
+          </button>
+          {index < STEPS.length - 1 && <span aria-hidden className={cn("mx-2 mt-4 h-0.5 flex-1 rounded-full", done ? "bg-[var(--ky-primary)]" : "bg-[var(--ky-border)]")} />}
+        </li>
+      );
+    })}
+  </ol>
+);
 
 export default StepperHeader;

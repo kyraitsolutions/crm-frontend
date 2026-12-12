@@ -5,18 +5,18 @@ import { FormButtonsProvider } from "../ui/buttons/buttons-field.context";
 export const ButtonsEditor = () => {
   return (
     <FormButtonsProvider>
-      <section className="rounded-2xl border border-gray-200 px-5 py-3">
+      <section className="rounded-2xl border border-[var(--ky-border)] px-5 py-3">
         <div>
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-sm font-semibold text-gray-800">
+              <span className="text-sm font-semibold text-[var(--ky-text)]">
                 Buttons
               </span>
-              <span className="ml-2 text-xs text-gray-400">(Optional)</span>
+              <span className="ml-2 text-xs text-[var(--ky-text-secondary)]">(Optional)</span>
             </div>
           </div>
 
-          <p className="mb-4 text-xs text-gray-500">
+          <p className="mb-4 text-xs text-[var(--ky-text-secondary)]">
             Add buttons to encourage action. Maximum 10 buttons allowed.
           </p>
         </div>

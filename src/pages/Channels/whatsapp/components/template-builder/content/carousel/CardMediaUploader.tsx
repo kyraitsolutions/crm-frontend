@@ -109,9 +109,9 @@ export function CardMediaUploader({
           {isUploading && (
             <div className="rounded-lg border p-4">
               <p className="text-sm font-medium">Uploading...</p>
-              <div className="mt-3 h-2 w-full rounded bg-gray-200">
+              <div className="mt-3 h-2 w-full rounded bg-[var(--ky-border)]">
                 <div
-                  className="h-full rounded bg-blue-600 transition-all"
+                  className="h-full rounded bg-[var(--ky-brand-solid)] transition-all"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>

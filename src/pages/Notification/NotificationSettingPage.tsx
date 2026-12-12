@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { KyraTimeField } from "@/components/kyra";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import { ToastMessageService } from "@/services";
@@ -441,9 +442,9 @@ function MyNotifications() {
               </label>
               <div className={cn("mt-3 flex flex-wrap items-center gap-2 text-[13px] text-gray-700", !quiet.enabled && "opacity-50")}>
                 <span>From</span>
-                <input type="time" value={quiet.start} disabled={!quiet.enabled} onChange={(event) => setSettings({ quietHours: { ...quiet, start: event.target.value } })} aria-label="Quiet hours start" className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-gray-900" />
+                <KyraTimeField value={quiet.start} disabled={!quiet.enabled} onChange={(start) => setSettings({ quietHours: { ...quiet, start } })} label="Quiet hours start" fallback="22:00" className="h-9 w-auto" />
                 <span>to</span>
-                <input type="time" value={quiet.end} disabled={!quiet.enabled} onChange={(event) => setSettings({ quietHours: { ...quiet, end: event.target.value } })} aria-label="Quiet hours end" className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-gray-900" />
+                <KyraTimeField value={quiet.end} disabled={!quiet.enabled} onChange={(end) => setSettings({ quietHours: { ...quiet, end } })} label="Quiet hours end" fallback="08:00" className="h-9 w-auto" />
                 <span className="text-xs text-gray-500">({quiet.timezone})</span>
               </div>
 

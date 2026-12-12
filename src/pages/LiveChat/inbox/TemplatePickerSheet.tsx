@@ -123,7 +123,7 @@ export function TemplatePickerSheet({ open, onOpenChange, accountId, onUse }: { 
           {chosen && body && (
             <div className="mt-3 rounded-xl bg-[var(--ky-chat-bg)] p-3">
               <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--ky-text-secondary)]">Preview</p>
-              <p className="whitespace-pre-wrap rounded-lg bg-[var(--ky-chat-out)] p-3 text-sm text-[var(--ky-text)]">{body}</p>
+              <p className="whitespace-pre-wrap rounded-lg rounded-tr-none border border-[var(--ky-chat-border)] bg-[var(--ky-chat-out)] p-3 text-sm text-[var(--ky-chat-text)] shadow-[var(--ky-chat-shadow)]">{body}</p>
             </div>
           )}
         </div>

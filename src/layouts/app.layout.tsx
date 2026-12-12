@@ -12,9 +12,12 @@ import { AccountAccessManager } from "@/stores/account-access.store";
 import { AccountsStoreManager } from "@/stores/accounts.store";
 import type { ApiError } from "@/types";
 import { SocketProvider } from "@/websocket/socket.provider";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import ContactPopup from "@/pages/Contact/components/ContactPopup";
+import { KyraBareFrame } from "@/components/shell/kyra-bare-frame";
+import { ROUTES } from "@/constants/routes";
+import { EmailComposeWindow } from "@/components/email/compose/EmailComposeWindow";
 
 export function AppLayout() {
   const accountStoreManager = new AccountsStoreManager();
@@ -72,6 +75,12 @@ export function AppLayout() {
     fetchAccountAccess(accountId);
   }, [accountId]);
 
+  // Workspace picker (Figma N1): before a workspace is open, /dashboard is a page of its own
+  // with just the logo and Sign out; the sidebar and top bar need a workspace.
+  if (!accountId && pathname.replace(/\/+$/, "") === ROUTES.DASHBOARD) {
+    return <KyraBareFrame action="signout"><Suspense fallback={null}><Outlet /></Suspense></KyraBareFrame>;
+  }
+
   return (
     <SocketProvider accountId={String(accountId)}>
       {/* data-kyra-app-shell: the notifications prompt waits for the dashboard itself. */}
@@ -81,13 +90,19 @@ export function AppLayout() {
         <KyraNavDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
 
         {/* data-kyra-content: dark mode for legacy pages (styles/kyra-dark-legacy.css). */}
-        <main data-kyra-content className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main data-kyra-content className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <TrialBanner />
           <ExpirationPrompt />
           <KyraTopbar onOpenMenu={() => setDrawerOpen(true)} />
 
-          <div className="hide-scrollbar min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
-            <Outlet />
+          {/* relative: absolutely positioned bits inside pages (sr-only labels, hidden inputs, tooltips)
+              are placed in this scroll area. Without it they were placed against the window and
+              stretched it, so the whole page scrolled past the shell into blank space. */}
+          <div data-kyra-scroll className="hide-scrollbar relative min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+            {/* Pages are loaded on demand (routes/*.tsx); the shell stays while one loads. */}
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
           </div>
 
           <KyraBottomBar onMore={() => setDrawerOpen(true)} />
@@ -95,6 +110,8 @@ export function AppLayout() {
       </div>
       <ContactPopup />
       <NotificationPopups />
+      {/* Gmail-style compose window: opened from anywhere with useEmailCompose().openCompose(). */}
+      <EmailComposeWindow />
     </SocketProvider>
   );
 }

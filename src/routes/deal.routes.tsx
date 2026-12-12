@@ -1,6 +1,8 @@
+import { lazy } from "react";
 import { DEALS_PATHS } from "@/constants/routes/deal.path.js";
-import { Deals } from "@/pages/Deals/deals.page";
 import { type RouteObject } from "react-router-dom";
+
+const Deals = lazy(() => import("@/pages/Deals/deals.page").then((m) => ({ default: m.Deals })));
 export const dealsRoutes: RouteObject[] = [
     {
         path: DEALS_PATHS.ROOT,

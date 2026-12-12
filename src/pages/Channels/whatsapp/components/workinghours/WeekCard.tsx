@@ -21,6 +21,7 @@ const WeekCard = ({ data, onChange }: Props) => {
         <>
           <TimePickerInput
             value={data.from}
+            label={`${data.day} opens at`}
             onChange={(from) => onChange({ from })}
           />
 
@@ -28,11 +29,12 @@ const WeekCard = ({ data, onChange }: Props) => {
 
           <TimePickerInput
             value={data.to}
+            label={`${data.day} closes at`}
             onChange={(to) => onChange({ to })}
           />
         </>
       ) : (
-        <div className="flex justify-center col-span-3 text-sm text-gray-400">
+        <div className="flex justify-center col-span-3 text-sm text-[var(--ky-text-secondary)]">
           Closed
         </div>
       )}

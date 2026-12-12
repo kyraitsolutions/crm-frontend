@@ -153,14 +153,14 @@ export const BodyEditor = () => {
   // const varialbeType = useWatch({ control, name: "variableType" });
 
   return (
-    <section className="rounded-2xl border border-gray-200 space-y-3 px-5 py-3">
+    <section className="rounded-2xl border border-[var(--ky-border)] space-y-3 px-5 py-3">
       {/* Title row */}
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-gray-800">Body</span>
+        <span className="text-sm font-semibold text-[var(--ky-text)]">Body</span>
         <Button
           type="button"
           onClick={handleAddBlankVariable}
-          className="flex bg-transparent! items-center gap-1.5 text-xs text-green-700 font-medium border border-green-300 h-7! hover:bg-green-50 transition-colors rounded-2xl"
+          className="flex bg-transparent! items-center gap-1.5 text-xs text-[var(--ky-primary-text)] font-medium border border-[var(--ky-primary-subtle-border)] h-7! hover:bg-[var(--ky-primary-subtle)] transition-colors rounded-2xl"
         >
           <Pencil size={12} />
           Add Variable
@@ -203,7 +203,7 @@ export const BodyEditor = () => {
             placeholder="Enter your message body. Use {{1}}, {{2}} for variables."
             className="input-field resize-none pb-6 text-sm min-h-24"
           /> */}
-        <span className="absolute bottom-0 right-2 text-xs text-gray-400 pointer-events-none">
+        <span className="absolute bottom-0 right-2 text-xs text-[var(--ky-text-secondary)] pointer-events-none">
           {(bodyText || "").length}/1024
         </span>
 
@@ -245,14 +245,14 @@ export const BodyEditor = () => {
 //   const bodyMaxLen = 1024;
 
 //   return (
-//     <section className="rounded-2xl border border-gray-200 p-2 space-y-3">
+//     <section className="rounded-2xl border border-[var(--ky-border)] p-2 space-y-3">
 //       <div className="flex items-center justify-between">
 //         <div>
-//           <span className="text-sm font-semibold text-gray-800">Body *</span>
+//           <span className="text-sm font-semibold text-[var(--ky-text)]">Body *</span>
 //         </div>
 
 //         <Button
-//           className="flex bg-transparent! items-center gap-1.5 text-xs text-green-700 font-medium border border-green-300 h-7! hover:bg-green-50 transition-colors rounded-2xl"
+//           className="flex bg-transparent! items-center gap-1.5 text-xs text-[var(--ky-primary-text)] font-medium border border-[var(--ky-primary-subtle-border)] h-7! hover:bg-[var(--ky-primary-subtle)] transition-colors rounded-2xl"
 //           onClick={addBodyVariable}
 //         >
 //           <Pencil size={12} />

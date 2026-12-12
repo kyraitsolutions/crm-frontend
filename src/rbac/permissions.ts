@@ -103,5 +103,6 @@ export const PERMISSIONS = {
   },
   STORAGE: {
     VIEW: "storage.view",
+    EDIT: "storage.edit",
   },
 } as const;

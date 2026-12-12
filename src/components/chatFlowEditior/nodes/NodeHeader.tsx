@@ -25,13 +25,10 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
     const source = getNode(nodeId);
     if (!source) return;
 
-    const {
-      position,
-      data,
-      selected: _selected,
-      dragging: _dragging,
-      ...rest
-    } = source;
+    // The copy starts unselected and not mid-drag.
+    const { position, data, ...rest } = source;
+    delete rest.selected;
+    delete rest.dragging;
     const nodes = getNodes();
     let x = position.x + 48;
     let y = position.y + 48;
@@ -88,7 +85,7 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
     <div
       {...props}
       className={cn(
-        "flex items-center gap-2 p-4 text-white",
+        "flex items-center gap-2 p-4 text-[var(--ky-text)]",
         props.className,
       )}
     >
@@ -101,7 +98,7 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
           title="Copy"
           onMouseDown={stopCanvasEvent}
           onClick={copyNode}
-          className="inline-flex size-7 items-center justify-center rounded-md text-white/85 hover:bg-white/15 hover:text-white"
+          className="inline-flex size-7 items-center justify-center rounded-md text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]"
         >
           <Copy size={14} />
         </button>
@@ -111,7 +108,7 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
           title="Delete"
           onMouseDown={stopCanvasEvent}
           onClick={askDelete}
-          className="inline-flex size-7 items-center justify-center rounded-md text-white/85 hover:bg-white/15 hover:text-white"
+          className="inline-flex size-7 items-center justify-center rounded-md text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]"
         >
           <Trash2 size={14} />
         </button>

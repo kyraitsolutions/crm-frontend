@@ -16,3 +16,12 @@ export const chatFlowSchema = z.object({
 
 export type TChatFlowStatus = z.infer<typeof chatFlowStatusSchema>;
 export type TChatFlow = z.infer<typeof chatFlowSchema>;
+
+/** Who uses a flow: website chatbots and WhatsApp auto-reply. */
+export type TChatFlowUsage = { chatbots: { id: string; name: string }[]; whatsapp: boolean };
+
+/** A row of `GET /chatflow/:accountId?summary=1` (no nodes / edges). */
+export type TChatFlowSummary = Omit<TChatFlow, "nodes" | "edges"> & { steps: number; usage: TChatFlowUsage; publishedAt?: string | null };
+
+export type TChatFlowCounts = { all: number; draft: number; published: number; archived: number };
+export type TChatFlowList = { docs: TChatFlowSummary[]; counts: TChatFlowCounts; pagination?: { totalDocs?: number; totalPages?: number } };

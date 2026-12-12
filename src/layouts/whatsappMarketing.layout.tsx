@@ -1,15 +1,12 @@
-import WhatsappMarketingHeader from "@/pages/WhatsappMarketing/components/WhatsappMarketingHeader";
 import { Outlet } from "react-router-dom";
 
-const WhatsappMarketingLayout = () => {
-  return (
-    <div className="flex flex-col min-h-0 h-full">
-      <WhatsappMarketingHeader />
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <Outlet />
-      </div>
+/** WhatsApp marketing pages scroll inside the app shell; Overview / Campaigns / Templates are in the side menu. */
+const WhatsappMarketingLayout = () => (
+  <div className="flex h-full min-h-0 flex-col">
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <Outlet />
     </div>
-  );
-};
+  </div>
+);
 
 export { WhatsappMarketingLayout };

@@ -199,12 +199,12 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
   console.log(sections);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-slate-900 text-white">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--ky-bg-surface)] text-[var(--ky-text)]">
       {/* HEADER */}
-      <div className="z-10 flex shrink-0 items-center justify-between border-b border-white/10 bg-slate-900 px-5 py-4">
+      <div className="z-10 flex shrink-0 items-center justify-between border-b border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-5 py-4">
         <div>
           <h2 className="text-lg font-semibold">List Message</h2>
-          <p className="text-xs text-gray-400">Configure interactive list</p>
+          <p className="text-xs text-[var(--ky-text-secondary)]">Configure interactive list</p>
         </div>
         <ButtonClose onClose={() => onClose && onClose()} />
       </div>
@@ -213,59 +213,59 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
       <div ref={listRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
         {/* HEADER */}
         <div>
-          <label className="text-xs text-gray-400">Header</label>
+          <label className="text-xs text-[var(--ky-text-secondary)]">Header</label>
           <Input
             value={header}
             onChange={(e) => {
               if (e.target.value.length > MAX_HEADER) return;
               setHeader(e.target.value);
             }}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
           />
-          <div className="text-right text-[10px] text-gray-500">
+          <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
             {header.length}/{MAX_HEADER}
           </div>
         </div>
 
         {/* BODY */}
         <div>
-          <label className="text-xs text-gray-400">Body *</label>
+          <label className="text-xs text-[var(--ky-text-secondary)]">Body *</label>
           <Textarea
             value={body}
             onChange={(e) => {
               if (e.target.value.length > MAX_BODY) return;
               setBody(e.target.value);
             }}
-            className="input-field bg-white/5 border-white/15! text-white min-h-32"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)] min-h-32"
           />
-          <div className="text-right text-[10px] text-gray-500">
+          <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
             {body.length}/{MAX_BODY}
           </div>
         </div>
 
         {/* FOOTER */}
         <div>
-          <label className="text-xs text-gray-400">Footer</label>
+          <label className="text-xs text-[var(--ky-text-secondary)]">Footer</label>
           <Input
             value={footer}
             onChange={(e) => {
               if (e.target.value.length > MAX_FOOTER) return;
               setFooter(e.target.value);
             }}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
           />
-          <div className="text-right text-[10px] text-gray-500">
+          <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
             {footer.length}/{MAX_FOOTER}
           </div>
         </div>
 
         {/* BUTTON TEXT */}
         <div>
-          <label className="text-xs text-gray-400">Button Text *</label>
+          <label className="text-xs text-[var(--ky-text-secondary)]">Button Text *</label>
           <Input
             value={buttonText}
             onChange={(e) => setButtonText(e.target.value)}
-            className="input-field bg-white/5 border-white/15! text-white"
+            className="input-field bg-[var(--ky-bg-surface-sunken)] border-[var(--ky-border)]! text-[var(--ky-text)]"
           />
         </div>
 
@@ -275,12 +275,12 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
             sections.map((section, sIndex) => (
               <div
                 key={sIndex}
-                className="group/section bg-white/5 border border-white/10 rounded-lg p-3 space-y-3 relative"
+                className="group/section bg-[var(--ky-bg-surface-sunken)] border border-[var(--ky-border)] rounded-lg p-3 space-y-3 relative"
               >
                 {/* SECTION HEADER */}
                 <div>
                   <div className="flex flex-1 flex-col gap-2">
-                    <label className="text-xs text-gray-400">
+                    <label className="text-xs text-[var(--ky-text-secondary)]">
                       Section Title
                     </label>
                     <Input
@@ -302,7 +302,7 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
                       //   }}
                       className="input-field node-setting-input-field"
                     />
-                    <div className="text-right text-[10px] text-gray-500">
+                    <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
                       {section.title.length}/{MAX_SECTION_TITLE}
                     </div>
                   </div>
@@ -316,7 +316,7 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
                       className="group/row relative flex flex-col bg-black/20 px-2 py-4 rounded-md"
                     >
                       <div className="flex flex-col gap-2">
-                        <label className="text-xs text-gray-400">
+                        <label className="text-xs text-[var(--ky-text-secondary)]">
                           Row Title
                         </label>
                         <Input
@@ -328,13 +328,13 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
                           className="input-field node-setting-input-field"
                         />
 
-                        <div className="text-right text-[10px] text-gray-500">
+                        <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
                           {row.title.length}/{MAX_ROW_TITLE}
                         </div>
                       </div>
 
                       <div>
-                        <label className="text-xs text-gray-400">
+                        <label className="text-xs text-[var(--ky-text-secondary)]">
                           Row Description (optional)
                         </label>
                         <Input
@@ -351,7 +351,7 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
                           className="input-field node-setting-input-field"
                         />
 
-                        <div className="text-right text-[10px] text-gray-500">
+                        <div className="text-right text-[10px] text-[var(--ky-text-secondary)]">
                           {row.description?.length || 0}/{MAX_ROW_DESC}
                         </div>
                       </div>
@@ -393,7 +393,7 @@ const ListNodeSetting = ({ id, data, onClose }: TListNodeSettingProps) => {
       </div>
 
       {/* FOOTER */}
-      <div className="flex shrink-0 justify-end gap-2 border-t border-white/10 bg-[#0f172a] p-3">
+      <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--ky-border)] bg-[var(--ky-bg-surface)] p-3">
         <Button className="node-setting-footer-btns" onClick={onClose}>
           Cancel
         </Button>

@@ -18,8 +18,10 @@ export const timeAgo = (date: string | Date): string => {
 
   const diffInSeconds = Math.floor((now.getTime() - past.getTime()) / 1000);
 
+  // Under a minute, or slightly in the future (server clock ahead of this device): "just now",
+  // never "-40s ago".
   if (diffInSeconds < 60) {
-    return `${diffInSeconds}s ago`;
+    return "just now";
   }
 
   const diffInMinutes = Math.floor(diffInSeconds / 60);

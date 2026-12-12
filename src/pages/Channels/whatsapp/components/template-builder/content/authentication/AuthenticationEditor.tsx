@@ -1,13 +1,9 @@
+import { KY_NATIVE_RADIO } from "@/components/kyra/kyra-radio-group";
+import { cn } from "@/lib/utils";
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   AUTH_CODE_EXPIRATION_MAX,
@@ -45,12 +41,12 @@ export function AuthenticationEditor() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-gray-200 px-5 py-4 space-y-3">
+      <section className="rounded-2xl border border-[var(--ky-border)] px-5 py-4 space-y-3">
         <div>
-          <h3 className="text-sm font-semibold text-gray-900">
+          <h3 className="text-sm font-semibold text-[var(--ky-text)]">
             Code delivery setup
           </h3>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
             Only Copy code is available in Kyra. One-tap and zero-tap need an
             Android package name and signature hash.
           </p>
@@ -67,13 +63,13 @@ export function AuthenticationEditor() {
                 className={`flex items-start gap-3 rounded-xl border px-4 py-3 transition-colors ${
                   selected
                     ? "border-primary bg-primary/5"
-                    : "border-gray-200 bg-white"
-                } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-gray-50"}`}
+                    : "border-[var(--ky-border)] bg-[var(--ky-bg-surface)]"
+                } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-[var(--ky-bg-surface-sunken)]"}`}
               >
                 <input
                   type="radio"
                   name="auth-otp-type"
-                  className="mt-1 accent-primary"
+                  className={cn(KY_NATIVE_RADIO, "mt-0.5")}
                   checked={selected}
                   disabled={disabled}
                   onChange={() => {
@@ -83,15 +79,15 @@ export function AuthenticationEditor() {
                   }}
                 />
                 <div>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-sm font-medium text-[var(--ky-text)]">
                     {option.title}
                     {disabled && (
-                      <span className="ml-2 text-[11px] font-normal text-gray-400">
+                      <span className="ml-2 text-[11px] font-normal text-[var(--ky-text-secondary)]">
                         (Advanced — not configured)
                       </span>
                     )}
                   </p>
-                  <p className="mt-0.5 text-xs text-gray-500">
+                  <p className="mt-0.5 text-xs text-[var(--ky-text-secondary)]">
                     {option.description}
                   </p>
                 </div>
@@ -101,24 +97,24 @@ export function AuthenticationEditor() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-gray-200 px-5 py-4 space-y-4">
+      <section className="rounded-2xl border border-[var(--ky-border)] px-5 py-4 space-y-4">
         <div>
-          <h3 className="text-sm font-semibold text-gray-900">Content</h3>
-          <p className="mt-1 text-xs text-gray-500">
+          <h3 className="text-sm font-semibold text-[var(--ky-text)]">Content</h3>
+          <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
             Content for authentication message templates can&apos;t be edited.
             You can add optional security and expiry text below.
           </p>
         </div>
 
-        <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+        <div className="rounded-xl border border-dashed border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] px-4 py-3 text-sm text-[var(--ky-text)]">
           <p className="font-medium">*123456* is your verification code.</p>
           {authentication.addSecurityRecommendation && (
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
               For your security, do not share this code.
             </p>
           )}
           {authentication.addCodeExpiration && (
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
               This code expires in {authentication.codeExpirationMinutes}{" "}
               minutes.
             </p>
@@ -133,7 +129,7 @@ export function AuthenticationEditor() {
           </Button>
         </div>
 
-        <label className="flex items-start gap-3 text-sm text-gray-700">
+        <label className="flex items-start gap-3 text-sm text-[var(--ky-text)]">
           <Checkbox
             checked={authentication.addSecurityRecommendation}
             onCheckedChange={(checked) =>
@@ -142,14 +138,14 @@ export function AuthenticationEditor() {
           />
           <span>
             <span className="font-medium">Add security recommendation</span>
-            <span className="block text-xs text-gray-500 mt-0.5">
+            <span className="block text-xs text-[var(--ky-text-secondary)] mt-0.5">
               Adds: &quot;For your security, do not share this code.&quot;
             </span>
           </span>
         </label>
 
         <div className="space-y-3">
-          <label className="flex items-start gap-3 text-sm text-gray-700">
+          <label className="flex items-start gap-3 text-sm text-[var(--ky-text)]">
             <Checkbox
               checked={authentication.addCodeExpiration}
               onCheckedChange={(checked) =>
@@ -158,7 +154,7 @@ export function AuthenticationEditor() {
             />
             <span>
               <span className="font-medium">Add expiry time for the code</span>
-              <span className="block text-xs text-gray-500 mt-0.5">
+              <span className="block text-xs text-[var(--ky-text-secondary)] mt-0.5">
                 Shows how long the code remains valid ({AUTH_CODE_EXPIRATION_MIN}
                 –{AUTH_CODE_EXPIRATION_MAX} minutes).
               </span>
@@ -168,7 +164,7 @@ export function AuthenticationEditor() {
           {authentication.addCodeExpiration && (
             <div className="ml-7 grid max-w-xs grid-cols-[1fr_120px] gap-2">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-600">
+                <label className="text-xs font-medium text-[var(--ky-text-secondary)]">
                   Expires in
                 </label>
                 <Input
@@ -185,22 +181,15 @@ export function AuthenticationEditor() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-600">Unit</label>
-                <Select value="minutes">
-                  <SelectTrigger className="input-field rounded-xl!">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl!">
-                    <SelectItem value="minutes">minutes</SelectItem>
-                  </SelectContent>
-                </Select>
+                <label className="text-xs font-medium text-[var(--ky-text-secondary)]">Unit</label>
+                <KyraCombobox value="minutes" onValueChange={() => {}} options={[{ value: "minutes", label: "minutes" }]} aria-label="Time unit" disabled />
               </div>
             </div>
           )}
         </div>
 
         <div className="space-y-1.5 pt-1">
-          <label className="text-xs font-medium text-gray-600">
+          <label className="text-xs font-medium text-[var(--ky-text-secondary)]">
             Copy code button text (optional)
           </label>
           <Input
@@ -215,13 +204,13 @@ export function AuthenticationEditor() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-gray-200 px-5 py-4 space-y-3">
+      <section className="rounded-2xl border border-[var(--ky-border)] px-5 py-4 space-y-3">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-sm font-semibold text-gray-900">
+            <h3 className="text-sm font-semibold text-[var(--ky-text)]">
               Message validity period
             </h3>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-[var(--ky-text-secondary)]">
               If WhatsApp can&apos;t deliver within this time, you won&apos;t be
               charged and the customer won&apos;t see the message.
             </p>
@@ -236,26 +225,12 @@ export function AuthenticationEditor() {
 
         {authentication.customValidityPeriod && (
           <div className="max-w-xs space-y-1.5">
-            <label className="text-xs font-medium text-gray-600">
+            <label className="text-xs font-medium text-[var(--ky-text-secondary)]">
               Validity period
             </label>
-            <Select
-              value={String(authentication.messageSendTtlMinutes)}
-              onValueChange={(value) =>
+            <KyraCombobox value={String(authentication.messageSendTtlMinutes)} onValueChange={(value) =>
                 updateAuth({ messageSendTtlMinutes: Number(value) })
-              }
-            >
-              <SelectTrigger className="input-field rounded-xl!">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl!">
-                {AUTH_VALIDITY_OPTIONS_MINUTES.map((minutes) => (
-                  <SelectItem key={minutes} value={String(minutes)}>
-                    {minutes} minute{minutes === 1 ? "" : "s"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              } options={AUTH_VALIDITY_OPTIONS_MINUTES.map((minutes) => ({ value: String(minutes), label: `${minutes} minute${minutes === 1 ? "" : "s"}` }))} aria-label="Message validity" />
           </div>
         )}
       </section>

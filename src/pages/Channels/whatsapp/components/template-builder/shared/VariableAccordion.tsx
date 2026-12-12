@@ -40,13 +40,13 @@ export const VariableAccordion = ({
       defaultValue="variables"
     >
       <AccordionItem value="variables">
-        <AccordionTrigger className="py-2 text-sm font-medium text-green-700">
+        <AccordionTrigger className="py-2 text-sm font-medium text-[var(--ky-primary-text)]">
           {title} ({variables.length})
         </AccordionTrigger>
 
         <AccordionContent>
-          <div className="rounded-xl overflow-hidden border border-gray-200">
-            <div className="grid grid-cols-[32px_1fr_1fr_45px] items-center gap-2 border-b border-gray-200 bg-muted/40 px-2 py-2 text-xs font-medium text-muted-foreground">
+          <div className="rounded-xl overflow-hidden border border-[var(--ky-border)]">
+            <div className="grid grid-cols-[32px_1fr_1fr_45px] items-center gap-2 border-b border-[var(--ky-border)] bg-muted/40 px-2 py-2 text-xs font-medium text-muted-foreground">
               <span className="text-center">#</span>
               <span>Variable Name</span>
               <span>Example Value</span>

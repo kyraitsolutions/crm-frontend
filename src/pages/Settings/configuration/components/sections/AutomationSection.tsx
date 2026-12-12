@@ -1,152 +1,151 @@
-import Loader from "@/components/Loader";
-import { Button } from "@/components/ui/button";
-import { useAuthStore } from "@/stores";
-import { Plus } from "lucide-react";
-import React, { useEffect } from "react";
-import { useAutomationStore } from "../../store/automation.store";
-import AutomationCard from "../cards/AutomationCard";
-import EmptyAutomation from "../Empty/EmptyAutomation";
-import CreateAutomationStepper from "../stepper/CreateAutomationStepper";
+import { Plus, TriangleAlert, Workflow } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { KyraButton } from "@/components/kyra";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { WORKSPACE_DIALOG } from "@/components/workspace/workspace-editor";
+import { cn } from "@/lib/utils";
 import { ToastMessageService } from "@/services";
+import { useAuthStore } from "@/stores";
 import type { ApiError } from "@/types";
-import { alertManager } from "@/stores/alert.store";
+import { useAutomationStore, type Automation } from "../../store/automation.store";
+import AutomationCard from "../cards/AutomationCard";
+import CreateAutomationStepper from "../stepper/CreateAutomationStepper";
 
-const AutomationSection: React.FC = () => {
-  const toastService = new ToastMessageService();
-  const { accountId } = useAuthStore((state) => state);
-  const {
-    loading,
-    automations,
-    fetchAutomations,
-    isCreating,
-    setIsCreating,
-    startEditing,
-    toggleAutomation,
-    updateStatus,
-    deleteAutomation,
-  } = useAutomationStore();
+// Settings › Configuration › Automations: when something happens (trigger), check the
+// conditions, then run the actions. Each one can be paused, published or kept as a draft.
 
-  const handleUpdateStatus = async (
-    id: string,
-    status: "published" | "draft",
-  ) => {
-    try {
-      const response = await updateStatus(String(accountId), id, status);
-      if (response?.status === 200) {
-        toastService.success(
-          response?.message || "Automation updated successfully!",
-        );
-      }
-    } catch (error) {
-      const err = error as ApiError;
-      if (err) {
-        toastService.error(err.message);
-      }
-    }
-  };
+const toast = new ToastMessageService();
+const CARD = "rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)]";
 
-  const handleToggleActiveAndInactive = async (id: string, active: boolean) => {
-    try {
-      const response = await toggleAutomation(String(accountId), id, active);
-      if (response?.status === 200) {
-        toastService.success(
-          response?.message || "Automation updated successfully!",
-        );
-      }
-    } catch (error) {
-      console.log("erro hai kya", error);
-      const err = error as ApiError;
-      if (err) {
-        toastService.error(err.message);
-      }
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    alertManager.show({
-      type: "warning",
-      title: "Delete Automation",
-      message: "Are you sure you want to delete this automation?",
-      onConfirm: async () => {
-        try {
-          const response = await deleteAutomation(String(accountId), id);
-          if (response?.status === 200) {
-            toastService.success(
-              response?.message || "Automation deleted successfully!",
-            );
-          }
-        } catch (error) {
-          const err = error as ApiError;
-          if (err) {
-            toastService.error(err.message);
-          }
-        }
-      },
-    });
-  };
+export default function AutomationSection({ canEdit }: { canEdit: boolean }) {
+  const accountId = useAuthStore((s) => s.accountId);
+  const { loading, error, automations, fetchAutomations, isCreating, setIsCreating, startEditing, toggleAutomation, updateStatus, deleteAutomation } = useAutomationStore();
+  const [deleting, setDeleting] = useState<Automation | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!accountId) return;
-    fetchAutomations(accountId);
-  }, []);
+    if (accountId) void fetchAutomations(String(accountId));
+  }, [accountId, fetchAutomations]);
 
-  if (loading)
-    return (
-      <div className="flex justify-center mt-4">
-        <Loader size={25} color="gray" className="border-3" />
-      </div>
-    );
+  const run = async (work: () => Promise<unknown>, done: string) => {
+    try {
+      await work();
+      toast.success(done);
+    } catch (e) {
+      toast.apiError((e as ApiError)?.message || "Couldn't save the change. Try again.");
+    }
+  };
 
-  // if (!automations.length) {
-  //   return <EmptyAutomation />;
-  // }
+  const remove = async () => {
+    if (!deleting) return;
+    setBusy(true);
+    try {
+      await deleteAutomation(String(accountId), deleting.id);
+      toast.success(`${deleting.name} deleted`);
+      setDeleting(null);
+    } catch (e) {
+      toast.apiError((e as ApiError)?.message || "Couldn't delete the automation. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const active = automations.filter((a) => a.isActive && a.status === "published").length;
 
   return (
-    <div className="w-full h-full space-y-4">
-      {/* Top bar */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-gray-800">Automations</h2>
-          <p className="text-xs text-gray-400 mt-0.5">
-            {automations.length} automation{automations.length !== 1 ? "s" : ""}{" "}
-            configured
+    <section aria-labelledby="automations-title">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ky-primary-text)]">Configuration</p>
+          <h1 id="automations-title" className="mt-1 text-xl font-semibold text-[var(--ky-text)]">
+            Automations
+            {!loading && !error && <span className="ml-2 text-sm font-normal text-[var(--ky-text-secondary)]">{automations.length}</span>}
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-[var(--ky-text-secondary)]">
+            When something happens, check the conditions, then act: assign, tag, move stage, create a task or notify.
+            {automations.length > 0 && ` ${active} running now.`}
           </p>
         </div>
-        <Button
-          onClick={() => setIsCreating(true)}
-          className="actions-btn flex items-center gap-2! px-4! py-2! rounded-xl!"
-        >
-          <Plus className="size-4" /> Create Automation
-        </Button>
-      </div>
-
-      {/* Empty state */}
-
-      <div className="space-y-2">
-        {automations.length != 0 ? (
-          automations.map((automation) => (
-            <AutomationCard
-              key={automation.id}
-              automation={automation}
-              onToggle={(id, active) =>
-                handleToggleActiveAndInactive(id, active)
-              }
-              onStatusChange={(id, status) => {
-                handleUpdateStatus(id, status);
-              }}
-              onEdit={(item) => startEditing(item)}
-              onDelete={(id) => handleDelete(id)}
-            />
-          ))
-        ) : (
-          <EmptyAutomation />
+        {canEdit && !error && (
+          <KyraButton onClick={() => setIsCreating(true)}>
+            <Plus className="size-4" aria-hidden /> Create automation
+          </KyraButton>
         )}
       </div>
 
-      {/* Stepper modal */}
-      {isCreating && <CreateAutomationStepper />}
-    </div>
-  );
-};
+      {loading ? (
+        <ul className="mt-5 grid gap-3" aria-busy="true" aria-label="Loading automations">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className={cn(CARD, "flex items-center gap-4 p-4")}>
+              <span className="size-10 animate-pulse rounded-xl bg-[var(--ky-bg-surface-sunken)]" />
+              <span className="grid flex-1 gap-2">
+                <span className="h-4 w-48 animate-pulse rounded-md bg-[var(--ky-bg-surface-sunken)]" />
+                <span className="h-3 w-32 animate-pulse rounded-md bg-[var(--ky-bg-surface-sunken)]" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : error ? (
+        <div role="alert" className={cn(CARD, "mt-5 flex flex-col items-center px-6 py-12 text-center")}>
+          <span className="grid size-11 place-items-center rounded-xl bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]">
+            <TriangleAlert className="size-5" aria-hidden />
+          </span>
+          <p className="mt-4 text-base font-semibold text-[var(--ky-text)]">Couldn't load your automations</p>
+          <p className="mt-1 text-sm text-[var(--ky-text-secondary)]">Check your connection and try again.</p>
+          <KyraButton variant="secondary" onClick={() => void fetchAutomations(String(accountId))} className="mt-5">
+            Try again
+          </KyraButton>
+        </div>
+      ) : automations.length === 0 ? (
+        <div className={cn(CARD, "mt-5 flex flex-col items-center border-dashed px-6 py-12 text-center")}>
+          <span className="grid size-11 place-items-center rounded-xl bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]">
+            <Workflow className="size-5" aria-hidden />
+          </span>
+          <p className="mt-4 text-base font-semibold text-[var(--ky-text)]">No automations yet</p>
+          <p className="mt-1 max-w-sm text-sm text-[var(--ky-text-secondary)]">For example: when a lead comes from Facebook, assign it to a teammate and create a follow-up task.</p>
+          {canEdit && (
+            <KyraButton onClick={() => setIsCreating(true)} className="mt-5">
+              <Plus className="size-4" aria-hidden /> Create automation
+            </KyraButton>
+          )}
+        </div>
+      ) : (
+        <ul className="mt-5 grid gap-3" aria-label="Automations">
+          {automations.map((automation) => (
+            <AutomationCard
+              key={automation.id}
+              automation={automation}
+              canEdit={canEdit}
+              onToggle={(on) => void run(() => toggleAutomation(String(accountId), automation.id, on), on ? `${automation.name} switched on` : `${automation.name} paused`)}
+              onStatusChange={(status) =>
+                void run(() => updateStatus(String(accountId), automation.id, status), status === "published" ? `${automation.name} published` : `${automation.name} moved to drafts`)
+              }
+              onEdit={() => startEditing(automation)}
+              onDelete={() => setDeleting(automation)}
+            />
+          ))}
+        </ul>
+      )}
 
-export default AutomationSection;
+      {isCreating && <CreateAutomationStepper />}
+
+      <Dialog open={!!deleting} onOpenChange={(next) => !next && !busy && setDeleting(null)}>
+        <DialogContent className={WORKSPACE_DIALOG}>
+          <DialogHeader>
+            <DialogTitle>Delete {deleting?.name}?</DialogTitle>
+            <DialogDescription>It stops running at once. Records it already changed stay as they are. This can't be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <KyraButton variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
+              Keep automation
+            </KyraButton>
+            <KyraButton variant="danger-solid" onClick={() => void remove()} loading={busy} loadingText="Deleting…">
+              Delete automation
+            </KyraButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

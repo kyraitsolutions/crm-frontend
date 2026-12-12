@@ -1,10 +1,4 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { BUTTON_TYPE_CONFIG } from "@/pages/Channels/whatsapp/constants/template.constants";
 import type {
   ButtonKind,
@@ -36,46 +30,19 @@ export function TypeOfActionField({ button }: Props) {
 
   return (
     <div className="col-span-3 space-y-1.5">
-      <label className="text-sm font-medium">Type of action</label>
+      <label className="text-sm font-medium text-[var(--ky-text)]">Type of action</label>
 
-      <Select
+      <KyraCombobox
+        aria-label="Type of action"
         value={button.kind}
-        onValueChange={(value) =>
-          changeButtonKind(button.id, value as ButtonKind)
-        }
-      >
-        <SelectTrigger className="input-field rounded-xl!">
-          <SelectValue />
-        </SelectTrigger>
-
-        <SelectContent className="rounded-xl!">
-          {options.map((option) => {
-            if (option.value === button.kind) {
-              return (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              );
-            }
-
-            const usedByOthers = buttons.filter(
-              (item) => item.id !== button.id && item.kind === option.value,
-            ).length;
-            const kindMax = BUTTON_TYPE_CONFIG[option.value].maxCount;
-            const disabled = usedByOthers >= kindMax;
-
-            return (
-              <SelectItem
-                key={option.value}
-                value={option.value}
-                disabled={disabled}
-              >
-                {option.label}
-              </SelectItem>
-            );
-          })}
-        </SelectContent>
-      </Select>
+        onValueChange={(value) => changeButtonKind(button.id, value as ButtonKind)}
+        options={options.map((option) => {
+          // A kind other buttons already use up to its limit can't be picked here.
+          const usedByOthers = buttons.filter((item) => item.id !== button.id && item.kind === option.value).length;
+          const full = option.value !== button.kind && usedByOthers >= BUTTON_TYPE_CONFIG[option.value].maxCount;
+          return { value: option.value, label: option.label, disabled: full, hint: full ? "Limit reached" : undefined };
+        })}
+      />
     </div>
   );
 }

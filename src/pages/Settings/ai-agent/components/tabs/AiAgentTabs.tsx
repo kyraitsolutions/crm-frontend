@@ -1,34 +1,32 @@
-import clsx from "clsx";
+import { BookOpen, Bot, MessageSquareText, Settings2, Sparkles, Zap } from "lucide-react";
+import { KyraSlidingTabs, type TSlidingTab } from "@/components/kyra";
 import { AI_AGENT_TABS } from "../../constants/ai-agent.constant";
 import { useAiAgentStudioStore } from "../../store/ai-agent.store";
 
+type TTabKey = (typeof AI_AGENT_TABS)[number]["key"];
+
+const ICONS: Record<TTabKey, typeof Bot> = {
+  identity: Bot,
+  voice: MessageSquareText,
+  skills: Sparkles,
+  knowledge: BookOpen,
+  actions: Zap,
+  settings: Settings2,
+};
+
+const ITEMS: TSlidingTab<TTabKey>[] = AI_AGENT_TABS.map((tab) => {
+  const Icon = ICONS[tab.key];
+  return { value: tab.key, label: tab.label, icon: <Icon className="size-3.5" aria-hidden /> };
+});
+
 const AiAgentTabs = () => {
-  const activeTab = useAiAgentStudioStore((state) => state.activeTab);
+  const activeTab = useAiAgentStudioStore((state) => state.activeTab) as TTabKey;
   const setActiveTab = useAiAgentStudioStore((state) => state.setActiveTab);
 
   return (
-    <nav>
-      <div className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-1">
-        {AI_AGENT_TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={clsx(
-                "cursor-pointer shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors",
-                active
-                  ? "bg-primary text-white shadow-sm"
-                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
-              )}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+    <div className="sticky top-0 z-10 -mx-1 bg-[var(--ky-bg-canvas)] px-1 pb-2">
+      <KyraSlidingTabs items={ITEMS} value={activeTab} onChange={setActiveTab} label="Agent sections" />
+    </div>
   );
 };
 

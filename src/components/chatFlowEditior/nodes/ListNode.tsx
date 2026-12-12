@@ -22,7 +22,7 @@ const ListNode = ({ data }: TListNodeProps) => {
 
   return (
     <motion.div
-      className="w-90 bg-white rounded-xl shadow-lg border overflow-hidden"
+      className="w-90 bg-[var(--ky-bg-surface)] rounded-xl shadow-lg border overflow-hidden"
       initial={false}
       animate={{ opacity: 1 }}
     >
@@ -31,18 +31,18 @@ const ListNode = ({ data }: TListNodeProps) => {
       <div className="p-3 space-y-4 text-sm">
         {/* HEADER */}
         {headerText && (
-          <div className="bg-gray-100 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-2">
+          <div className="bg-[var(--ky-bg-surface-sunken)] px-3 py-2 rounded-xl text-xs font-semibold text-[var(--ky-text)] flex items-center gap-2">
             <Type size={12} />
             <span>{headerText}</span>
           </div>
         )}
 
         {/* BODY */}
-        <p className="text-gray-800 leading-relaxed ">{bodyText}</p>
+        <p className="text-[var(--ky-text)] leading-relaxed ">{bodyText}</p>
 
         {/* FOOTER */}
         {footerText && (
-          <p className="text-xs text-gray-400 text-center">{footerText}</p>
+          <p className="text-xs text-[var(--ky-text-secondary)] text-center">{footerText}</p>
         )}
 
         {/* SECTIONS */}
@@ -56,12 +56,12 @@ const ListNode = ({ data }: TListNodeProps) => {
               {section?.rows?.map((row) => (
                 <div
                   key={row.id}
-                  className="relative flex items-center bg-secondary/90 border border-gray-200 hover:bg-gray-50 px-3 py-2 rounded-xl transition"
+                  className="relative flex items-center bg-secondary/90 border border-[var(--ky-border)] hover:bg-[var(--ky-bg-surface-sunken)] px-3 py-2 rounded-xl transition"
                 >
                   <div className="flex-1">
                     <p className="text-xs font-medium">{row.title}</p>
                     {row.description && (
-                      <p className="text-xs text-gray-400">{row.description}</p>
+                      <p className="text-xs text-[var(--ky-text-secondary)]">{row.description}</p>
                     )}
                   </div>
 

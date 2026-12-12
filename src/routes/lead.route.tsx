@@ -1,13 +1,15 @@
+import { lazy } from "react";
 import { LEADS_PATHS } from "@/constants/routes/leads.path";
 import { type RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
 import { PERMISSIONS } from "@/rbac";
 
-import LeadCenter from "@/pages/LeadCentre/list/LeadsCentrePage";
-import ImportLeadStep from "@/pages/LeadCentre/components/import/ImportLeadStep";
-import AddLead from "@/pages/LeadCentre/pages/AddLead.page";
-import LeadDetail from "@/pages/LeadCentre/pages/LeadDetails.page";
-import { LeadLayout } from "@/layouts/lead.layout";
+const LeadCenter = lazy(() => import("@/pages/LeadCentre/list/LeadsCentrePage"));
+const ImportLeadStep = lazy(() => import("@/pages/LeadCentre/components/import/ImportLeadStep"));
+const AddLead = lazy(() => import("@/pages/LeadCentre/pages/AddLead.page"));
+const LeadDetail = lazy(() => import("@/pages/LeadCentre/pages/LeadDetails.page"));
+const LeadLayout = lazy(() => import("@/layouts/lead.layout").then((m) => ({ default: m.LeadLayout })));
+
 
 // import LeadsCentre from "@/pages/leads-center.page";
 export const leadRoutes: RouteObject[] = [

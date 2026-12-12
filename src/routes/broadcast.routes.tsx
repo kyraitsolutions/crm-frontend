@@ -1,14 +1,15 @@
+import { lazy } from "react";
 import { BROADCAST_PATHS } from "@/constants/routes/broadcast.path";
-import { WhatsappMarketingLayout } from "@/layouts/whatsappMarketing.layout";
-import { TemplateLayout } from "@/layouts/templates.layout";
-import WhatsappMarketing from "@/pages/WhatsappMarketing";
-import WhatsAppCampaignsPage from "@/pages/WhatsappMarketing/campaigns.page";
-import CreateWhatsAppCampaignPage from "@/pages/WhatsappMarketing/CreateCampaign.page";
-import WhatsAppCampaignDetailPage from "@/pages/WhatsappMarketing/CampaignDetail.page";
-import Templates from "@/pages/MessageTemplates";
 import { PERMISSIONS } from "@/rbac";
-import { type RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
+
+const WhatsappMarketingLayout = lazy(() => import("@/layouts/whatsappMarketing.layout").then((m) => ({ default: m.WhatsappMarketingLayout })));
+const WhatsappMarketing = lazy(() => import("@/pages/WhatsappMarketing"));
+const WhatsAppCampaignsPage = lazy(() => import("@/pages/WhatsappMarketing/campaigns.page"));
+const CreateWhatsAppCampaignPage = lazy(() => import("@/pages/WhatsappMarketing/CreateCampaign.page"));
+const WhatsAppCampaignDetailPage = lazy(() => import("@/pages/WhatsappMarketing/CampaignDetail.page"));
+const WhatsAppTemplatesPage = lazy(() => import("@/pages/WhatsappMarketing/templates.page"));
 
 export const broadcastRoutes: RouteObject[] = [
   {
@@ -44,12 +45,13 @@ export const broadcastRoutes: RouteObject[] = [
         path: "templates",
         element: (
           <RequirePermission permission={PERMISSIONS.WHATSAPP.VIEW}>
-            <TemplateLayout />
+            <WhatsappMarketingLayout />
           </RequirePermission>
         ),
         children: [
-          { index: true, element: <Templates /> },
-          { path: "mytemplates", element: <Templates /> },
+          { index: true, element: <WhatsAppTemplatesPage /> },
+          // Old link: the "My templates" tab of the previous page.
+          { path: "mytemplates", element: <Navigate to=".." relative="path" replace /> },
         ],
       },
     ],

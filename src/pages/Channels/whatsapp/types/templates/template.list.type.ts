@@ -132,8 +132,10 @@ export const TemplateListItemSchema = z.object({
 
   language: z.string(),
   createdAt: z.string(),
-  lastUsedAt: z.string(),
+  lastUsedAt: z.string().nullable().optional(),
   isFavourite: z.boolean(),
+  /** Why WhatsApp rejected it (from the template status webhook). */
+  rejectedReason: z.string().nullable().optional(),
 
   category: z.enum(TEMPLATE_CATEGORIES),
 

@@ -1,357 +1,177 @@
-import { sourceOptions } from "@/constants";
-import { X, ChevronDown, CircleAlert } from "lucide-react";
-import { useContactStore } from "../store/contact.store";
-import {
-    ContactFormSchema,
-    ContactSourcesSchema,
-    type TCreateContact,
-} from "../types/contact.type";
-import { Controller, useForm } from "react-hook-form";
-import { KyraPhoneField, toE164 } from "@/components/kyra";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type z from "zod";
-import { useAuthStore } from "@/stores";
+import { CircleAlert, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import type z from "zod";
+
+import { KyraButton, KyraPhoneField, KyraSelectField, toE164 } from "@/components/kyra";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { sourceOptions } from "@/constants";
+import { contactStatusOptions } from "@/constants/dropdown.constant";
+import { cn } from "@/lib/utils";
 import { ToastMessageService } from "@/services";
+import { useAuthStore } from "@/stores";
 import type { ApiError } from "@/types";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-const firstTag = (tags?: string | string[] | null) => {
-    if (Array.isArray(tags)) return tags[0] || "";
-    return tags || "";
-};
+import { useContactStore } from "../store/contact.store";
+import { ContactFormSchema, ContactSourcesSchema, type TCreateContact } from "../types/contact.type";
 
+const INPUT =
+  "h-10 w-full rounded-[10px] border border-[var(--ky-border-strong)] bg-[var(--ky-bg-surface)] px-3 text-sm text-[var(--ky-text)] outline-none placeholder:text-[var(--ky-text-secondary)] focus-visible:border-[var(--ky-brand-solid)] focus-visible:ring-[3px] focus-visible:ring-[var(--ky-ring)] aria-invalid:border-[var(--ky-danger)]";
+const TAGS = [
+  { value: "", label: "No tag" },
+  { value: "hot", label: "Hot" },
+  { value: "warm", label: "Warm" },
+  { value: "cold", label: "Cold" },
+];
+
+const firstTag = (tags?: string | string[] | null) => (Array.isArray(tags) ? tags[0] || "" : tags || "");
+
+/** Add or edit a contact. Opened from the Contacts list, the contact page and the top "+" menu. */
 const ContactPopup = () => {
-    const {
-        open,
-        setOpen,
-        createContact,
-        updateContact,
-        editingContact,
-    } = useContactStore((state) => state);
-    const { accountId } = useAuthStore((state) => state);
-    const toastService = new ToastMessageService();
-    const [submitError, setSubmitError] = useState<string | null>(null);
-    const isEditing = Boolean(editingContact);
+  const { open, setOpen, createContact, updateContact, editingContact } = useContactStore((state) => state);
+  const { accountId } = useAuthStore((state) => state);
+  const toastService = new ToastMessageService();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const isEditing = Boolean(editingContact);
 
-    const {
-        register,
-        control,
-        handleSubmit,
-        watch,
-        reset,
-        formState: {
-            errors,
-            isSubmitting,
-            isValid,
-        },
-    } = useForm<z.infer<typeof ContactFormSchema>>({
-        resolver: zodResolver(
-            ContactFormSchema
-        ),
-        mode: "onChange",
-        defaultValues: {
-            accountId: accountId || "",
-            name: "",
-            email: "",
-            phone: "",
-            tags: "",
-            source: "manual",
-            status: "subscribed",
-        },
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors, isSubmitting, isValid },
+  } = useForm<z.infer<typeof ContactFormSchema>>({
+    resolver: zodResolver(ContactFormSchema),
+    mode: "onChange",
+    defaultValues: { accountId: accountId || "", name: "", email: "", phone: "", tags: "", source: "manual", status: "subscribed" },
+  });
+
+  const nameValue = watch("name") || "";
+  const emailValue = watch("email");
+  const phoneValue = watch("phone");
+
+  useEffect(() => {
+    if (!open) return;
+    setSubmitError(null);
+    const parsedSource = ContactSourcesSchema.safeParse(editingContact?.source);
+    reset({
+      accountId: String(accountId || editingContact?.accountId || ""),
+      name: editingContact?.name || "",
+      email: editingContact?.email || "",
+      // Stored as "+919876543210"; older rows may be "9876543210" (India).
+      phone: toE164(editingContact?.phone),
+      tags: firstTag(editingContact?.tags as string[] | string | null),
+      source: parsedSource.success ? parsedSource.data : "manual",
+      status: editingContact?.status || "subscribed",
     });
+  }, [open, editingContact, accountId, reset]);
 
-    const nameValue = watch("name") || "";
-    const emailValue = watch("email");
-    const phoneValue = watch("phone");
+  useEffect(() => {
+    setSubmitError(null);
+  }, [emailValue, phoneValue]);
 
-    useEffect(() => {
-        if (!open) return;
-        setSubmitError(null);
-        const parsedSource = ContactSourcesSchema.safeParse(editingContact?.source);
-        reset({
-            accountId: String(accountId || editingContact?.accountId || ""),
-            name: editingContact?.name || "",
-            email: editingContact?.email || "",
-            // Stored as "+919876543210"; older rows may be "9876543210" (India).
-            phone: toE164(editingContact?.phone),
-            tags: firstTag(editingContact?.tags as string[] | string | null),
-            source: parsedSource.success ? parsedSource.data : "manual",
-            status: editingContact?.status || "subscribed",
-        });
-    }, [open, editingContact, accountId, reset]);
-
-    useEffect(() => {
-        setSubmitError(null);
-    }, [emailValue, phoneValue]);
-
-    const onSubmit = async (data: z.infer<typeof ContactFormSchema>) => {
-        setSubmitError(null);
-        const payload: TCreateContact = {
-            accountId: String(accountId || data.accountId || ""),
-            name: data.name,
-            email: String(data.email || "").trim() || undefined,
-            phone: data.phone,
-            status: data.status,
-            source: data.source,
-            tags: data.tags ? [data.tags] : [],
-        };
-        try {
-            if (isEditing) {
-                const contactId = String(editingContact?.id || editingContact?._id || "");
-                await updateContact(contactId, payload);
-                toastService.success("Contact updated successfully");
-            } else {
-                await createContact(payload);
-                toastService.success("Contact added successfully");
-            }
-        } catch (error) {
-            const err = error as ApiError;
-            const message =
-                err?.status === 409 || /already exists/i.test(err?.message || "")
-                    ? err.message ||
-                      "A contact with this email or phone number already exists."
-                    : err?.message || (isEditing ? "Failed to update contact" : "Failed to add contact");
-            setSubmitError(message);
-            toastService.error(message);
-        }
+  const onSubmit = async (data: z.infer<typeof ContactFormSchema>) => {
+    setSubmitError(null);
+    const payload: TCreateContact = {
+      accountId: String(accountId || data.accountId || ""),
+      name: data.name,
+      email: String(data.email || "").trim() || undefined,
+      phone: data.phone,
+      status: data.status,
+      source: data.source,
+      tags: data.tags ? [data.tags] : [],
     };
+    try {
+      if (isEditing) {
+        await updateContact(String(editingContact?.id || editingContact?._id || ""), payload);
+        toastService.success("Contact updated");
+      } else {
+        await createContact(payload);
+        toastService.success("Contact added");
+      }
+    } catch (error) {
+      const err = error as ApiError;
+      const message =
+        err?.status === 409 || /already exists/i.test(err?.message || "")
+          ? err.message || "A contact with this email or phone number already exists."
+          : err?.message || (isEditing ? "Couldn't update the contact." : "Couldn't add the contact.");
+      setSubmitError(message);
+    }
+  };
 
-    if (!open) return null;
-
-
-    return (
-        <div
-            onClick={() =>
-                setOpen(false)
-            }
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]"
-        >
-            <div
-                onClick={(e) =>
-                    e.stopPropagation()
-                }
-                className="relative w-full max-w-3xl rounded-2xl bg-white shadow-2xl p-8"
-            >
-                <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-2xl font-medium text-gray-800">
-                        {isEditing ? "Edit Contact" : "Create Contact"}
-                    </h2>
-
-                    <button
-                        type="button"
-                        onClick={() =>
-                            setOpen(false)
-                        }
-                        className="text-gray-500 hover:text-gray-700 transition"
-                    >
-                        <X size={28} />
-                    </button>
-                </div>
-
-                <form
-                    onSubmit={handleSubmit(onSubmit)}
-                >
-                    {submitError && (
-                        <Alert variant="destructive" className="mb-6">
-                            <CircleAlert />
-                            <AlertTitle>
-                                {/already exists/i.test(submitError)
-                                    ? "Contact already exists"
-                                    : isEditing
-                                      ? "Could not update contact"
-                                      : "Could not add contact"}
-                            </AlertTitle>
-                            <AlertDescription>{submitError}</AlertDescription>
-                        </Alert>
-                    )}
-                    <div className="grid grid-cols-[200px_1fr] gap-y-4">
-                        {/* Name */}
-                        <label className="text-gray-700 font-medium">
-                            Name{" "}
-                            <span className="text-red-500">
-                                *
-                            </span>
-                        </label>
-
-                        <div>
-                            <input
-                                type="text"
-                                required
-                                placeholder="User Name"
-                                maxLength={100}
-                                {...register("name")}
-                                className="w-full h-14 rounded-lg border border-gray-200 bg-gray-100 px-4 outline-none"
-                            />
-
-                            <div className="flex justify-between mt-2">
-                                {errors.name ? (
-                                    <p className="text-sm text-red-500">
-                                        {
-                                            errors.name
-                                                .message
-                                        }
-                                    </p>
-                                ) : (
-                                    <div />
-                                )}
-
-                                <p className="text-sm text-gray-500">
-                                    {
-                                        nameValue.length
-                                    }
-                                    /100 characters
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Phone */}
-                        <label htmlFor="contact-phone" className="text-gray-700 font-medium">
-                            Mobile Number{" "}
-                            <span className="text-red-500">
-                                *
-                            </span>
-                        </label>
-
-                        <Controller
-                            control={control}
-                            name="phone"
-                            render={({ field, fieldState }) => (
-                                <KyraPhoneField
-                                    id="contact-phone"
-                                    ariaLabel="Mobile number"
-                                    requirement="required"
-                                    placeholder="WhatsApp number"
-                                    value={field.value}
-                                    onChange={(value) => field.onChange(value)}
-                                    error={fieldState.error?.message}
-                                    inputClassName="h-14 rounded-lg border-gray-200 bg-gray-100 px-4"
-                                    triggerClassName="h-14 w-28 rounded-lg border-gray-200 bg-gray-100 px-3"
-                                />
-                            )}
-                        />
-
-                        {/* Email */}
-                        <label className="text-gray-700 font-medium">
-                            Email
-                        </label>
-
-                        <div>
-                            <input
-                                type="email"
-                                {...register(
-                                    "email"
-                                )}
-                                placeholder="Enter email"
-                                className="h-14 w-full rounded-lg border border-gray-200 bg-gray-100 px-4 outline-none"
-                            />
-
-                            {errors.email && (
-                                <p className="mt-2 text-sm text-red-500">
-                                    {
-                                        errors.email
-                                            .message
-                                    }
-                                </p>
-                            )}
-                        </div>
-
-                        {/* Tags */}
-                        <label className="text-gray-700 font-medium">
-                            Tags
-                        </label>
-
-                        <div className="relative">
-                            <select
-                                {...register(
-                                    "tags"
-                                )}
-                                className="w-full h-14 rounded-lg border border-gray-200 bg-gray-100 px-4 appearance-none outline-none"
-                            >
-                                <option value="">
-                                    Select Tags
-                                </option>
-                                <option value="hot">
-                                    Hot
-                                </option>
-                                <option value="warm">
-                                    Warm
-                                </option>
-                                <option value="cold">
-                                    Cold
-                                </option>
-                            </select>
-
-                            <ChevronDown
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
-                                size={18}
-                            />
-                        </div>
-
-                        {/* Source */}
-                        <label className="text-gray-700 font-medium">
-                            Source
-                        </label>
-
-                        <div className="relative">
-                            <select
-                                {...register(
-                                    "source"
-                                )}
-                                required
-                                className="w-full h-14 rounded-lg border border-gray-200 bg-gray-100 px-4 appearance-none outline-none"
-                            >
-                                <option value="">
-                                    Select Source
-                                </option>
-
-                                {sourceOptions.map((option) => (
-                                    <option
-                                        key={
-                                            option.value
-                                        }
-                                        value={
-                                            option.value
-                                        }
-                                    >
-                                        {
-                                            option.label
-                                        }
-                                    </option>
-                                )
-                                )}
-                            </select>
-
-                            <ChevronDown
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
-                                size={18}
-                            />
-                        </div>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="flex justify-end mt-6">
-                        <button
-                            type="submit"
-                            disabled={
-                                !isValid ||
-                                isSubmitting
-                            }
-                            className={`${!isValid || isSubmitting ? "border border-gray-300 bg-gray-300 text-gray-500" : "border border-primary bg-primary hover:bg-primary/90 text-white"}  text-sm px-3 py-1.5 rounded font-medium transition`}>
-                            {isSubmitting
-                                ? isEditing
-                                    ? "Saving..."
-                                    : "Adding..."
-                                : isEditing
-                                  ? "Save Changes"
-                                  : "Add Contact"}
-                        </button>
-
-                    </div>
-                </form>
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && setOpen(false)}>
+      <DialogContent className="border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text)] sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <UserRound className="size-4 text-[var(--ky-text-secondary)]" aria-hidden /> {isEditing ? "Edit contact" : "Add contact"}
+          </DialogTitle>
+          <DialogDescription className="text-[var(--ky-text-secondary)]">Name and mobile number are required. An email lets you add them to email groups and campaigns.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {submitError && (
+            <p role="alert" className="flex items-start gap-2 rounded-xl bg-[var(--ky-danger-bg)] px-4 py-3 text-sm text-[var(--ky-danger)]">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {submitError}
+            </p>
+          )}
+          <div className="space-y-1.5">
+            <label htmlFor="contact-name" className="flex justify-between text-sm font-medium">
+              <span>
+                Name <span className="text-[var(--ky-danger)]">*</span>
+              </span>
+              <span className="text-xs font-normal text-[var(--ky-text-secondary)]">{nameValue.length}/100</span>
+            </label>
+            <input id="contact-name" maxLength={100} placeholder="Ananya Rao" aria-invalid={!!errors.name} {...register("name")} className={INPUT} />
+            {errors.name && <p className="text-xs text-[var(--ky-danger)]">{errors.name.message}</p>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="contact-phone" className="text-sm font-medium">
+                Mobile number <span className="text-[var(--ky-danger)]">*</span>
+              </label>
+              <Controller
+                control={control}
+                name="phone"
+                render={({ field, fieldState }) => (
+                  <KyraPhoneField
+                    id="contact-phone"
+                    ariaLabel="Mobile number"
+                    requirement="required"
+                    placeholder="98765 43210"
+                    value={field.value}
+                    onChange={(value) => field.onChange(value)}
+                    error={fieldState.error?.message}
+                  />
+                )}
+              />
             </div>
-        </div>
-    );
+            <div className="space-y-1.5">
+              <label htmlFor="contact-email" className="text-sm font-medium">
+                Email
+              </label>
+              <input id="contact-email" type="email" placeholder="ananya@company.com" aria-invalid={!!errors.email} {...register("email")} className={INPUT} />
+              {errors.email && <p className="text-xs text-[var(--ky-danger)]">{errors.email.message}</p>}
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Controller control={control} name="source" render={({ field }) => <KyraSelectField id="contact-source" label="Source" options={sourceOptions} value={field.value} onValueChange={field.onChange} />} />
+            <Controller control={control} name="status" render={({ field }) => <KyraSelectField id="contact-status" label="Status" options={[...contactStatusOptions, { label: "Bounced", value: "bounced" }]} value={field.value} onValueChange={field.onChange} />} />
+            <Controller control={control} name="tags" render={({ field }) => <KyraSelectField id="contact-tag" label="Tag" options={TAGS} value={field.value ?? ""} onValueChange={field.onChange} />} />
+          </div>
+          <DialogFooter className={cn("pt-2")}>
+            <KyraButton type="button" variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </KyraButton>
+            <KyraButton type="submit" disabled={!isValid} loading={isSubmitting} loadingText={isEditing ? "Saving…" : "Adding…"}>
+              {isEditing ? "Save changes" : "Add contact"}
+            </KyraButton>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 };
 
 export default ContactPopup;

@@ -10,6 +10,8 @@
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:changed": "vitest run --changed",
+    "test:related": "vitest related --run",
     "test:e2e": "playwright test",
     "preview": "vite preview"
   },

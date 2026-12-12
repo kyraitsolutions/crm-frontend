@@ -12,6 +12,8 @@ import {
   FolderKanban,
   HardDrive,
   History,
+  ListChecks,
+  MessagesSquare,
   Palette,
   ReceiptText,
   ShieldCheck,
@@ -20,6 +22,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -39,6 +42,8 @@ export type TSettingsLink = {
   to: string;
   icon: LucideIcon;
   permission?: string | string[];
+  /** Checked against the user's organisation permissions too (shown before a workspace is open). */
+  orgLevel?: boolean;
   /** Opens in a new tab (live API docs). */
   external?: boolean;
   /** Paths under `to` that are not this settings page (full-screen tools). */
@@ -47,8 +52,10 @@ export type TSettingsLink = {
   match?: string;
 };
 
-/** Live API reference. Set VITE_API_DOCS_URL for another environment. */
-export const API_DOCS_URL = (import.meta.env.VITE_API_DOCS_URL as string | undefined) || "https://api.kyraitsolutions.com/docs";
+/** Live API reference (Swagger, served by the backend at /api/docs). VITE_API_DOCS_URL overrides it. */
+export const apiDocsUrl = (env: { VITE_API_DOCS_URL?: string; VITE_API_URL?: string } = import.meta.env as { VITE_API_DOCS_URL?: string; VITE_API_URL?: string }) =>
+  env.VITE_API_DOCS_URL || `${(env.VITE_API_URL || "https://api.kyraitsolutions.com").replace(/\/+$/, "")}/api/docs`;
+export const API_DOCS_URL = apiDocsUrl();
 export type TSettingsGroup = { id: string; label: string; icon: LucideIcon; links: TSettingsLink[] };
 
 const BASE = `${ROUTES.DASHBOARD}/settings`;
@@ -70,10 +77,20 @@ export const SETTINGS_GROUPS: TSettingsGroup[] = [
     label: "Workspace",
     links: [
       { id: "company", icon: Building2, label: "Company details", to: `${BASE}/company-details`, permission: PERMISSIONS.ORGANIZATION.VIEW },
-      { id: "workspaces", icon: FolderKanban, label: "Workspaces", to: `${BASE}/workspace`, permission: PERMISSIONS.ACCOUNTS.VIEW },
+      { id: "workspaces", icon: FolderKanban, label: "Workspaces", to: `${BASE}/workspace`, permission: PERMISSIONS.ACCOUNTS.VIEW, orgLevel: true },
       { id: "users", icon: Users, label: "Users", to: `${BASE}/users`, permission: PERMISSIONS.TEAMS.VIEW },
       { id: "roles", icon: ShieldCheck, label: "Roles & permissions", to: `${BASE}/roles`, permission: PERMISSIONS.ROLE.VIEW },
-      { id: "configuration", icon: SlidersHorizontal, label: "Configuration", to: `${BASE}/configuration`, permission: PERMISSIONS.CONFIGURATION.VIEW },
+    ],
+  },
+  {
+    // Was one page with tabs; now each part is its own page in the menu.
+    id: "configuration",
+    icon: SlidersHorizontal,
+    label: "Configuration",
+    links: [
+      { id: "lead-statuses", icon: ListChecks, label: "Lead statuses", to: `${BASE}/configuration/lead-statuses`, permission: PERMISSIONS.CONFIGURATION.VIEW },
+      { id: "conversation-statuses", icon: MessagesSquare, label: "Conversation statuses", to: `${BASE}/configuration/conversation-statuses`, permission: PERMISSIONS.CONFIGURATION.VIEW },
+      { id: "automations", icon: Workflow, label: "Automations", to: `${BASE}/configuration/automations`, permission: PERMISSIONS.CONFIGURATION.VIEW },
     ],
   },
   {
@@ -112,10 +129,12 @@ export const SETTINGS_GROUPS: TSettingsGroup[] = [
   },
 ];
 
-export const settingsGroupsFor = (permissions: string[]) =>
+export const settingsGroupsFor = (permissions: string[], orgPermissions: string[] = []) =>
   SETTINGS_GROUPS.map((group) => ({
     ...group,
-    links: group.links.filter((link) => !link.permission || hasPermission(permissions, link.permission)),
+    links: group.links.filter(
+      (link) => !link.permission || hasPermission(link.orgLevel ? [...orgPermissions, ...permissions] : permissions, link.permission),
+    ),
   })).filter((group) => group.links.length > 0);
 
 const norm = (path: string) => path.replace(/\/+$/, "");

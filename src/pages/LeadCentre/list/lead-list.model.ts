@@ -19,7 +19,17 @@ export type TLeadRow = {
   tags?: string[];
   createdAt: string;
   updatedAt: string;
+  /** Earliest open follow-up (on the lead or its chat) and how many are open. */
+  nextFollowUp?: { id: string; title: string; dueAt: string; fromChat: boolean; open: number } | null;
 };
+
+export const FOLLOW_UP_FILTERS = [
+  { value: "overdue", label: "Overdue" },
+  { value: "today", label: "Today" },
+  { value: "week", label: "This week" },
+] as const;
+export type TFollowUpFilter = (typeof FOLLOW_UP_FILTERS)[number]["value"];
+export const followUpLabel = (value: string) => FOLLOW_UP_FILTERS.find((item) => item.value === value)?.label ?? value;
 
 export type TSortKey = "newest" | "oldest" | "name" | "score" | "activity";
 
@@ -31,6 +41,10 @@ export type TLeadListQuery = {
   owner: string[];
   from: string; // yyyy-mm-dd, local
   to: string;
+  /** Leads with an open follow-up overdue / due today / due this week ("" = any). */
+  followUp: TFollowUpFilter | "";
+  /** Leads from one lead form (its id). */
+  form: string;
   sort: TSortKey;
   page: number;
   size: number;
@@ -48,6 +62,8 @@ export const EMPTY_QUERY: TLeadListQuery = {
   owner: [],
   from: "",
   to: "",
+  followUp: "",
+  form: "",
   sort: "newest",
   page: 1,
   size: DEFAULT_SIZE,
@@ -107,6 +123,8 @@ export const queryFromParams = (params: URLSearchParams): TLeadListQuery => {
     owner: list(params, "owner"),
     from: isDay(params.get("from")),
     to: isDay(params.get("to")),
+    followUp: FOLLOW_UP_FILTERS.find((item) => item.value === params.get("due"))?.value ?? "",
+    form: /^[a-f\d]{24}$/i.test(params.get("form") || "") ? (params.get("form") as string) : "",
     sort: sort && SORTS.some((item) => item.key === sort) ? sort : "newest",
     page: Number.isInteger(page) && page > 0 ? page : 1,
     size: (PAGE_SIZES as readonly number[]).includes(size) ? size : DEFAULT_SIZE,
@@ -119,6 +137,8 @@ export const paramsFromQuery = (query: TLeadListQuery) => {
   for (const key of ["status", "stage", "source", "owner"] as const) if (query[key].length) params.set(key, query[key].join(","));
   if (query.from) params.set("from", query.from);
   if (query.to) params.set("to", query.to);
+  if (query.followUp) params.set("due", query.followUp);
+  if (query.form) params.set("form", query.form);
   if (query.sort !== "newest") params.set("sort", query.sort);
   if (query.page > 1) params.set("page", String(query.page));
   if (query.size !== DEFAULT_SIZE) params.set("size", String(query.size));
@@ -142,12 +162,16 @@ export const payloadFromQuery = (query: TLeadListQuery): LeadListPayload => {
     },
     assignedTo: query.owner.length ? query.owner : undefined,
     dateRange: query.from || query.to ? { startDate: query.from ? dayStart(query.from) : null, endDate: query.to ? dayEnd(query.to) : null } : null,
+    followUp: query.followUp || undefined,
+    form: query.form || undefined,
+    // "Today" and "This week" are counted in the viewer's time zone.
+    tzOffset: new Date().getTimezoneOffset(),
     sort: { field: sort.field, order: sort.order },
   };
 };
 
 export const activeFilterCount = (query: TLeadListQuery) =>
-  [query.status, query.stage, query.source, query.owner].filter((values) => values.length).length + (query.from || query.to ? 1 : 0);
+  [query.status, query.stage, query.source, query.owner].filter((values) => values.length).length + (query.from || query.to ? 1 : 0) + (query.followUp ? 1 : 0) + (query.form ? 1 : 0);
 
 // ---------- dates ----------
 
@@ -278,7 +302,7 @@ export const formatPhone = (value?: string) => {
 
 // ---------- columns ----------
 
-export type TColumnId = "phone" | "source" | "stage" | "status" | "owner" | "score" | "activity" | "created";
+export type TColumnId = "phone" | "source" | "stage" | "status" | "owner" | "followUp" | "score" | "activity" | "created";
 
 export const COLUMNS: { id: TColumnId; label: string }[] = [
   { id: "phone", label: "Phone" },
@@ -286,6 +310,7 @@ export const COLUMNS: { id: TColumnId; label: string }[] = [
   { id: "stage", label: "Stage" },
   { id: "status", label: "Status" },
   { id: "owner", label: "Owner" },
+  { id: "followUp", label: "Next follow-up" },
   { id: "score", label: "Score" },
   { id: "activity", label: "Last activity" },
   { id: "created", label: "Created" },

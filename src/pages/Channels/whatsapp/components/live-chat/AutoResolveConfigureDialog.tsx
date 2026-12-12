@@ -1,3 +1,4 @@
+import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,13 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { FEATURE } from "@/constants/subscription.constant";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Link } from "react-router-dom";
@@ -83,7 +77,7 @@ const AutoResolveConfigureDialog = ({
                 <RadioGroupItem value="flow" className="mt-1" />
                 <div>
                   <p className="text-sm font-medium">Chatflow</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-[var(--ky-text-secondary)]">
                     Use a published WhatsApp chatflow to auto-handle chats.
                   </p>
                 </div>
@@ -92,7 +86,7 @@ const AutoResolveConfigureDialog = ({
                 <RadioGroupItem value="ai_agent" className="mt-1" />
                 <div>
                   <p className="text-sm font-medium">AI agent</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-[var(--ky-text-secondary)]">
                     Available on upgraded plans. Uses the configured WhatsApp AI agent.
                   </p>
                 </div>
@@ -104,28 +98,14 @@ const AutoResolveConfigureDialog = ({
             <div className="space-y-2">
               <Label>Published chatflow</Label>
               {publishedFlows.length ? (
-                <Select
-                  value={draft.chatFlowId || ""}
-                  onValueChange={(chatFlowId) =>
+                <KyraCombobox value={draft.chatFlowId || ""} onValueChange={(chatFlowId) =>
                     setDraft((prev) => ({ ...prev, chatFlowId }))
-                  }
-                >
-                  <SelectTrigger className="rounded-xl w-full">
-                    <SelectValue placeholder="Select a chatflow" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {publishedFlows.map((flow) => (
-                      <SelectItem key={flow.id} value={flow.id}>
-                        {flow.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  } options={publishedFlows.map((flow) => ({ value: String(flow.id), label: String(flow.name) }))} aria-label="Chatflow" placeholder="Select a chatflow" />
               ) : (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-[var(--ky-text-secondary)]">
                   No published chatflow yet.{" "}
                   <Link
-                    className="text-teal-800 underline"
+                    className="text-[var(--ky-primary-text)] underline"
                     to="/dashboard/settings/chatflows"
                   >
                     Create a chatflow
@@ -137,7 +117,7 @@ const AutoResolveConfigureDialog = ({
           )}
 
           {draft.mode === "ai_agent" && (
-            <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 space-y-2">
+            <div className="rounded-xl bg-[var(--ky-bg-surface-sunken)] p-3 text-sm text-[var(--ky-text-secondary)] space-y-2">
               {aiAvailable ? (
                 <>
                   <p>
@@ -145,7 +125,7 @@ const AutoResolveConfigureDialog = ({
                     {aiAgent.id ? " and is already configured." : "."}
                   </p>
                   <Link
-                    className="text-teal-800 underline"
+                    className="text-[var(--ky-primary-text)] underline"
                     to="/dashboard/settings/whatsapp/ai-agent"
                   >
                     Configure AI sales agent
@@ -155,7 +135,7 @@ const AutoResolveConfigureDialog = ({
                 <p>
                   Upgrade your plan to enable the WhatsApp AI agent.{" "}
                   <Link
-                    className="text-teal-800 underline"
+                    className="text-[var(--ky-primary-text)] underline"
                     to="/dashboard/settings/subscription"
                   >
                     View subscription
@@ -181,7 +161,7 @@ const AutoResolveConfigureDialog = ({
                 <RadioGroupItem value="working_hours" className="mt-0.5" />
                 <span>
                   <span className="font-medium">During working hours</span>
-                  <span className="block text-xs text-gray-500">
+                  <span className="block text-xs text-[var(--ky-text-secondary)]">
                     Welcome message stays off. Off-hours quick response can still run.
                   </span>
                 </span>
@@ -190,7 +170,7 @@ const AutoResolveConfigureDialog = ({
                 <RadioGroupItem value="off_hours" className="mt-0.5" />
                 <span>
                   <span className="font-medium">Outside working hours</span>
-                  <span className="block text-xs text-gray-500">
+                  <span className="block text-xs text-[var(--ky-text-secondary)]">
                     Off-hours message stays off. Working-hours welcome can still run.
                   </span>
                 </span>
@@ -199,13 +179,13 @@ const AutoResolveConfigureDialog = ({
                 <RadioGroupItem value="always" className="mt-0.5" />
                 <span>
                   <span className="font-medium">Always</span>
-                  <span className="block text-xs text-gray-500">
+                  <span className="block text-xs text-[var(--ky-text-secondary)]">
                     Welcome and off-hours messages stay off because this resolver replies instead.
                   </span>
                 </span>
               </label>
             </RadioGroup>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-[var(--ky-text-secondary)]">
               Chatflow and AI agent cannot run in the same window. Only one resolver is active at a time.
             </p>
           </div>
@@ -216,7 +196,7 @@ const AutoResolveConfigureDialog = ({
             Cancel
           </Button>
           <Button
-            className="rounded-xl bg-teal-900 hover:bg-teal-900/80"
+            className="rounded-xl bg-[var(--ky-brand-solid)] hover:bg-[var(--ky-primary-hover)]"
             disabled={saving || !canEnable}
             onClick={() =>
               onSave({

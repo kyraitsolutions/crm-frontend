@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { LIVE_CHAT_SOCKET_EVENTS } from "@/constants/socketEvent.constatn";
 import type { ApiError } from "@/types";
+import { useSocketEvent } from "@/websocket/socket.hook";
 
 import { leadService, type TLeadSummary } from "../services/lead.service";
 import { useLeadsStore } from "../store/lead.store";
-import { paramsFromQuery, payloadFromQuery, queryFromParams, type TLeadListQuery, type TLeadRow } from "./lead-list.model";
+import { paramsFromQuery, payloadFromQuery, queryFromParams, type TFollowUpFilter, type TLeadListQuery, type TLeadRow } from "./lead-list.model";
 
 type TState = {
   rows: TLeadRow[];
   total: number;
   totalPages: number;
   statusCounts: Record<string, number>;
+  /** Leads with a follow-up overdue / today / this week (every other filter applied). */
+  followUpCounts: Partial<Record<TFollowUpFilter, number>>;
   /** Cards: totals with every filter except status and stage. */
   summary: TLeadSummary | null;
   loading: boolean;
@@ -29,7 +33,7 @@ export function useLeadList(accountId: string | null | undefined) {
   const query = useMemo(() => queryFromParams(params), [params]);
   const queryKey = params.toString();
 
-  const [state, setState] = useState<TState>({ rows: [], total: 0, totalPages: 1, statusCounts: {}, summary: null, loading: true, initial: true, error: null });
+  const [state, setState] = useState<TState>({ rows: [], total: 0, totalPages: 1, statusCounts: {}, followUpCounts: {}, summary: null, loading: true, initial: true, error: null });
   const requestId = useRef(0);
   const liveVersion = useLeadsStore((store) => store.liveVersion);
 
@@ -60,7 +64,7 @@ export function useLeadList(accountId: string | null | undefined) {
         const data = (response.data ?? {}) as unknown as {
           docs?: TLeadRow[];
           pagination?: { totalDocs?: number; totalPages?: number };
-          counts?: { status?: Record<string, number> };
+          counts?: { status?: Record<string, number>; followUp?: Partial<Record<TFollowUpFilter, number>> };
           summary?: TLeadSummary;
         };
         setState({
@@ -68,6 +72,7 @@ export function useLeadList(accountId: string | null | undefined) {
           total: data.pagination?.totalDocs ?? 0,
           totalPages: Math.max(1, data.pagination?.totalPages ?? 1),
           statusCounts: data.counts?.status ?? {},
+          followUpCounts: data.counts?.followUp ?? {},
           summary: data.summary ?? null,
           loading: false,
           initial: false,
@@ -95,6 +100,18 @@ export function useLeadList(accountId: string | null | undefined) {
     const timer = window.setTimeout(() => void load(true), 400);
     return () => window.clearTimeout(timer);
   }, [liveVersion, load]);
+
+  // A follow-up was added, moved or done (here, in the inbox or by a teammate): refresh the
+  // Next follow-up column and the Overdue / Today / This week counts, a little debounced.
+  const followUpTimer = useRef<number | undefined>(undefined);
+  useSocketEvent(
+    LIVE_CHAT_SOCKET_EVENTS.FOLLOW_UPS.CHANGED,
+    useCallback(() => {
+      window.clearTimeout(followUpTimer.current);
+      followUpTimer.current = window.setTimeout(() => void load(true), 600);
+    }, [load]),
+  );
+  useEffect(() => () => window.clearTimeout(followUpTimer.current), []);
 
   // Past the last page (after filtering or deleting): go to the last one.
   useEffect(() => {

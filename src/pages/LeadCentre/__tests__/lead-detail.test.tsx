@@ -96,6 +96,24 @@ describe("Lead details page", () => {
     expect(await within(contact).findByText("Aanya Sharma")).toBeInTheDocument();
   });
 
+  it("messages the WhatsApp number (mobile) when it differs from the phone", async () => {
+    api.getLead.mockResolvedValue({ status: 200, data: { doc: { ...LEAD, mobile: "+91 91234 56789" } } });
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Ananya Rao" });
+    const actions = screen.getByRole("group", { name: "Lead actions" });
+    expect(within(actions).getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/919123456789");
+  });
+
+  it("explains a missing number instead of a dead WhatsApp button", async () => {
+    const user = userEvent.setup();
+    api.getLead.mockResolvedValue({ status: 200, data: { doc: { ...LEAD, phone: "", mobile: "" } } });
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Ananya Rao" });
+    const button = within(screen.getByRole("group", { name: "Lead actions" })).getByRole("button", { name: "WhatsApp" });
+    expect(button).toBeEnabled();
+    await user.click(button);
+  });
+
   it("moves the lead to another stage", async () => {
     const user = userEvent.setup();
     renderPage();

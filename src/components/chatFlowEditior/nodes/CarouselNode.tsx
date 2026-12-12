@@ -38,7 +38,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
 
   return (
     <motion.div
-      className="w-90 bg-gray-100 rounded-xl shadow-lg border overflow-hidden"
+      className="w-90 bg-[var(--ky-bg-surface-sunken)] rounded-xl shadow-lg border overflow-hidden"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -52,7 +52,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
       <div className="p-2 space-y-2">
         {/* BODY TEXT */}
         {payload?.interactive?.body?.text && (
-          <pre className="text-sm text-gray-700 whitespace-pre-wrap px-3 bg-white rounded-xl font-medium shadow-xs p-2">
+          <pre className="text-sm text-[var(--ky-text)] whitespace-pre-wrap px-3 bg-[var(--ky-bg-surface)] rounded-xl font-medium shadow-xs p-2">
             {payload.interactive.body.text}
           </pre>
         )}
@@ -63,7 +63,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
           <button
             onClick={handlePrev}
             disabled={index === 0}
-            className={`absolute left-1 top-1/2 -translate-y-1/2 z-10 p-1 rounded-full bg-white shadow 
+            className={`absolute left-1 top-1/2 -translate-y-1/2 z-10 p-1 rounded-full bg-[var(--ky-bg-surface)] shadow 
           ${index === 0 ? "opacity-30 cursor-not-allowed" : ""}`}
           >
             <ChevronLeft size={16} />
@@ -73,7 +73,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
           <button
             onClick={handleNext}
             disabled={index === maxIndex}
-            className={`absolute right-1 top-1/2 -translate-y-1/2 z-10 p-1 rounded-full bg-white shadow 
+            className={`absolute right-1 top-1/2 -translate-y-1/2 z-10 p-1 rounded-full bg-[var(--ky-bg-surface)] shadow 
           ${index === maxIndex ? "opacity-30 cursor-not-allowed" : ""}`}
           >
             <ChevronRight size={16} />
@@ -103,7 +103,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
                   return (
                     <div
                       key={i}
-                      className="min-w-75 bg-white rounded-xl border shadow-sm overflow-hidden flex flex-col"
+                      className="min-w-75 bg-[var(--ky-bg-surface)] rounded-xl border shadow-sm overflow-hidden flex flex-col"
                     >
                       {/* IMAGE / VIDEO */}
                       {header ? (
@@ -122,7 +122,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
                           )}
                         </div>
                       ) : (
-                        <div className="w-full h-40 flex justify-center items-center object-cover rounded-t-xl text-gray-400">
+                        <div className="w-full h-40 flex justify-center items-center object-cover rounded-t-xl text-[var(--ky-text-secondary)]">
                           <Image size={60} />
                         </div>
                       )}
@@ -130,12 +130,12 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
                       {/* CONTENT */}
                       <div className="p-2 flex flex-col justify-between flex-1">
                         {/* BODY */}
-                        <pre className="text-sm text-gray-800 whitespace-pre-wrap">
+                        <pre className="text-sm text-[var(--ky-text)] whitespace-pre-wrap">
                           {card.body?.text}
                         </pre>
 
                         {/* ACTION */}
-                        <div className="mt-3 border-t border-gray-300 pt-2">
+                        <div className="mt-3 border-t border-[var(--ky-border-strong)] pt-2">
                           {/* URL BUTTON */}
                           {isUrlButton && (
                             <Button className="actions-btn w-full">
