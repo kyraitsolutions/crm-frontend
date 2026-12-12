@@ -73,7 +73,7 @@ function StatusPill({ active }: { active: boolean }) {
   );
 }
 
-const PAGE_SIZE = 20;
+// const PAGE_SIZE = 20;
 
 export default function Webhook() {
   const accountId = String(useAuthStore((s) => s.accountId) ?? "");

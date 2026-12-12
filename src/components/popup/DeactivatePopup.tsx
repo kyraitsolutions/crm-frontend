@@ -1,4 +1,3 @@
-import React from "react";
 import { Button } from "../ui/button";
 import { useNavigate } from "react-router-dom";
 import { AuthStoreManager } from "@/stores";
@@ -7,7 +6,7 @@ import { FaSignOutAlt } from "react-icons/fa";
 
 const DeactivatePopup = () => {
   const navigate = useNavigate();
-  
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">

@@ -38,17 +38,14 @@ const TokenPopup: React.FC<TokenPopupProps> = ({
     if (!tokenName) return;
     try {
       setLoading(true);
-      const response = await webhookService.generateToken(String(accountId), {
+      const res = await webhookService.create(String(accountId), {
         name: tokenName,
       });
-      console.log(response.data.doc.token);
-      if (response.status === 201) {
-        setToken(response.data.doc.token);
+      if (res?.token) {
+        setToken(res.token);
         setPopupType("success");
         onCreated?.();
       }
-
-      console.log(response?.data?.doc);
     } catch (error) {
       console.error("Error", error);
     } finally {
