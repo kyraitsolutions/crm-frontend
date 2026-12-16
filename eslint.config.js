@@ -9,6 +9,7 @@ export default defineConfig([
   globalIgnores([
     "dist",
     "e2e",
+    "docs/user-guide",
     "playwright-report",
     "test-results",
     "vitest.config.ts",
