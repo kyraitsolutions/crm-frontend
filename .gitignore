@@ -27,3 +27,10 @@ dist-ssr
 # Playwright output
 /test-results/
 /playwright-report/
+
+# User guide capture: app build and Playwright output
+/docs/user-guide/.app-build/
+/docs/user-guide/.capture-output/
+# Generated guide output: rebuild with the commands in docs/user-guide/README.md
+/docs/user-guide/shots/
+/docs/user-guide/*.pdf

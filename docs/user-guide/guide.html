@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Kyra CRM · User guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --brand: #d6336c;
+    --brand-soft: #fdecf2;
+    --ink: #0f172a;
+    --text: #334155;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --tip: #ecfdf5;
+    --tip-line: #10b981;
+    --note: #eff6ff;
+    --note-line: #3b82f6;
+    --warn: #fffbeb;
+    --warn-line: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10pt/1.55 Inter, Arial, sans-serif; color: var(--text); }
+  h1, h2, h3 { font-family: Montserrat, Inter, Arial, sans-serif; color: var(--ink); line-height: 1.25; }
+  h1 { font-size: 20pt; margin: 0 0 4mm; }
+  h2 { font-size: 13pt; margin: 8mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin: 0 0 1mm; }
+  b, strong { color: var(--ink); font-weight: 600; }
+  a { color: var(--brand); text-decoration: none; }
+  .ui { font-weight: 600; color: var(--ink); background: #f1f5f9; border: 1px solid var(--line); border-radius: 4px; padding: 0 1.2mm; white-space: nowrap; }
+  .path { color: var(--muted); font-size: 9pt; }
+
+  /* Cover */
+  .cover { height: 263mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+  .cover .band { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #831843 100%); color: #fff; border-radius: 6mm; padding: 18mm 14mm; }
+  .cover .logo { display: flex; align-items: center; gap: 3mm; font: 700 16pt Montserrat, sans-serif; }
+  .cover .logo span { display: grid; place-items: center; width: 11mm; height: 11mm; border-radius: 3mm; background: var(--brand); }
+  .cover h1 { color: #fff; font-size: 30pt; margin: 22mm 0 4mm; }
+  .cover .sub { font-size: 12pt; color: #e2e8f0; max-width: 140mm; }
+  .cover .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .cover .meta div { border: 1px solid var(--line); border-radius: 3mm; padding: 4mm; }
+  .cover .meta b { display: block; font-size: 8pt; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin-bottom: 1mm; }
+  .cover img.hero { width: 100%; border-radius: 3mm; margin-top: 10mm; box-shadow: 0 6mm 14mm rgba(0,0,0,.35); }
+
+  /* Chapters */
+  section.chapter { break-before: page; }
+  section.chapter > h1 { display: flex; align-items: baseline; gap: 3mm; padding-bottom: 3mm; border-bottom: 2px solid var(--brand); }
+  section.chapter > h1::before { content: attr(data-num); color: var(--brand); font-size: 14pt; }
+  .lead { font-size: 11pt; color: var(--ink); margin-bottom: 4mm; }
+
+  /* Screenshots */
+  figure { margin: 3mm 0 5mm; break-inside: avoid; }
+  .frame { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 2.5mm; box-shadow: 0 1mm 3mm rgba(15,23,42,.08); }
+  .frame img { display: block; width: 100%; }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1.5mm; }
+  .mark-box { position: absolute; border: 2px solid var(--brand); border-radius: 6px; box-shadow: 0 0 0 3px rgba(214,51,108,.18); }
+  .badge { position: absolute; transform: translate(-45%, -55%); width: 6mm; height: 6mm; border-radius: 50%; background: var(--brand); color: #fff; font: 700 8.5pt/6mm Inter, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff, 0 1mm 2mm rgba(0,0,0,.25); }
+  .badge.static { position: static; display: inline-block; transform: none; width: 4.6mm; height: 4.6mm; font-size: 7pt; line-height: 4.6mm; margin-right: 2mm; box-shadow: none; }
+  ol.legend { list-style: none; padding: 0; margin: 2mm 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5mm 6mm; font-size: 9pt; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .two figure { margin-top: 0; }
+
+  /* Callout boxes */
+  .tip, .note, .warn { border-left: 3px solid; border-radius: 2mm; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm; break-inside: avoid; font-size: 9.5pt; }
+  .tip { background: var(--tip); border-color: var(--tip-line); }
+  .note { background: var(--note); border-color: var(--note-line); }
+  .warn { background: var(--warn); border-color: var(--warn-line); }
+  .tip b:first-child, .note b:first-child, .warn b:first-child { display: block; margin-bottom: .5mm; }
+
+  /* Steps */
+  ol.steps { counter-reset: s; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 8mm; margin-bottom: 1.6mm; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 5mm; height: 5mm; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font: 700 8pt/5mm Inter, sans-serif; text-align: center; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 1.8mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--ink); font-weight: 600; }
+
+  /* Contents */
+  .toc { break-after: page; }
+  #toc-list { list-style: none; padding: 0; }
+  #toc-list li { padding: 2.2mm 0; border-bottom: 1px solid var(--line); }
+  #toc-list a { color: var(--ink); font-weight: 600; font-size: 11pt; }
+  #toc-list .num { display: inline-block; width: 9mm; color: var(--brand); }
+  #toc-list .subs { display: block; padding-left: 9mm; font-size: 8.5pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ===================================================================== COVER -->
+<div class="cover">
+  <div class="band">
+    <div class="logo"><span>K</span>Kyra</div>
+    <h1>Kyra CRM<br />User guide</h1>
+    <p class="sub">How to sign in, work your leads, reply to customers, run WhatsApp and email campaigns, and set up your workspace. Step by step, with screenshots.</p>
+    <img class="hero" src="shots/dashboard.jpg" alt="" />
+  </div>
+  <div class="meta">
+    <div><b>For</b>Everyone in your team who uses Kyra CRM day to day, and workspace owners.</div>
+    <div><b>Covers</b>All screens available as of December 2026.</div>
+    <div><b>About the pictures</b>Sample data. Names of the signed-in user, phone numbers and email addresses are blurred.</div>
+  </div>
+</div>
+
+<!-- ===================================================================== CONTENTS -->
+<div class="toc">
+  <h1>Contents</h1>
+  <ol id="toc-list"></ol>
+  <div class="note"><b>How to read this guide</b>Pink numbered circles on a screenshot match the numbered list under it. Button and menu names are shown like this: <span class="ui">Add lead</span>. A path such as <span class="path">Settings › Workspace › Users</span> means: open Settings, then Workspace, then Users.</div>
+</div>
+
+<!-- ===================================================================== 1 -->
+<section class="chapter" id="getting-started">
+  <h1 data-num="1">Getting started</h1>
+  <p class="lead">Kyra CRM runs in your web browser (Chrome, Edge, Safari or Firefox). There is nothing to install. Your company gives you the web address to open.</p>
+
+  <h2>Sign in</h2>
+  <figure data-shot="login"><figcaption>The sign-in screen.</figcaption></figure>
+  <ol class="steps">
+    <li>Type the <b>work email</b> your account was created with, and your <b>password</b>. Click <span class="ui">Show</span> if you want to check what you typed.</li>
+    <li>Tick <span class="ui">Remember me</span> on your own computer to stay signed in for 30 days (7 days without it). Leave it off on a shared computer.</li>
+    <li>Click <span class="ui">Sign in</span>. If your company uses Google accounts, you can click <span class="ui">Continue with Google</span> instead.</li>
+  </ol>
+
+  <h3>Sign in with a one-time code (no password)</h3>
+  <div class="two">
+    <figure data-shot="login-otp"><figcaption>Sign in with OTP.</figcaption></figure>
+    <div>
+      <ol class="steps">
+        <li>On the sign-in screen click <span class="ui">Sign in with OTP instead</span>.</li>
+        <li>Enter your work email and click <span class="ui">Send code</span>.</li>
+        <li>Open the email from Kyra and type the six-digit code. The code expires after a few minutes; click <span class="ui">Resend</span> to get a new one.</li>
+      </ol>
+      <div class="note"><b>Phone codes</b>The Phone option is shown but SMS codes are not switched on yet. Use Email.</div>
+    </div>
+  </div>
+
+  <h3>Forgot your password</h3>
+  <div class="two">
+    <figure data-shot="forgot-password"><figcaption>Password recovery.</figcaption></figure>
+    <div>
+      <ol class="steps">
+        <li>Click <span class="ui">Forgot password?</span> on the sign-in screen.</li>
+        <li>Enter your work email and click <span class="ui">Send reset link</span>.</li>
+        <li>Open the email and click the link (or type the code it contains).</li>
+        <li>Choose a new password: at least 8 characters with upper- and lower-case letters, a number and a special character. The meter turns green when it is strong enough.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>Create an account</h2>
+  <figure data-shot="register"><figcaption>Create account. The card on the left fills in as you type.</figcaption></figure>
+  <p>Click <span class="ui">New to Kyra? Create account</span>. Fill in your name, work email, phone (pick the country flag first) and a password, accept the Terms, then click <span class="ui">Create account</span>.</p>
+  <div class="tip"><b>Joining an existing team?</b>You don't need to create an account. Ask the workspace owner to invite you: you'll get an email with an <b>Accept invitation</b> link that sets up your access.</div>
+
+  <h2>Set up your workspace (first sign-in only)</h2>
+  <figure data-shot="onboarding-personal"><figcaption>Workspace setup, step 1 of 4. The preview on the right shows what you have entered.</figcaption></figure>
+  <p>The first time a new company signs in, Kyra asks four short questions. It takes about 3 minutes.</p>
+  <ol class="steps">
+    <li><b>Personal information</b>: your name, phone, role and an optional profile photo. Click <span class="ui">Upload photo</span> to pick a picture from your computer (PNG, JPG or WebP, up to 5 MB).</li>
+    <li><b>Company information</b>: company name, website, address, tax ID (GSTIN for India) and currency.</li>
+    <li><b>Workspace goals</b>: tick what you want to use Kyra for. Clicking <span class="ui">Continue</span> here creates your workspace.</li>
+    <li><b>Connect channels</b>: connect WhatsApp, Instagram, Facebook or a website chatbot now, or click <span class="ui">Skip for now</span>. You can invite your team at the end.</li>
+  </ol>
+  <div class="tip"><b>Your progress is saved</b>Each <span class="ui">Continue</span> saves what you've entered. If you close the browser, sign in again (on any device) and you'll be back on the same step.</div>
+
+  <h2>Finding your way around</h2>
+  <figure data-shot="dashboard"><figcaption>The main screen. The menu is on the left; the top bar is the same on every page.</figcaption></figure>
+  <h3>The main menu (left)</h3>
+  <table>
+    <tr><th style="width:28%">Section</th><th>What's in it</th></tr>
+    <tr><td><b>Home</b></td><td>Dashboard (your key numbers) and Inbox (all customer chats).</td></tr>
+    <tr><td><b>CRM</b></td><td>Leads Centre, Contacts and Lead Forms.</td></tr>
+    <tr><td><b>Marketing</b></td><td>WhatsApp Marketing and Email Marketing (click to open their sub-menus).</td></tr>
+    <tr><td><b>Automation</b></td><td>Chatbots, Chatflows and the AI Agent.</td></tr>
+    <tr><td><b>Channels</b></td><td>Settings for your WhatsApp number, Instagram and Telegram.</td></tr>
+    <tr><td><b>Bottom</b></td><td>Notifications, Settings, your plan and usage, and your account menu (profile, log out).</td></tr>
+  </table>
+  <p>The workspace name at the top of the menu (<b>Northstar</b> in the pictures) shows which workspace you're in. Click it to switch to another workspace. Click the <span class="ui">⇤</span> button next to the logo to fold the menu to icons and get more room.</p>
+  <p>You only see the menu items your role allows. If something in this guide is missing for you, ask your workspace owner to check your role (<a href="#settings">chapter 10</a>).</p>
+
+  <h3>The top bar</h3>
+  <ul>
+    <li><b>Search</b>: find any page, setting, lead or contact. Press <span class="ui">Ctrl K</span> (<span class="ui">⌘ K</span> on a Mac) to jump to it.</li>
+    <li><span class="ui">+ Add</span>: quickly add a lead, contact and more.</li>
+    <li><b>Sun / moon</b>: switch between light and dark mode.</li>
+    <li><b>Bell</b>: your notifications, with the number of unread ones.</li>
+    <li><b>Your initials</b>: open your profile.</li>
+  </ul>
+  
+    <figure data-shot="search"><figcaption>Search shows matching leads, contacts and pages as you type. Use ↑ ↓ and Enter.</figcaption></figure>
+    <figure data-shot="notifications-bell"><figcaption>The notification panel. Filter by Leads, Chats, Email, Campaigns or System.</figcaption></figure>
+  <p>In the notification panel click a notification to open the lead or chat. <span class="ui">Mark all read</span> clears the count; the gear icon opens your notification settings (<a href="#settings">chapter 10</a>). <span class="ui">View all notifications</span> opens the full Notifications page with search.</p>
+</section>
+
+<!-- ===================================================================== 2 -->
+<section class="chapter" id="dashboard">
+  <h1 data-num="2">Dashboard</h1>
+  <p class="lead">The dashboard shows how your workspace is doing at a glance: leads, chats, messages and conversions for the period you pick.</p>
+  <figure data-nomenu data-shot="dashboard" data-marks="3,4"><figcaption>Dashboard: date range and key numbers.</figcaption></figure>
+  <ul>
+    <li><b>Pick a period</b> with <span class="ui">Today</span>, <span class="ui">Last 7 days</span>, <span class="ui">Last 30 days</span> or <span class="ui">Last 90 days</span>. Each card shows the change compared with the period before (green is better, red is worse).</li>
+    <li><b>Big numbers</b> are shortened (for example 1.2L or 34.6Cr). Hover over a number to see the exact value.</li>
+    <li><span class="ui">Refresh</span> loads the latest figures.</li>
+  </ul>
+  <h3>Choose any dates</h3>
+  <figure data-nomenu data-shot="date-range-picker"><figcaption>The calendar: presets on the left, or type a start and end date.</figcaption></figure>
+  <p>Click the date button (it shows the current range), choose a preset such as <span class="ui">This month</span>, or click a start day and an end day in the calendar. You can also type dates into <b>Start date</b> and <b>End date</b>. Click <span class="ui">Apply</span>. The same calendar is used in the Leads Centre and Activity log.</p>
+  <h3>Charts and lists</h3>
+  <figure data-nomenu data-shot="dashboard-lower"><figcaption>Further down: leads over time, leads by source, funnel, busiest hours and recent activity.</figcaption></figure>
+  <ul>
+    <li><b>Leads over time</b>: this period (solid line) against the previous one (dashed).</li>
+    <li><b>Leads by source</b>: where leads come from (WhatsApp, web forms, ads…) and how many were won.</li>
+    <li><b>Lead funnel</b>: how many leads reach each stage.</li>
+    <li><b>Busiest hours</b>: when customers write to you, to plan who is online.</li>
+    <li><b>Recent leads</b> and <b>Recent conversations</b>: click one to open it.</li>
+    <li><b>Alerts</b>: chats waiting more than an hour, WhatsApp reply windows about to close, failed messages and overdue follow-ups.</li>
+    <li><b>Agent performance</b>: leads assigned to and won by each teammate.</li>
+  </ul>
+</section>
+
+<!-- ===================================================================== 3 -->
+<section class="chapter" id="leads">
+  <h1 data-num="3">Leads Centre</h1>
+  <p class="lead">Every enquiry, from WhatsApp, your website, ads, chatbots or added by hand, becomes a lead here. Use it to qualify leads, assign them and follow up.</p>
+  <figure data-nomenu data-shot="leads"><figcaption><span class="path">CRM › Leads Centre</span></figcaption></figure>
+  <h2>Reading the list</h2>
+  <ul>
+    <li><b>Summary cards</b> at the top: Total, Open, Contacted, Follow up and Converted. Click a card to show only those leads.</li>
+    <li><b>Table columns</b>: name and email, phone, source (WhatsApp, Instagram, Meta and Google Ads show their logo), stage, status, owner, <b>next follow-up</b>, score and last activity.</li>
+    <li>Change a lead's <b>stage</b> right in the row, without opening it.</li>
+    <li><span class="ui">Columns</span> hides or shows columns. Rows per page (10 to 100) are at the bottom.</li>
+  </ul>
+  <h2>Search, filter and sort</h2>
+  <figure data-nomenu data-shot="leads-filters"><figcaption>The Filters panel, with a count next to each choice.</figcaption></figure>
+  <ul>
+    <li>Type in the search box to find a lead by name, email, phone or company. Press <span class="ui">/</span> to jump to it.</li>
+    <li><span class="ui">Filters</span>: status, stage, source and owner (including <b>Unassigned</b>). Click <span class="ui">Show N results</span>.</li>
+    <li><span class="ui">Assigned to</span>: show one person's leads, or Unassigned.</li>
+    <li><span class="ui">Any date</span>: leads created in a period (same calendar as the dashboard).</li>
+    <li><b>Follow-ups</b> chips: <span class="ui">Overdue</span>, <span class="ui">Today</span>, <span class="ui">This week</span>. Start your day with <b>Overdue</b>.</li>
+  </ul>
+  <div class="tip"><b>Share a filtered list</b>Filters are kept in the web address. Copy the address to share exactly the same list with a teammate. Going back from a lead returns you to the same filtered page.</div>
+
+  <h2>Work on many leads at once</h2>
+  <figure data-nomenu data-shot="leads-bulk" data-crop="0.55,1"><figcaption>Two leads selected: the bar at the bottom offers Assign, Change stage and Export.</figcaption></figure>
+  <p>Tick the box at the start of each row (or the box in the header for the whole page, then <span class="ui">Select all</span>). Use the bar that appears to <span class="ui">Assign</span> the leads to a teammate, <span class="ui">Change stage</span>, or <span class="ui">Export</span> them.</p>
+
+  <h2>Reports and exports</h2>
+  <ul>
+    <li><span class="ui">Download report</span>: a PDF of the current filtered list, with totals, leads per day and breakdowns by stage, status, source and owner.</li>
+    <li><span class="ui">Export</span>: a spreadsheet file of the leads.</li>
+  </ul>
+
+  <h2>Add a lead</h2>
+  <figure data-nomenu data-shot="lead-add" data-crop="0,0.72"><figcaption><span class="ui">Add lead</span> opens this form.</figcaption></figure>
+  <ol class="steps">
+    <li>Click <span class="ui">Add lead</span> (or <span class="ui">+ Add</span> in the top bar).</li>
+    <li>Fill in <b>Full name</b>, <b>Email</b> and <b>Phone</b> (required). Pick the country code first; WhatsApp needs it to message the lead.</li>
+    <li>Add company, website, WhatsApp number and any <b>Custom fields</b> (click <span class="ui">+ Add Field</span>).</li>
+    <li>Choose the <b>Stage</b>, <b>Status</b> and <b>Source</b>, then save.</li>
+  </ol>
+  <p>To add many leads from a spreadsheet, click <span class="ui">Import CSV</span> and choose the file from your computer (see <a href="#files">Adding files from your computer</a>).</p>
+
+  <h2>Lead details</h2>
+  <figure data-nomenu data-shot="lead-detail"><figcaption>Click a lead's name to open its page.</figcaption></figure>
+  <ul>
+    <li><b>Quick actions</b>: <span class="ui">WhatsApp</span> opens the lead's chat in the Inbox, <span class="ui">Call</span> dials the number, <span class="ui">Email</span> opens the email window (<a href="#email">chapter 8</a>).</li>
+    <li><b>Stage bar</b>: click a stage to move the lead. Done stages get a tick.</li>
+    <li><b>Contact info</b>: click any field (name, company, email, phone…) to edit it. <b>Enter</b> saves, <b>Esc</b> cancels. Change the <b>Owner</b> from the dropdown.</li>
+    <li><b>Notes</b>: write a note, choose its type (Note, Call, WhatsApp, Email, Message) and click <span class="ui">Add note</span> (or <b>Ctrl + Enter</b>). Tabs show Activity, Notes, WhatsApp, Calls and Emails.</li>
+    <li><b>Follow-ups</b>: add a reminder with a date and time. It shows in the Leads Centre's <b>Next follow-up</b> column and on the linked chat.</li>
+    <li><b>AI summary</b>: when available, a short summary of the lead with Hot / Warm / Cold and a suggested next step.</li>
+  </ul>
+</section>
+
+<!-- ===================================================================== 4 -->
+<section class="chapter" id="inbox">
+  <h1 data-num="4">Inbox (live chat)</h1>
+  <p class="lead">All customer conversations, from WhatsApp and your website chatbot, in one place. Reply, assign chats to teammates, add notes and set follow-ups.</p>
+  <figure data-nomenu data-shot="inbox"><figcaption><span class="path">Home › Inbox</span>: conversations on the left, the chat in the middle, the customer's profile on the right.</figcaption></figure>
+  <h2>The conversation list</h2>
+  <ul>
+    <li><b>Channel tabs</b>: All, WhatsApp, Web.</li>
+    <li><b>Views</b>: <span class="ui">Unassigned</span>, <span class="ui">Mine</span>, <span class="ui">All</span>, <span class="ui">Unread</span>.</li>
+    <li><b>Reply window</b>: <span class="ui">Active</span>, <span class="ui">Expiring</span> (closing soon, most urgent first) and <span class="ui">Expired</span>.</li>
+    <li>Search finds names and message text.</li>
+  </ul>
+  <h2>Replying</h2>
+  <ol class="steps">
+    <li>Click a conversation. Type in the <b>Reply</b> box at the bottom and press <span class="ui">Send</span>. <b>Ctrl + Enter</b> sends and closes the chat.</li>
+    <li>Type <b>/</b> to insert a saved reply (see <a href="#whatsapp">chapter 7</a>).</li>
+    <li>Use the icons under the box for emoji, attaching a file from your computer, voice notes and <span class="ui">Template</span>.</li>
+    <li>Switch to <b>Internal note</b> to write something only your team can see.</li>
+  </ol>
+  <div class="warn"><b>WhatsApp's 24-hour rule</b>You can reply freely for 24 hours after the customer's last message. The green pill (<b>20h left</b>) and the <b>Reply window</b> bar count down. After that, WhatsApp only allows <b>approved templates</b>: click <span class="ui">Template</span>, pick one, fill in any blanks and send.</div>
+  <p>If a teammate is handling a chat you'll see <b>"… is handling this chat"</b> with <span class="ui">Ask to take over</span>. A message that fails shows <b>Message not sent</b> with the reason and <span class="ui">Retry</span>.</p>
+  <h2>Chat header and profile</h2>
+  <ul>
+    <li><b>Status</b> (Open, Pending, Closed) and <b>assignee</b> menus, <b>follow-up</b> (calendar icon), <b>call</b>, and more options (hand back to bot, block, delete).</li>
+    <li><b>Profile</b> (right): reply-window countdown, the linked <b>lead</b> (or a button to create one), follow-ups, details and tags. Notes, shared files and previous chats are further down.</li>
+  </ul>
+</section>
+
+<!-- ===================================================================== 5 -->
+<section class="chapter" id="contacts">
+  <h1 data-num="5">Contacts</h1>
+  <p class="lead">Everyone you can reach by email or WhatsApp. Select people to email them, message them, or add them to an email group.</p>
+  <figure data-nomenu data-shot="contacts"><figcaption><span class="path">CRM › Contacts</span></figcaption></figure>
+  <ul>
+    <li>Search by name, phone or email. Filter by <b>source</b> and <b>status</b> (Subscribed, Unsubscribed, Bounced).</li>
+    <li><span class="ui">Add contact</span> adds one person. <span class="ui">Import</span> adds many from a file.</li>
+    <li>Click a name to open the contact's page: emails sent and opened, timeline, groups and quick actions.</li>
+  </ul>
+  <h2>Email or message a selection</h2>
+  <figure data-nomenu data-shot="contacts-selected" data-crop="0,0.62"><figcaption>With people selected, the pink bar offers Email, WhatsApp and Add to email group.</figcaption></figure>
+  <p>Tick the people you want. Click <span class="ui">Email</span> or <span class="ui">Add to email group</span>, name a new group (or pick one), then <span class="ui">Write the email</span> to start a campaign for that group. <span class="ui">WhatsApp</span> sends them a WhatsApp message.</p>
+
+  <h2 id="contact-import">Import contacts from a file</h2>
+  <p>You can import a <b>.csv</b> or <b>.xlsx</b> file (for example exported from Excel or another CRM). The first row should hold column names such as <i>Name, Mobile, Email</i>.</p>
+  <figure data-nomenu data-shot="import-upload"><figcaption>Step 1: Upload. Drag the file here, or click to choose it from your computer.</figcaption></figure>
+  <ol class="steps">
+    <li>Go to <span class="path">Contacts › Import</span>.</li>
+    <li><b>Drag and drop</b> the file from your folder (File Explorer on Windows, Finder on Mac) onto the box, <b>or</b> click the box: your computer's file window opens. Find the file, select it and click <span class="ui">Open</span>.</li>
+    <li>Wait for the upload bar to finish. You can cancel while it uploads.</li>
+  </ol>
+  <figure data-nomenu data-shot="import-map"><figcaption>Step 2: Map columns. Check each column of your file goes to the right Kyra field.</figcaption></figure>
+  <ol class="steps" style="counter-reset: s 3">
+    <li>Kyra suggests which column is the name, phone and email. Change any that are wrong, or choose <b>Ignore</b> for columns you don't need.</li>
+    <li>Pick the <b>Default country</b>: phone numbers without a country code are read as numbers from this country.</li>
+    <li>Choose what to do with people who already exist (skip, update, or fill empty fields only), then <span class="ui">Continue to review</span>.</li>
+  </ol>
+  <figure data-nomenu data-shot="import-review"><figcaption>Step 3: Review. How many rows are valid, which have problems, and how many already exist.</figcaption></figure>
+  <ol class="steps" style="counter-reset: s 6">
+    <li>Read the summary. Rows with problems (for example an invalid phone number) are skipped and listed so you can fix them.</li>
+    <li>Click <span class="ui">Start import</span>. It's safe to leave the page: the import continues and you're notified when it's done.</li>
+  </ol>
+</section>
+
+<!-- ===================================================================== 6 -->
+<section class="chapter" id="lead-forms">
+  <h1 data-num="6">Lead forms</h1>
+  <p class="lead">Build a form, put it on your website or share its link. Every response becomes a lead in the Leads Centre automatically.</p>
+  <figure data-nomenu data-shot="lead-forms"><figcaption><span class="path">CRM › Lead Forms</span>: each card shows responses and the last response.</figcaption></figure>
+  <ul>
+    <li>The <b>Live</b> switch turns a form on or off. A form that is off shows visitors a "closed" message.</li>
+    <li>Click the number of <b>Responses</b> to see those leads in the Leads Centre.</li>
+    <li><span class="ui">Share</span>: copy the link, copy the embed code for your website, or open the form.</li>
+  </ul>
+  <h2>Build or edit a form</h2>
+  <figure data-nomenu data-shot="lead-form-builder"><figcaption>Left: fields to add. Middle: the form as visitors see it. Right: settings and embed.</figcaption></figure>
+  <ol class="steps">
+    <li>Click <span class="ui">New form</span>, or <span class="ui">Edit</span> on a form.</li>
+    <li>Turn contact fields on or off (name, email, phone, company, message) and add your own: short text, long text, dropdown, checkbox or consent.</li>
+    <li>Click a field in the middle to change its label, placeholder, choices and whether it's required. Move it up or down, or remove it.</li>
+    <li>On the right set the title, button text, thank-you message, what happens after submitting (for example <b>Chat on WhatsApp</b>), and who new leads go to.</li>
+    <li>Click <span class="ui">Save</span>, then <span class="ui">Open form</span> to try it.</li>
+  </ol>
+  <figure data-shot="lead-form-public" data-crop="0,0.8"><figcaption>What visitors see when they open the form link.</figcaption></figure>
+</section>
+
+<!-- ===================================================================== 7 -->
+<section class="chapter" id="whatsapp">
+  <h1 data-num="7">WhatsApp marketing</h1>
+  <p class="lead">Send approved WhatsApp templates to many contacts at once and see who received, read and replied.</p>
+  <h2>Overview</h2>
+  <figure data-nomenu data-shot="wa-overview"><figcaption><span class="path">Marketing › WhatsApp Marketing › Overview</span></figcaption></figure>
+  <p>Shows your sending number's <b>quality rating</b> and <b>daily messaging limit</b>, how many contacts you can reach, and messages sent, delivered, read, replied, failed and opted out for 7, 30 or 90 days. <span class="ui">Download PDF</span> saves a report.</p>
+  <h2>Campaigns</h2>
+  <figure data-nomenu data-shot="wa-campaigns" data-crop="0,0.62"><figcaption>The campaign list with status tabs (Drafts, Scheduled, Sending, Sent, Paused, Failed).</figcaption></figure>
+  <p>The <b>⋯</b> menu on a campaign opens its report, or lets you edit, pause, resume, cancel or delete it.</p>
+  <h3>Create a campaign</h3>
+  <figure data-nomenu data-shot="wa-campaign-create"><figcaption>Create WhatsApp campaign. The step bar at the top ticks off each finished part.</figcaption></figure>
+  <ol class="steps">
+    <li>Click <span class="ui">New campaign</span>. Give it a name.</li>
+    <li><b>Audience</b>: all contacts, contacts by source or tag, or a follow-up list. Keep <b>Skip people who opted out</b> on. <b>Will receive</b> shows the real count.</li>
+    <li><b>Template</b>: pick an approved Marketing template and fill in its blanks (variables), for example the customer's name.</li>
+    <li><b>Preview</b>: check the message as it will look on a phone.</li>
+    <li><b>Schedule</b>: <span class="ui">Send now</span> or pick a date and time. The cost estimate is shown before you send.</li>
+  </ol>
+  <figure data-nomenu data-shot="wa-campaign-create-2"><figcaption>Further down: template, phone preview and schedule with the cost estimate.</figcaption></figure>
+  <p>Your work is saved as a draft as you go; click <span class="ui">Save draft</span> to finish later.</p>
+  <h3>Campaign report</h3>
+  <figure data-nomenu data-shot="wa-campaign-report"><figcaption>Sent → delivered → read → replied, failure reasons and every recipient's status.</figcaption></figure>
+  <p><span class="ui">Retarget unread</span> sends a follow-up to people who didn't read the message. <span class="ui">Retry failures</span> resends messages that failed for a reason that can be retried.</p>
+  <h2>Templates</h2>
+  <figure data-nomenu data-shot="wa-templates" data-crop="0,0.72"><figcaption>Templates: approved, in review and rejected, with how each one performs.</figcaption></figure>
+  <p>WhatsApp (Meta) must approve a template before you can send it in a campaign or after the 24-hour window. Click the eye icon to preview, <span class="ui">Use</span> to start a campaign with it, or <span class="ui">Create template</span> to write a new one (approval usually takes up to a day).</p>
+  <h2>WhatsApp channel settings</h2>
+  <figure data-nomenu data-shot="wa-settings-overview"><figcaption><span class="path">Channels › WhatsApp › Overview</span>: connection and account health.</figcaption></figure>
+  <p>Check that your number is <b>connected</b> and <b>receiving messages</b>, and see its quality rating and limits. If something needs attention, a <span class="ui">Fix now</span> button explains what to do.</p>
+  <h3>Saved replies</h3>
+  <figure data-nomenu data-shot="wa-canned" data-crop="0,0.55"><figcaption>Saved replies your team can insert in any chat with "/" and the shortcut.</figcaption></figure>
+  <p>Click <span class="ui">New reply</span>, give it a name and a shortcut (for example <b>/price_list</b>), and choose the type: text, image, video, audio or document. For a file, click the upload area and choose it from your computer; a preview appears before you save.</p>
+  <h3>Opt-in and opt-out keywords</h3>
+  <p>Set the words customers send to stop marketing messages (for example <b>Stop</b>) or to allow them again (<b>Allow</b>), and the automatic reply for each. Opted-out contacts are skipped in campaigns.</p>
+</section>
+
+<!-- ===================================================================== 8 -->
+<section class="chapter" id="email">
+  <h1 data-num="8">Email marketing and sending emails</h1>
+  <p class="lead">Send one email to a lead, or a campaign to a whole group, and see opens, clicks and bounces.</p>
+  <h2>Send an email to one person</h2>
+  <figure data-nomenu data-shot="email-compose"><figcaption>The email window opens at the bottom right, like Gmail. A PDF from the computer is attached.</figcaption></figure>
+  <ol class="steps">
+    <li>On a lead or contact page click <span class="ui">Email</span>.</li>
+    <li>Check <b>To</b> (add <b>Cc</b> / <b>Bcc</b> if needed), type a <b>Subject</b> and your message.</li>
+    <li>To <b>attach a file</b>, click the paperclip and choose the file from your computer, or drag the file onto the window. Up to 7 MB in total.</li>
+    <li>Optional: <span class="ui">Write with AI</span> drafts or rewrites the text; <span class="ui">Insert template</span> uses a saved template; your signature is added automatically.</li>
+    <li>Click <span class="ui">Send</span>. You have 5 seconds to <span class="ui">Undo</span>. Use the arrow next to Send to <b>schedule</b> it for later.</li>
+  </ol>
+  <div class="tip"><b>Keep working while you write</b>Minimise the window to a bar and come back later; your draft is kept.</div>
+
+  <h2>Email overview</h2>
+  <figure data-nomenu data-shot="email-overview"><figcaption><span class="path">Marketing › Email Marketing › Overview</span></figcaption></figure>
+  <p>Emails sent, delivered, open rate, click rate, bounces, unsubscribes and spam complaints, with a <b>Deliverability</b> score. A healthy account keeps bounces under 2% and complaints under 0.1%. <span class="ui">Download PDF</span> saves a report.</p>
+
+  <h2>Create an email campaign</h2>
+  <figure data-nomenu data-shot="email-campaign-create"><figcaption>New campaign: five short steps. Your draft is saved as you go.</figcaption></figure>
+  <ol class="steps">
+    <li><b>Setup</b>: subject line, preview text (the grey line shown after the subject in inboxes), sender name and reply-to address.</li>
+    <li><b>Audience</b>: one or more groups, filters, or everyone. The count updates as you choose.</li>
+    <li><b>Content</b>: write the email or start from a template. Add pictures, links and buttons from the insert bar.</li>
+    <li><b>Review</b>: a checklist, desktop and phone preview, and a <b>test send</b> to up to 5 addresses. Always send yourself a test.</li>
+    <li><b>Send</b> now, or schedule a date and time.</li>
+  </ol>
+  <h3>Campaign report</h3>
+  <figure data-nomenu data-shot="email-campaign-report"><figcaption>Recipients, delivered, opened, clicked, bounced and unsubscribed, plus opens over time.</figcaption></figure>
+  <p>Tabs show each <b>Recipient</b>'s timeline, <b>Bounces</b> with the reason, and the <b>Email</b> as sent. <span class="ui">Export</span> downloads the results.</p>
+
+  <h2>Groups (mailing lists)</h2>
+  <figure data-nomenu data-shot="email-groups" data-crop="0,0.55"><figcaption>Groups. Click New group to create your first list.</figcaption></figure>
+  <ol class="steps">
+    <li>Click <span class="ui">New group</span>, give it a name (for example "December offer") and a colour.</li>
+    <li>Add people in one of four ways: <b>upload a CSV or Excel file</b> from your computer (up to 10 MB), paste a <b>Google Sheet</b> link (shared as "anyone with the link"), <b>paste a list</b> of addresses, or <b>pick from Contacts</b>.</li>
+    <li>Match the columns (email, name…) and confirm.</li>
+    <li>Click <span class="ui">Check addresses</span>: each address is marked Working, Risky, Not working or Unknown. Remove the ones that aren't working before you send, to protect your sending reputation.</li>
+  </ol>
+
+  <h2>Templates and signatures</h2>
+  <figure data-nomenu data-shot="email-templates" data-crop="0,0.75"><figcaption>Email templates with their results.</figcaption></figure>
+  <p>Save emails you send often as templates. Each card shows how often it was sent and its open and click rates. Use <span class="ui">Use in a campaign</span>, <span class="ui">Edit</span>, <span class="ui">Duplicate</span> or delete from the card.</p>
+  <p><span class="path">Email Marketing › Signatures</span>: create up to 10 signatures (name, title, phone, logo, links) and choose a default; it's added to every new email.</p>
+  <div class="note"><b>Other email pages</b><b>Automations</b> send emails automatically (for example a welcome series when someone joins a group). <b>Deliverability</b> shows the DNS records to send from your own domain. <b>Suppression</b> lists addresses that won't be emailed (unsubscribed, bounced or added by hand).</div>
+</section>
+
+<!-- ===================================================================== 9 -->
+<section class="chapter" id="automation">
+  <h1 data-num="9">Automation: chatbots, chatflows and the AI agent</h1>
+  <p class="lead">Answer customers automatically, day and night, and hand over to your team when needed.</p>
+  <h2>Chatbots (website chat)</h2>
+  <figure data-nomenu data-shot="chatbots" data-crop="0,0.6"><figcaption><span class="path">Automation › Chatbots</span></figcaption></figure>
+  <p>Each card is a chat window for a website. Use the switch to turn it on or off. The <b>⋯</b> menu copies the <b>install code</b> to paste into your website.</p>
+  <figure data-nomenu data-shot="chatbot-builder"><figcaption>The chatbot builder with a live preview on the right.</figcaption></figure>
+  <p>Work through the sections at the top: <b>Basics</b> (name, which chatflow it runs), <b>Look</b> (colours), <b>Launcher</b> (the round button), <b>Messages</b>, <b>Behaviour</b>, <b>Branding</b> and <b>Install</b>. The preview updates as you change things. Click <span class="ui">Save changes</span>.</p>
+  <h2>Chatflows</h2>
+  <figure data-nomenu data-shot="chatflow-editor"><figcaption>The flow editor. Each box is a step; lines show where the conversation goes next.</figcaption></figure>
+  <p>A chatflow is the conversation your chatbot or WhatsApp auto-reply follows: questions, buttons, collecting a name or phone number, and handing over to a person. Click <span class="ui">Add step</span>, connect the steps, then <span class="ui">Save draft</span>. Click <span class="ui">Make live</span> when you're happy. <span class="ui">Draft with AI</span> builds a first version from a description.</p>
+  <h2>AI agent</h2>
+  <figure data-nomenu data-shot="ai-agent"><figcaption><span class="path">Automation › AI Agent</span>. Test chat on the right.</figcaption></figure>
+  <ul>
+    <li><b>Profile</b>: the agent's name, your business, greeting and description.</li>
+    <li><b>Voice</b>: tone and reply length. <b>Skills</b> and <b>Actions</b>: what it may do (capture a lead, book, hand over).</li>
+    <li><b>Knowledge</b>: what it knows. Add a web page (<span class="ui">Crawl page</span>), <span class="ui">Upload file</span> from your computer (for example a price list PDF) or <span class="ui">Paste text</span>.</li>
+    <li>Try it in the <b>test chat</b>, then click <span class="ui">Go live</span>. Changes stay in <b>Draft</b> until you do.</li>
+  </ul>
+  <figure data-nomenu data-shot="ai-agent-knowledge" data-crop="0,0.6"><figcaption>Knowledge: each source shows Ready or Processing.</figcaption></figure>
+</section>
+
+<!-- ===================================================================== 10 -->
+<section class="chapter" id="settings">
+  <h1 data-num="10">Settings</h1>
+  <p class="lead">Click <b>Settings</b> at the bottom of the main menu. The settings menu opens beside it, in groups: Account, Workspace, Configuration, Integrations, Developer space, Data and Billing. What you see depends on your role.</p>
+
+  <h2>Your profile</h2>
+  <figure data-nomenu data-shot="settings-profile" data-crop="0,0.6"><figcaption><span class="path">Settings › Account › Profile</span></figcaption></figure>
+  <p>Change your name, phone and time zone (used for dates, reports and the greeting). Click <span class="ui">Change photo</span> to choose a picture from your computer (PNG, JPG or WebP, up to 5 MB). Click <span class="ui">Save changes</span>. Your sign-in email can't be changed here.</p>
+
+  <h2>Appearance</h2>
+  <figure data-nomenu data-shot="settings-appearance" data-crop="0,0.6"><figcaption>Light, Dark or System, and 10 brand colours, with a live preview.</figcaption></figure>
+  <p>The choice applies straight away and is saved on this device.</p>
+
+  <h2>Notifications</h2>
+  <figure data-nomenu data-shot="settings-notifications"><figcaption>Choose, for each event, how you hear about it.</figcaption></figure>
+  <p>For each event (new lead, lead assigned, new message, campaign finished…) turn on or off: <b>In-app</b> (the bell), <b>Pop-up</b>, <b>Sound</b>, <b>Browser</b> notification (when Kyra is in a background tab) and <b>Email</b>. You can also pick a notification sound, set <b>quiet hours</b>, and send yourself a test. Click <span class="ui">Save preferences</span>.</p>
+  <div class="note"><b>Browser notifications blocked?</b>Click the padlock icon left of the web address, set <b>Notifications</b> to <b>Allow</b>, and reload the page.</div>
+
+  <h2>Company details</h2>
+  <figure data-nomenu data-shot="settings-company" data-crop="0,0.6"><figcaption><span class="path">Settings › Workspace › Company details</span></figcaption></figure>
+  <p>Company name and logo (click <span class="ui">Upload logo</span> and choose a PNG, JPG or WebP up to 5 MB; a square image looks best), industry, size, website, tax ID, currency, address and policy links.</p>
+
+  <h2>Team: users and roles</h2>
+  <figure data-nomenu data-shot="settings-users" data-crop="0,0.55"><figcaption><span class="path">Settings › Workspace › Users</span></figcaption></figure>
+  <ol class="steps">
+    <li>Click <span class="ui">Invite user</span>, enter their email and choose a role (for example Account manager or Sales agent).</li>
+    <li>They receive an email with an <b>Accept invitation</b> link. New people set a password when they accept.</li>
+    <li>Use the <b>⋯</b> menu on a row to edit someone's role or remove them. The owner can't be removed.</li>
+  </ol>
+  <figure data-nomenu data-shot="settings-roles" data-crop="0,0.7"><figcaption><span class="path">Settings › Workspace › Roles &amp; permissions</span></figcaption></figure>
+  <p>Pick a role, then tick what it can do in each module: view, create, edit, delete, export, import, send. Click <span class="ui">Save permissions</span>. Built-in roles are read-only; the owner can add custom roles with <span class="ui">New role</span>.</p>
+
+  <h2>Workspaces</h2>
+  <figure data-nomenu data-shot="settings-workspaces" data-crop="0,0.5"><figcaption>Each workspace has its own leads, inbox, channels and team.</figcaption></figure>
+  <p>Use separate workspaces for separate brands or branches. <span class="ui">Create workspace</span> adds one (your plan sets how many). <span class="ui">Open workspace</span> switches to it. Deleting asks you to type the workspace name first; you can't delete the one you're in.</p>
+
+  <h2>Configuration</h2>
+  <figure data-nomenu data-shot="settings-lead-statuses" data-crop="0,0.55"><figcaption><span class="path">Settings › Configuration › Lead statuses</span></figcaption></figure>
+  <ul>
+    <li><b>Lead statuses</b> and <b>Conversation statuses</b>: the stages your leads and chats move through. <span class="ui">Add status</span>, rename, recolour, or <b>drag</b> the handle to reorder. The order is used everywhere (lists, filters, the stage bar, the dashboard funnel).</li>
+    <li><b>Automations</b>: "when this happens, do that", for example "when a lead comes from Facebook, assign it to Kabir and create a follow-up". Click <span class="ui">Create automation</span> and follow the steps.</li>
+  </ul>
+
+  <h2>Integrations</h2>
+  <figure data-nomenu data-shot="settings-integrations" data-crop="0,0.7"><figcaption><span class="path">Settings › Integrations › Apps &amp; marketplace</span></figcaption></figure>
+  <p>See what's connected (WhatsApp Business, Facebook Pages &amp; Lead Ads, Instagram, website chat, lead forms, webhooks, email). <span class="ui">Connect</span> opens the setup; <span class="ui">Manage</span> shows the details of a connection. Items marked <b>Coming soon</b> aren't available yet.</p>
+
+  <h2>Webhooks (for your developer)</h2>
+  <figure data-nomenu data-shot="settings-webhooks" data-crop="0,0.62"><figcaption><span class="path">Settings › Developer space › Webhooks</span></figcaption></figure>
+  <p>Lets your website or other software send leads straight into Kyra. Click <span class="ui">Create token</span>, copy the token (it's shown in full only once) and give it with the webhook address and code samples to your developer. Pause or delete a token at any time.</p>
+
+  <h2>Data: storage, recycle bin and activity log</h2>
+  <figure data-nomenu data-shot="settings-storage"><figcaption><span class="path">Settings › Data › Storage</span>: records per module and media files by type.</figcaption></figure>
+  <p><b>Upload files</b> to keep documents, photos, videos or audio in your workspace (for example brochures to send in chats):</p>
+  <ol class="steps">
+    <li>Click <span class="ui">Upload files</span> in <b>Media files</b>.</li>
+    <li>Your computer's file window opens. Select one or more files (hold <b>Ctrl</b>, or <b>⌘</b> on a Mac, to pick several) and click <span class="ui">Open</span>.</li>
+    <li>A progress bar shows the upload, then Kyra checks the file. It appears in its type's list.</li>
+  </ol>
+  <figure data-nomenu data-shot="settings-storage-upload"><figcaption>A file uploading (top), and the Documents list opened below.</figcaption></figure>
+  <p>To delete a file, hover over it and click the bin icon: <b>Move to recycle bin</b> (can be restored for 30 days) or <b>Delete forever</b>.</p>
+  
+    <figure data-nomenu data-shot="settings-recycle-bin" data-crop="0,0.4"><figcaption>Recycle bin: restore, or delete for good.</figcaption></figure>
+    <figure data-nomenu data-shot="settings-activity" data-crop="0,0.4"><figcaption>Activity log: who changed what, and when.</figcaption></figure>
+  <p><b>Recycle bin</b>: deleted conversations, contacts and files stay here for 30 days. Select items and click <span class="ui">Restore</span>, or delete them forever. <b>Activity log</b>: search and filter every change made in the workspace.</p>
+
+  <h2>Plan and billing</h2>
+  
+    <figure data-nomenu data-shot="settings-my-plan" data-crop="0,0.62"><figcaption>My plan: renewal date and usage this month.</figcaption></figure>
+    <figure data-nomenu data-shot="settings-plans" data-crop="0,0.5"><figcaption>Subscription plans: monthly or yearly.</figcaption></figure>
+  <p><span class="path">Settings › Billing › My plan</span> shows your plan, when it renews and how much of each allowance (emails, WhatsApp messages, leads, seats…) you've used. <span class="ui">Manage plan</span> opens the plans, where you can upgrade and pay online.</p>
+</section>
+
+<!-- ===================================================================== 11 -->
+<section class="chapter" id="files">
+  <h1 data-num="11">Adding files from your computer</h1>
+  <p class="lead">Several places in Kyra take a file from your computer. They all work the same way.</p>
+  <h2>Two ways to add a file</h2>
+  <h3>A. Click the upload button</h3>
+  <ol class="steps">
+    <li>Click the button or box (<span class="ui">Upload photo</span>, <span class="ui">Upload files</span>, the paperclip, or "click to choose a file").</li>
+    <li>Your computer's file window opens: <b>File Explorer</b> on Windows, <b>Finder</b> on a Mac.</li>
+    <li>Go to the folder with your file. Common places: <b>Desktop</b>, <b>Downloads</b>, <b>Documents</b>. Use the search box at the top of the window if you can't find it.</li>
+    <li>Click the file once to select it (hold <b>Ctrl</b> on Windows or <b>⌘</b> on a Mac to select several where allowed) and click <span class="ui">Open</span>.</li>
+  </ol>
+  <h3>B. Drag and drop</h3>
+  <ol class="steps">
+    <li>Open the folder with your file in File Explorer or Finder, next to the browser.</li>
+    <li>Press and hold on the file, drag it onto the upload box (or the email window) in Kyra, and let go when the box highlights.</li>
+  </ol>
+  <div class="tip"><b>Files on your phone</b>Kyra works in the phone's browser too. Tapping an upload button lets you pick from Photos, Files or the camera.</div>
+
+  <h2>Where you can upload, and the limits</h2>
+  <table>
+    <tr><th style="width:34%">Where</th><th style="width:33%">File types</th><th>Size limit</th></tr>
+    <tr><td>Profile photo (Settings › Profile, onboarding)</td><td>PNG, JPG, WebP</td><td>5 MB</td></tr>
+    <tr><td>Company logo (Settings › Company details)</td><td>PNG, JPG, WebP</td><td>5 MB</td></tr>
+    <tr><td>Contacts import</td><td>.csv, .xlsx</td><td>Shown on the upload screen</td></tr>
+    <tr><td>Leads import (Leads Centre › Import CSV)</td><td>.csv</td><td>Shown on the upload screen</td></tr>
+    <tr><td>Email group import</td><td>.csv, .xlsx (or a Google Sheet link)</td><td>10 MB</td></tr>
+    <tr><td>Email attachments (email window)</td><td>Common document and image types</td><td>7 MB in total per email</td></tr>
+    <tr><td>Pictures inside an email</td><td>PNG, JPG, GIF, WebP</td><td>2 MB each</td></tr>
+    <tr><td>WhatsApp saved replies</td><td>Image: JPG, PNG · Video · Audio · Document</td><td>Image 5 MB · video and audio 16 MB · document 100 MB</td></tr>
+    <tr><td>Storage › Media files</td><td>Photos, videos, audio, documents</td><td>Photos 5 MB · audio 16 MB · videos and documents 100 MB</td></tr>
+    <tr><td>AI agent knowledge</td><td>Documents such as PDF or text</td><td>Shown on the upload screen</td></tr>
+  </table>
+
+  <h2>Preparing a spreadsheet for import</h2>
+  <ul>
+    <li>Put column names in the <b>first row</b> (for example <i>Name, Mobile, Email, City</i>). One person per row.</li>
+    <li>Phone numbers: include the country code (+91…) if your list has numbers from several countries. Otherwise choose the <b>Default country</b> when importing.</li>
+    <li>In Excel use <span class="path">File › Save As › CSV UTF-8</span> if a .csv is required, so names with accents or Indian scripts are kept.</li>
+    <li>Remove empty rows and totals at the bottom of the sheet.</li>
+  </ul>
+</section>
+
+<!-- ===================================================================== 12 -->
+<section class="chapter" id="help">
+  <h1 data-num="12">Tips and troubleshooting</h1>
+  <table>
+    <tr><th style="width:38%">Problem</th><th>What to do</th></tr>
+    <tr><td>I can't see a menu item or button from this guide</td><td>Your role doesn't include it. Ask your workspace owner to check <span class="path">Settings › Roles &amp; permissions</span>.</td></tr>
+    <tr><td>I'm in the wrong workspace</td><td>Click the workspace name at the top of the main menu and pick the right one.</td></tr>
+    <tr><td>I can't reply to a WhatsApp chat, only send a template</td><td>The 24-hour window has closed. Send an approved template; when the customer replies, the window opens again.</td></tr>
+    <tr><td>A message shows "Message not sent"</td><td>Read the reason under it, fix it (for example the file is too large) and click <span class="ui">Retry</span>.</td></tr>
+    <tr><td>A WhatsApp template can't be used</td><td>Only <b>Approved</b> templates can be sent. Check its status in Templates; rejected ones show the reason.</td></tr>
+    <tr><td>Import says some rows are invalid</td><td>Open the review list, fix those rows in your spreadsheet (usually phone numbers) and import them again.</td></tr>
+    <tr><td>An upload fails</td><td>Check the file type and size in <a href="#files">chapter 11</a>, and that your internet connection is working.</td></tr>
+    <tr><td>I don't get notifications</td><td>Check <span class="path">Settings › Notifications</span>, quiet hours, and that your browser allows notifications for Kyra.</td></tr>
+    <tr><td>Everything looks too dark or too light</td><td>Click the sun / moon button in the top bar, or choose a mode in <span class="path">Settings › Appearance</span>.</td></tr>
+    <tr><td>The page looks out of date</td><td>Reload the page (<b>F5</b>, or <b>⌘ R</b> on a Mac).</td></tr>
+  </table>
+  <h2>Keyboard shortcuts</h2>
+  <table>
+    <tr><th style="width:38%">Keys</th><th>Does</th></tr>
+    <tr><td><b>Ctrl K</b> / <b>⌘ K</b></td><td>Jump to search</td></tr>
+    <tr><td><b>/</b> in the Leads Centre</td><td>Jump to the lead search box</td></tr>
+    <tr><td><b>/</b> in a chat</td><td>Insert a saved reply</td></tr>
+    <tr><td><b>Ctrl + Enter</b></td><td>Send the message and close the chat · add a note · send an email</td></tr>
+    <tr><td><b>Enter</b> / <b>Esc</b> while editing a field</td><td>Save / cancel</td></tr>
+    <tr><td><b>Esc</b></td><td>Close a panel, menu or the email window</td></tr>
+  </table>
+  <div class="note"><b>Need more help?</b>Contact your Kyra administrator or the Kyra support team.</div>
+</section>
+
+</body>
+</html>
