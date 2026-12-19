@@ -72,6 +72,18 @@ describe("form helpers", () => {
     expect(Object.keys(errors).sort()).toEqual(["avatarUrl", "backgroundColor", "brandLabelText", "name"]);
   });
 
+  it("checks tracking ids and saves them upper-case", () => {
+    const form = { ...fromApi(null), name: "Bot" };
+    const bad = validate({ ...form, config: { ...form.config, trackEvents: true, gtmId: "UA-1", ga4MeasurementId: "<x>" } });
+    expect(bad.gtmId).toBeTruthy();
+    expect(bad.ga4MeasurementId).toBeTruthy();
+    const good = { ...form, config: { ...form.config, trackEvents: true, gtmId: " gtm-ab12cd3 ", ga4MeasurementId: "g-abc123def4" } };
+    expect(validate(good).gtmId).toBeUndefined();
+    const payload = toPayload(good) as { config: { gtmId: string; ga4MeasurementId: string } };
+    expect(payload.config.gtmId).toBe("GTM-AB12CD3");
+    expect(payload.config.ga4MeasurementId).toBe("G-ABC123DEF4");
+  });
+
   it("picks readable text and builds install code", () => {
     expect(readableOn("#FFFFFF")).toBe("#111827");
     expect(readableOn("#111827")).toBe("#FFFFFF");

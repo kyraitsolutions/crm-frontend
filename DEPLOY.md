@@ -51,6 +51,8 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 ### 2.3 Notes for this release
 
+- Chatbots → Tracking (`fix/chatbot-tracking`): needs the backend's `fix/chatbot-tracking` live
+  first, or the Tracking settings are dropped on save.
 - Users keep their session: the sign-in cookie and its name are unchanged.
 - Theme preference moves from `_kyra-auth-mode` to `_kyra-theme-mode` automatically.
 

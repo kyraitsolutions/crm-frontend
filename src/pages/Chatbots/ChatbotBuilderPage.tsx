@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  BarChart3,
   Bot,
   Check,
   Code2,
@@ -66,6 +67,7 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon; saved?: boolean }
   { id: "messages", label: "Messages", icon: MessageSquareText },
   { id: "behaviour", label: "Behaviour", icon: Settings2 },
   { id: "branding", label: "Branding", icon: Sparkles },
+  { id: "tracking", label: "Tracking", icon: BarChart3 },
   { id: "install", label: "Install", icon: Code2, saved: true },
 ];
 
@@ -395,6 +397,48 @@ export function ChatbotBuilderPage() {
                           disabled={!form.config.enableBrandLabel}
                           error={errors.brandLabelText}
                         />
+                      </div>
+                    )}
+                  </div>
+                </Card>
+
+                {/* Tracking */}
+                <Card id="cb-section-tracking" title="Tracking" icon={BarChart3} className="scroll-mt-20">
+                  <div className="space-y-4">
+                    <ToggleRow
+                      id="cb-track"
+                      label="Send chat events to Google Analytics"
+                      hint="Opens, conversations, messages, option clicks, leads and finished chats go to your website's Google Tag Manager or GA4. No names, emails or phone numbers are sent."
+                      checked={form.config.trackEvents}
+                      onChange={(v) => setConfig({ trackEvents: v })}
+                    />
+                    {form.config.trackEvents && (
+                      <div className="grid gap-4 rounded-xl border border-[var(--ky-border)] p-4 @3xl:grid-cols-2">
+                        <TextField
+                          id="cb-gtmId"
+                          label="Google Tag Manager container id"
+                          requirement="optional"
+                          value={form.config.gtmId}
+                          onChange={(v) => setConfig({ gtmId: v })}
+                          placeholder="GTM-ABC1234"
+                          maxLength={16}
+                          error={errors.gtmId}
+                        />
+                        <TextField
+                          id="cb-ga4Id"
+                          label="GA4 measurement id"
+                          requirement="optional"
+                          value={form.config.ga4MeasurementId}
+                          onChange={(v) => setConfig({ ga4MeasurementId: v })}
+                          placeholder="G-ABC123DEF4"
+                          maxLength={20}
+                          error={errors.ga4MeasurementId}
+                        />
+                        <p className={cn(MUTED, "text-xs @3xl:col-span-2")}>
+                          Already have Google Tag Manager or GA4 on your website? Leave these empty: events go to it on their own.
+                          Events are named <code>kyra_chat_open</code>, <code>kyra_chat_close</code>, <code>kyra_chat_start</code>,{" "}
+                          <code>kyra_chat_message</code>, <code>kyra_chat_option</code>, <code>kyra_chat_lead</code> and <code>kyra_chat_end</code>.
+                        </p>
                       </div>
                     )}
                   </div>

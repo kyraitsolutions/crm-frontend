@@ -41,6 +41,10 @@ export type TChatbotConfig = {
   brandLabelText: string;
   enableBrandLabel: boolean;
   showTypingIndicator: boolean;
+  /** Send chat events to the website's Google Tag Manager / GA4. */
+  trackEvents: boolean;
+  gtmId: string;
+  ga4MeasurementId: string;
 };
 
 export type TChatbotConversation = {
@@ -118,6 +122,9 @@ export const CHATBOT_DEFAULTS: TChatbotForm = {
     brandLabelText: "",
     enableBrandLabel: false,
     showTypingIndicator: true,
+    trackEvents: false,
+    gtmId: "",
+    ga4MeasurementId: "",
   },
   conversation: {
     showWelcomeMessage: true,
@@ -179,14 +186,22 @@ export function toPayload(form: TChatbotForm) {
       avatarUrl: form.theme.avatarUrl.trim(),
       launcherLabel: form.theme.launcherLabel.trim(),
     },
-    config: { ...form.config, brandLabelText: form.config.brandLabelText.trim() },
+    config: {
+      ...form.config,
+      brandLabelText: form.config.brandLabelText.trim(),
+      gtmId: form.config.gtmId.trim().toUpperCase(),
+      ga4MeasurementId: form.config.ga4MeasurementId.trim().toUpperCase(),
+    },
     conversation: form.conversation,
   };
 }
 
 export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-export type TChatbotErrors = Partial<Record<"name" | "avatarUrl" | "backgroundColor" | "userMessageColor" | "messageColor" | "brandLabelText", string>>;
+export type TChatbotErrors = Partial<Record<"name" | "avatarUrl" | "backgroundColor" | "userMessageColor" | "messageColor" | "brandLabelText" | "gtmId" | "ga4MeasurementId", string>>;
+
+export const GTM_ID = /^GTM-[A-Z0-9]{4,12}$/i;
+export const GA4_ID = /^G-[A-Z0-9]{4,15}$/i;
 
 export function validate(form: TChatbotForm): TChatbotErrors {
   const errors: TChatbotErrors = {};
@@ -198,6 +213,10 @@ export function validate(form: TChatbotForm): TChatbotErrors {
     if (!HEX.test(form.theme[key])) errors[key] = "Use a colour like #E11D48.";
   }
   if (form.config.showBranding && form.config.enableBrandLabel && !form.config.brandLabelText.trim()) errors.brandLabelText = "Type the line to show, or turn off your own text.";
+  const gtm = form.config.gtmId.trim();
+  const ga4 = form.config.ga4MeasurementId.trim();
+  if (gtm && !GTM_ID.test(gtm)) errors.gtmId = "Use your container id, like GTM-ABC1234.";
+  if (ga4 && !GA4_ID.test(ga4)) errors.ga4MeasurementId = "Use your measurement id, like G-ABC123DEF4.";
   return errors;
 }
 

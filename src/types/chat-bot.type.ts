@@ -157,6 +157,10 @@ export const chatBotConfigSchema = z.object({
   enableBrandLabel: z.boolean().default(true),
 
   showTypingIndicator: z.boolean().default(true),
+
+  trackEvents: z.boolean().default(false),
+  gtmId: z.string().default(""),
+  ga4MeasurementId: z.string().default(""),
 });
 
 export type ChatBotConfig = z.infer<typeof chatBotConfigSchema>;
