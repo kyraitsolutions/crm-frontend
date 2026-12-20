@@ -620,6 +620,17 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] `KyraDateTimePicker` / `KyraDateTimeField` take an optional `max`; chart colours `--ky-viz-1..4` / `--ky-viz-other` in `kyra-tokens.css` (light + dark)
 - Tests: `settings/__tests__/whatsapp-credits.test.tsx` (9), e2e `whatsapp credits & spend` at 3 sizes (screens `test-results/whatsapp-credits-*.png`)
 
+### On `fix/facebook`: Settings › Facebook in the new design (cut from `fix/whatsapp-credits`; needs backend `fix/facebook` deployed first)
+
+- [x] **Docked Facebook menu** like Settings › WhatsApp (`layouts/facebook.layout.tsx`, `facebook/settings/facebook-settings-nav.ts`): Page (Overview, Page & connection, Insights), Lead Ads (Lead forms, Leads), Content (Posts); tabs below 1024px; subtitle = the Page being viewed. Before connecting, only Page & connection shows. Main sidebar › Meta gets "Page & connection" too, so the right item is highlighted
+- [x] **Overview** (Figma N7 "Meta Overview"): Connected pages, Leads in 7 / 30 / 90 days with change vs the previous period, Active lead forms; Connected pages list (receiving leads or not, Instagram, leads per Page) and Lead forms list (status, leads in the period, Meta's all-time count); Leads per day chart; Newest leads; a banner when a Page isn't sending leads. Data from the new `GET /integration/meta/:accountId/overview`
+- [x] **Connect page** = "Not connected" state of Page & connection, as on WhatsApp: dashed card + Connect Facebook + "How connecting works" / "What you'll need". Blocked pop-up, Meta errors (window closed, expired login) and success are spelled out; people without `facebook.edit` / `instagram.edit` see "Ask an admin". The Instagram page reuses it
+- [x] **Page & connection**: connection status (connected since, leads arriving, Instagram), the connected Pages with View this Page, Page details, Instagram, and Disconnect with a confirm dialog (replaces the old Business Profile + Settings pages)
+- [x] **Lead forms, Leads, Posts, Insights** restyled (tokens, light + dark, tables with sunken heads, state cards, Kyra pager); Page switcher in each header when more than one Page is connected; Leads shows form names and the real total
+- [x] Fixed: the route guard decided on whatever integration the store still held (e.g. WhatsApp's) and blanked the page on every reload; it now waits for this workspace's Facebook answer once and keeps the page on screen after
+- [x] Removed the old Facebook components, sections, tabs, `Setting.tsx`, `utils/format.ts` and `meta.store.ts` (unused now)
+- Tests: `facebook/settings/__tests__/facebook-settings.test.tsx` (15), e2e `e2e/facebook-settings.spec.ts` at 3 sizes, light + dark (screens `test-results/facebook-*.png`)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

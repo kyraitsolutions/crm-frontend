@@ -1,14 +1,35 @@
-import Sidebar from "@/pages/Channels/facebook/components/sidebar/Sidebar";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+
+import { KyraSubnavPanel, KyraSubnavTabs } from "@/components/shell/kyra-subnav";
+import { activeFacebookLink, facebookGroupsFor } from "@/pages/Channels/facebook/settings/facebook-settings-nav";
+import { useActiveFacebookPage } from "@/pages/Channels/facebook/utils/pages";
+import { useIntegrationStore } from "@/stores/integration.store";
+
+// Settings › Facebook, laid out like Settings › WhatsApp: from 1024px its menu is a panel docked
+// beside the main sidebar (foldable groups, icon rail, remembered on the device); below 1024px a
+// scrolling row of tabs above the page. The panel's subtitle is the Page being viewed.
 
 export const FacebookLayout = () => {
-  return (
-    <div className="flex h-[calc(100vh-64px)] w-full overflow-hidden">
-      <Sidebar />
+  const { pathname } = useLocation();
+  const connected = useIntegrationStore((state) => state.integration?.connected === true && state.integration?.provider === "facebook");
+  const { activePage } = useActiveFacebookPage();
+  const groups = facebookGroupsFor(connected);
+  const active = activeFacebookLink(pathname);
 
-      <main className="w-full h-[calc(100vh-64px)] hide-scrollbar overflow-y-scroll bg-gray-50">
+  return (
+    <div className="flex min-h-full bg-[var(--ky-bg-canvas,#f9fafb)]">
+      <KyraSubnavPanel
+        label="Facebook settings"
+        title="Facebook"
+        subtitle={connected ? activePage?.name || "Page & Lead Ads" : "Page & Lead Ads"}
+        groups={groups}
+        activeId={active?.id}
+        storageKey="kyra.facebook"
+      />
+      <section className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-7">
+        <KyraSubnavTabs label="Facebook pages" groups={groups} activeId={active?.id} />
         <Outlet />
-      </main>
+      </section>
     </div>
   );
 };

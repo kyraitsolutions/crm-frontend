@@ -1,13 +1,5 @@
 import { z } from "zod";
 
-export type MetaTab =
-  | "overview"
-  | "posts"
-  | "lead-forms"
-  | "leads"
-  | "insights"
-  | "settings";
-
 export const InstagramAccountSchema = z
   .object({
     id: z.string(),

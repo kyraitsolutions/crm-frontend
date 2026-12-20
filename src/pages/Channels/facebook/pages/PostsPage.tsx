@@ -1,148 +1,122 @@
-import { Button } from "@/components/ui/button";
-import DataLoader from "@/components/Loader/data-loader";
+import { ExternalLink, Heart, MessageCircle, Newspaper, Share2 } from "lucide-react";
+import { useCallback, useEffect } from "react";
+
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { WA_CARD, WhatsAppPageHeader, WhatsAppStateCard } from "@/pages/Channels/whatsapp/settings/WhatsAppPageHeader";
 import { ToastMessageService } from "@/services";
 import { useAuthStore } from "@/stores";
 import type { ApiError } from "@/types";
-import {
-  ExternalLink,
-  Heart,
-  MessageCircle,
-  Newspaper,
-  RefreshCcw,
-  Share2,
-} from "lucide-react";
-import { useEffect } from "react";
-import { EmptyState } from "../components/EmptyState";
-import { FacebookPageShell } from "../components/FacebookPageShell";
-import { PaginationBar } from "../components/PaginationBar";
-import { PermissionWarning } from "../components/PermissionWarning";
-import { GlassCard } from "@/pages/Channels/whatsapp/components/cards/GlassCard";
+
+import { FacebookNotice, FacebookPageSwitcher, formatDate, formatNumber, MUTED, Pager, RefreshButton } from "../settings/facebook-ui";
 import { useMetaPageStore } from "../store/meta-page.store";
-import { formatFacebookDate, formatFacebookNumber } from "../utils/format";
 import { useActiveFacebookPage } from "../utils/pages";
+
+// Settings › Facebook › Posts: what the Page published lately, with reactions, comments and shares.
+
+const toast = new ToastMessageService();
 
 const PostsPage = () => {
   const accountId = useAuthStore((state) => state.accountId);
-  const toastService = new ToastMessageService();
-  const {
-    posts,
-    postsWarning,
-    postsLoading,
-    postsPage,
-    postsTotalPages,
-    fetchPosts,
-  } = useMetaPageStore((state) => state);
-  const { activePageId } = useActiveFacebookPage();
+  const { posts, postsWarning, postsLoading, postsPage, postsTotalPages, fetchPosts } = useMetaPageStore((state) => state);
+  const { activePage, activePageId } = useActiveFacebookPage();
 
-  const loadPosts = async (page = 1) => {
-    if (!accountId) return;
-    try {
-      await fetchPosts(String(accountId), page);
-    } catch (error) {
-      const err = error as ApiError;
-      toastService.error(err.message || "Failed to load Facebook posts");
-    }
-  };
+  const load = useCallback(
+    async (page = 1) => {
+      if (!accountId) return;
+      try {
+        await fetchPosts(String(accountId), page);
+      } catch (error) {
+        toast.error((error as ApiError)?.message || "Couldn't load the Page's posts.");
+      }
+    },
+    [accountId, fetchPosts],
+  );
 
   useEffect(() => {
-    loadPosts(1);
-  }, [accountId, activePageId]);
+    void load(1);
+  }, [load, activePageId]);
 
   return (
-    <FacebookPageShell>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-800">Posts</h2>
-          <p className="text-sm text-slate-500">
-            Recent published posts from the connected Facebook Page.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => loadPosts(postsPage)}
-          disabled={postsLoading}
-        >
-          <RefreshCcw className="size-4" />
-          Refresh
-        </Button>
-      </div>
-
-      <PermissionWarning message={postsWarning} />
-
-      {postsLoading ? (
-        <DataLoader className="h-[40vh]" />
-      ) : posts.length === 0 ? (
-        <EmptyState
-          icon={Newspaper}
-          title="No posts to show"
-          description="When this Page publishes posts, they will appear here. If a permission warning is shown, reconnect Facebook after adding pages_read_engagement."
-        />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {posts.map((post) => (
-            <GlassCard key={post.id} className="flex flex-col overflow-hidden">
-              {post.picture ? (
-                <img
-                  src={post.picture}
-                  alt=""
-                  className="h-44 w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-32 items-center justify-center bg-blue-50 text-blue-400">
-                  <Newspaper className="size-8" />
-                </div>
-              )}
-
-              <div className="flex flex-1 flex-col gap-3 p-4">
-                <p className="line-clamp-4 text-sm text-slate-700">
-                  {post.message || post.story || "Untitled post"}
-                </p>
-
-                <p className="text-xs text-slate-400">
-                  {formatFacebookDate(post.createdTime)}
-                </p>
-
-                <div className="mt-auto flex items-center justify-between text-xs text-slate-500">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1">
-                      <Heart className="size-3.5" />
-                      {formatFacebookNumber(post.likes)}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MessageCircle className="size-3.5" />
-                      {formatFacebookNumber(post.comments)}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Share2 className="size-3.5" />
-                      {formatFacebookNumber(post.shares)}
-                    </span>
-                  </div>
-
-                  {post.permalink ? (
-                    <a
-                      href={post.permalink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
-                    >
-                      Open
-                      <ExternalLink className="size-3.5" />
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </GlassCard>
-          ))}
-        </div>
-      )}
-
-      <PaginationBar
-        page={postsPage}
-        totalPages={postsTotalPages}
-        loading={postsLoading}
-        onPageChange={loadPosts}
+    <div className="w-full">
+      <WhatsAppPageHeader
+        eyebrow="Facebook"
+        icon={Newspaper}
+        title="Posts"
+        description={`Recent posts on ${activePage?.name || "your Page"}, with how people reacted.`}
+        actions={
+          <>
+            <FacebookPageSwitcher />
+            <RefreshButton onClick={() => void load(postsPage)} loading={postsLoading} />
+          </>
+        }
       />
-    </FacebookPageShell>
+
+      <div className="space-y-4">
+        {postsWarning && <FacebookNotice>{postsWarning}</FacebookNotice>}
+
+        {postsLoading && posts.length === 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-72 rounded-2xl" />
+            ))}
+          </div>
+        ) : posts.length === 0 ? (
+          <WhatsAppStateCard
+            icon={Newspaper}
+            title="No posts to show"
+            description={postsWarning ? "Posts show here once Facebook allows Kyra to read them." : "When this Page publishes posts, they show up here."}
+          />
+        ) : (
+          <ul className={cn("grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3", postsLoading && "opacity-60")}>
+            {posts.map((post) => (
+              <li key={post.id} className={cn(WA_CARD, "flex min-w-0 flex-col overflow-hidden")}>
+                {post.picture ? (
+                  <img src={post.picture} alt="" loading="lazy" className="h-44 w-full object-cover" />
+                ) : (
+                  <div className="grid h-28 place-items-center bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]" aria-hidden>
+                    <Newspaper className="size-6" />
+                  </div>
+                )}
+                <div className="flex flex-1 flex-col gap-3 p-4">
+                  <p className="line-clamp-4 whitespace-pre-line text-sm leading-6 text-[var(--ky-text)]">{post.message || post.story || "Post without text"}</p>
+                  <p className={cn("text-xs", MUTED)}>{formatDate(post.createdTime, true)}</p>
+                  <div className={cn("mt-auto flex items-center justify-between gap-3 border-t border-[var(--ky-border)] pt-3 text-xs", MUTED)}>
+                    <span className="flex items-center gap-3 tabular-nums">
+                      <span className="inline-flex items-center gap-1" title="Reactions">
+                        <Heart className="size-3.5" aria-hidden /> {formatNumber(post.likes)}
+                        <span className="sr-only">reactions</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1" title="Comments">
+                        <MessageCircle className="size-3.5" aria-hidden /> {formatNumber(post.comments)}
+                        <span className="sr-only">comments</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1" title="Shares">
+                        <Share2 className="size-3.5" aria-hidden /> {formatNumber(post.shares)}
+                        <span className="sr-only">shares</span>
+                      </span>
+                    </span>
+                    {post.permalink && (
+                      <a
+                        href={post.permalink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md font-medium text-[var(--ky-primary-text)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
+                      >
+                        Open <ExternalLink className="size-3.5" aria-hidden />
+                        <span className="sr-only">post on Facebook (opens in a new tab)</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <Pager label="Posts pages" page={postsPage} totalPages={postsTotalPages} loading={postsLoading} onPageChange={(page) => void load(page)} />
+      </div>
+    </div>
   );
 };
 

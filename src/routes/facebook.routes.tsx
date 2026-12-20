@@ -11,9 +11,9 @@ const LeadFormsPage = lazy(() => import("@/pages/Channels/facebook/pages/LeadFor
 const LeadsPage = lazy(() => import("@/pages/Channels/facebook/pages/LeadsPage"));
 const MetaCallbackPage = lazy(() => import("@/pages/Channels/facebook/pages/MetaCallbackPage"));
 const PostsPage = lazy(() => import("@/pages/Channels/facebook/pages/PostsPage"));
-const Setting = lazy(() => import("@/pages/Channels/facebook/pages/Setting"));
+const FacebookConnectionPage = lazy(() => import("@/pages/Channels/facebook/settings/FacebookConnectionPage"));
+const FacebookOverviewPage = lazy(() => import("@/pages/Channels/facebook/settings/FacebookOverviewPage"));
 const MetaRouteGuard = lazy(() => import("@/pages/Channels/facebook/routes/MetaRouteGuard").then((m) => ({ default: m.MetaRouteGuard })));
-const MetaWorkspace = lazy(() => import("@/pages/Channels/facebook/sections/MetaWorkspace"));
 
 export const facebookRoutes: RouteObject[] = [
   {
@@ -31,19 +31,20 @@ export const facebookRoutes: RouteObject[] = [
             ),
             children: [
               {
-                index: true,
-                element: <Facebook />,
-              },
-              {
                 path: "callback",
                 element: <MetaCallbackPage />,
               },
               {
+                // Every Facebook page, the connect page included, sits in the docked Facebook menu.
                 element: <FacebookLayout />,
                 children: [
                   {
+                    index: true,
+                    element: <Facebook />,
+                  },
+                  {
                     path: "overview",
-                    element: <MetaWorkspace />,
+                    element: <FacebookOverviewPage />,
                   },
                   {
                     path: "posts",
@@ -63,7 +64,7 @@ export const facebookRoutes: RouteObject[] = [
                   },
                   {
                     path: "setting",
-                    element: <Setting />,
+                    element: <FacebookConnectionPage />,
                   },
                 ],
               },

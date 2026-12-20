@@ -14,12 +14,15 @@ export function WhatsAppPageHeader({
   description,
   actions,
   back,
+  eyebrow = "WhatsApp",
 }: {
   icon: LucideIcon;
   title: string;
   description?: string;
   actions?: ReactNode;
   back?: { to: string; label: string };
+  /** The small label above the title (Facebook pages pass "Facebook"). */
+  eyebrow?: string;
 }) {
   return (
     <header className="mb-6">
@@ -37,7 +40,7 @@ export function WhatsAppPageHeader({
             <Icon className="size-5" />
           </span>
           <div className="min-w-0">
-            {!back && <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ky-primary-text)]">WhatsApp</p>}
+            {!back && <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ky-primary-text)]">{eyebrow}</p>}
             <h1 className="text-xl font-semibold leading-7 text-[var(--ky-text)]">{title}</h1>
             {description && <p className="mt-0.5 max-w-2xl text-sm text-[var(--ky-text-secondary)]">{description}</p>}
           </div>

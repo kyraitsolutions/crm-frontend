@@ -25,7 +25,12 @@ const Instagram = () => {
     return <Navigate to={FACEBOOK_PATHS.OVERVIEW} replace />;
   }
 
-  return <Facebook />;
+  // Instagram connects through its Facebook Page: the same connect screen, padded like the Facebook menu's pages.
+  return (
+    <div className="min-h-full bg-[var(--ky-bg-canvas,#f9fafb)] px-4 py-5 sm:px-6 lg:px-7">
+      <Facebook />
+    </div>
+  );
 };
 
 export default Instagram;

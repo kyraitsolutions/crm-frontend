@@ -55,6 +55,8 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
   first, or the Tracking settings are dropped on save.
 - WhatsApp → Credits & spend (`fix/whatsapp-credits`): needs the backend's `fix/whatsapp-credits`
   live first, or the page only shows an error (its API is new).
+- Settings › Facebook (`fix/facebook`): needs the backend's `fix/facebook` live first, or Facebook
+  › Overview only shows an error (its API is new). The other Facebook pages work either way.
 - Users keep their session: the sign-in cookie and its name are unchanged.
 - Theme preference moves from `_kyra-auth-mode` to `_kyra-theme-mode` automatically.
 

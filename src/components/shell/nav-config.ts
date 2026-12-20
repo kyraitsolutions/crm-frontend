@@ -15,6 +15,7 @@ import {
   Facebook,
   Bell,
   LayoutDashboard,
+  Link2,
   Megaphone,
   MessageSquareText,
   UserCheck,
@@ -124,6 +125,8 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
             { id: "meta-forms", icon: ClipboardList, label: "Lead forms", to: FACEBOOK_PATHS.LEAD_FORMS },
             { id: "meta-leads", icon: UserPlus, label: "Leads", to: FACEBOOK_PATHS.LEADS },
             { id: "meta-insights", icon: ChartColumn, label: "Insights", to: FACEBOOK_PATHS.INSIGHTS },
+            // Also the connect page (…/settings/facebook) and anything else under Settings › Facebook.
+            { id: "meta-connection", icon: Link2, label: "Page & connection", to: FACEBOOK_PATHS.SETTING, match: FACEBOOK_PATHS.ROOT },
           ],
         },
       ],
