@@ -16,7 +16,8 @@ interface WhatsAppStore {
     accountId: string;
     pin: string;
   }) => Promise<{ success: boolean }>;
-  connect: (accountId: string) => Promise<{ connectUrl: string }>;
+  /** Links the number Meta's Embedded Signup returned a `code` for. */
+  connect: (payload: { code: string; accountId: string }) => Promise<unknown>;
   disconnect: (accountId: string, integrationId: string) => Promise<void>;
   reset: () => void;
 }

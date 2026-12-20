@@ -13,6 +13,8 @@ export type TWhatsAppLink = {
   to: string;
   /** Also active for pages under this path (e.g. …/template-messages/create). */
   prefix?: string;
+  /** Other exact paths that show this entry as active (e.g. the connect page). */
+  aliases?: string[];
   permission?: string | string[];
 };
 export type TWhatsAppGroup = { id: string; label: string; icon: LucideIcon; links: TWhatsAppLink[] };
@@ -27,7 +29,8 @@ export const WHATSAPP_SETTINGS_GROUPS: TWhatsAppGroup[] = [
     icon: Radio,
     links: [
       { id: "overview", label: "Overview", icon: LayoutGrid, to: `${BASE}/overview` },
-      { id: "number", label: "Number & connection", icon: Phone, to: `${BASE}/setting` },
+      // The connect page (…/settings/whatsapp, shown until a number is connected) is this entry's "Not connected" state.
+      { id: "number", label: "Number & connection", icon: Phone, to: `${BASE}/setting`, aliases: [BASE] },
     ],
   },
   {
@@ -59,7 +62,7 @@ export function activeWhatsAppLink(pathname: string) {
   const path = pathname.replace(/\/+$/, "");
   const links = WHATSAPP_SETTINGS_GROUPS.flatMap((group) => group.links);
   return (
-    links.find((link) => link.to === path) ??
+    links.find((link) => link.to === path || link.aliases?.includes(path)) ??
     links.filter((link) => link.prefix && path.startsWith(`${link.prefix}/`)).sort((a, b) => b.prefix!.length - a.prefix!.length)[0] ??
     null
   );

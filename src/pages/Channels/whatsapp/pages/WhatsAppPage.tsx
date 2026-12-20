@@ -1,66 +1,77 @@
-import { useAuthStore } from "@/stores";
-import { useIntegrationStore } from "@/stores/integration.store";
-import { useWhatsAppStore } from "../store/whatsapp.store";
-// import TemplatesPage from "./TemplatesPage";
-import { ToastMessageService } from "@/services";
-import type { ApiError } from "@/types";
-import WhatsappConnect from "../sections/WhatsAppConnect";
-// import WhatsAppWorkspace from "../sections/WhatsAppWorkspace";
+import { Phone, PhoneOff, Plug } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { KyraButton } from "@/components/kyra/kyra-button";
+import { hasPermission, PERMISSIONS } from "@/rbac";
+import { ToastMessageService } from "@/services";
+import { useAuthStore } from "@/stores";
+import { useAccountAccessStore } from "@/stores/account-access.store";
+import { useIntegrationStore } from "@/stores/integration.store";
+import type { ApiError } from "@/types";
+import { WHATSAPP_SETTINGS_BASE } from "../settings/whatsapp-settings-nav";
+import { WhatsAppPageHeader, WhatsAppStateCard } from "../settings/WhatsAppPageHeader";
+import { useWhatsAppStore } from "../store/whatsapp.store";
+
+const toast = new ToastMessageService();
+/** Connecting needs one of these (same check as Register / Disconnect on Number & connection). */
+const MANAGE = [PERMISSIONS.WHATSAPP.UPDATE, "integrations.edit"];
+/** Meta's Embedded Signup configuration for WhatsApp Business (Cloud API + Business app). */
+const META_SIGNUP_CONFIG_ID = "887392707164005";
+
+type TFacebookLoginResponse = { authResponse?: { code?: string } | null };
+type TFacebookSdk = { login: (callback: (response: TFacebookLoginResponse) => void, options: Record<string, unknown>) => void };
+
+/**
+ * Settings › WhatsApp, before a number is connected: the "Not connected" state of Number &
+ * connection (Figma N7), inside the docked WhatsApp menu. Connecting opens Meta's sign-up
+ * window; once it hands back a code, the API links the number and we go to Overview.
+ */
 export const Whatsapp = () => {
-  const toastService = new ToastMessageService();
-
-  const { accountId } = useAuthStore();
-
-  const { connect } = useWhatsAppStore();
-
-  const { getIntegration } = useIntegrationStore((state) => state);
-
   const navigate = useNavigate();
+  const accountId = useAuthStore((state) => state.accountId);
+  const permissions = useAccountAccessStore((state) => state.permissions) ?? [];
+  const getIntegration = useIntegrationStore((state) => state.getIntegration);
+  const connect = useWhatsAppStore((state) => state.connect);
+  const [connecting, setConnecting] = useState(false);
 
-  const getWhatsappIntegration = async () => {
-    const integration = await getIntegration("whatsapp", String(accountId));
-    console.log("integration", integration);
-    if (integration?.connected)
-      navigate("/dashboard/settings/whatsapp/overview");
-  };
+  const canManage = hasPermission(permissions, MANAGE);
 
-  const handleWhatsAppConnectFnc = async (payload: any) => {
+  const finishConnect = async (code: string) => {
     try {
-      await connect(payload);
-
-      // Refresh integration
-      await getWhatsappIntegration();
-
-      // Go to connected workspace
-      navigate("/dashboard/settings/whatsapp/overview");
+      await connect({ code, accountId: String(accountId) });
+      await getIntegration("whatsapp", String(accountId));
+      toast.success("WhatsApp connected");
+      navigate(`${WHATSAPP_SETTINGS_BASE}/overview`);
     } catch (error) {
-      const err = error as ApiError;
-
-      toastService.error(err.message || "Failed to connect");
+      toast.error((error as ApiError)?.message || "Couldn't connect WhatsApp. Please try again.");
+    } finally {
+      setConnecting(false);
     }
   };
 
-  const handleWhatsAppConnect = async () => {
-    window.FB.login(
-      (response: any) => {
-        if (!response.authResponse) return;
-
-        const code = response.authResponse.code;
-
-        const payload = {
-          code,
-          accountId: String(accountId),
-        };
-
-        handleWhatsAppConnectFnc(payload);
+  const handleConnect = () => {
+    const fb = (window as unknown as { FB?: TFacebookSdk }).FB;
+    if (!fb) {
+      // The Facebook SDK is blocked (ad blocker, privacy setting) or still loading.
+      toast.error("Couldn't open Meta sign-in. Turn off any ad blocker for this site and reload the page.");
+      return;
+    }
+    setConnecting(true);
+    fb.login(
+      (response) => {
+        const code = response?.authResponse?.code;
+        // Closed or cancelled in Meta's window: nothing to do.
+        if (!code) {
+          setConnecting(false);
+          return;
+        }
+        void finishConnect(code);
       },
       {
-        config_id: "887392707164005",
+        config_id: META_SIGNUP_CONFIG_ID,
         response_type: "code",
         override_default_response_type: true,
-
         extras: {
           setup: {},
           featureType: "whatsapp_business_app_onboarding",
@@ -71,107 +82,25 @@ export const Whatsapp = () => {
   };
 
   return (
-    <section className="h-[calc(100vh-64px)] overflow-y-scroll hide-scrollbar px-3 py-2">
-      <WhatsappConnect onConnect={handleWhatsAppConnect} />
-    </section>
+    <div className="w-full">
+      <WhatsAppPageHeader icon={Phone} title="Number & connection" description="Manage your WhatsApp number and connection." />
+      <WhatsAppStateCard
+        icon={PhoneOff}
+        dashed
+        title="WhatsApp isn't connected to this account"
+        description={
+          canManage
+            ? "Connect a number to send and receive WhatsApp messages."
+            : "Connect a number to send and receive WhatsApp messages. Ask an admin to connect it."
+        }
+        action={
+          canManage ? (
+            <KyraButton size="md" onClick={handleConnect} loading={connecting} loadingText="Connecting…">
+              <Plug className="size-4" aria-hidden /> Connect WhatsApp
+            </KyraButton>
+          ) : undefined
+        }
+      />
+    </div>
   );
 };
-
-// export const Whatsapp = () => {
-//   const toastService = new ToastMessageService();
-//   const { accountId } = useAuthStore();
-//   const { connect } = useWhatsAppStore();
-//   const { getIntegration, integration, loading } = useIntegrationStore(
-//     (state) => state,
-//   );
-
-//   const handleWhatsAppConnectFnc = async (payload: any) => {
-//     try {
-//       await connect(payload);
-//       getWhatsappIntegration();
-//     } catch (error) {
-//       const err = error as ApiError;
-//       if (err) {
-//         toastService.error(err.message || "Failed to connect");
-//       }
-//     }
-//   };
-
-//   const handleWhatsAppConnect = async () => {
-//     window.FB.login(
-//       (response: any) => {
-//         if (!response.authResponse) return;
-
-//         const code = response.authResponse.code;
-
-//         const payload = {
-//           code,
-//           accountId: String(accountId),
-//         };
-
-//         handleWhatsAppConnectFnc(payload);
-//       },
-//       {
-//         config_id: "887392707164005",
-//         response_type: "code",
-//         override_default_response_type: true,
-//         // extras: {
-//         //   feature: "whatsapp_coexistence",
-//         // },
-//         extras: {
-//           setup: {},
-//           featureType: "whatsapp_business_app_onboarding", // set to 'whatsapp_business_app_onboarding'
-//           sessionInfoVersion: "3",
-//         },
-//       },
-//     );
-//   };
-
-//   const getWhatsappIntegration = async () => {
-//     await getIntegration("whatsapp", String(accountId));
-//   };
-
-//   useEffect(() => {
-//     if (!accountId) return;
-//     getWhatsappIntegration();
-//   }, [accountId]);
-
-//   // useEffect(() => {
-//   //   const handleMessage = (event: MessageEvent) => {
-//   //     // Always verify the origin
-//   //     if (!event.origin.includes("facebook.com")) {
-//   //       return;
-//   //     }
-
-//   //     console.log("Meta Message:", JSON.parse(event.data));
-
-//   //     // You can inspect the payload here
-//   //   };
-
-//   //   window.addEventListener("message", handleMessage);
-
-//   //   return () => {
-//   //     window.removeEventListener("message", handleMessage);
-//   //   };
-//   // }, []);
-
-//   if (loading) {
-//     return (
-//       <div>
-//         <DataLoader className="h-[80vh]" />
-//       </div>
-//     );
-//   }
-
-//   return (
-//     <section className="h-[calc(100vh-64px)] overflow-y-scroll hide-scrollbar px-3 py-2">
-//       {integration && integration?.connected ? (
-//         <WhatsAppWorkspace />
-//       ) : (
-//         <WhatsappConnect onConnect={handleWhatsAppConnect} />
-//       )}
-//       {/* <TemplatesPage /> */}
-//       {/* <WhatsappConnect onConnect={handleWhatsAppConnect} /> */}
-//     </section>
-//   );
-// };

@@ -35,13 +35,14 @@ export const whatsappRoutes: RouteObject[] = [
             ),
             children: [
               {
-                index: true,
-                element: <Whatsapp />,
-              },
-
-              {
                 element: <WhatsappLayout />,
                 children: [
+                  {
+                    // Connect page: the "Not connected" state of Number & connection, inside the
+                    // docked WhatsApp menu like every other WhatsApp settings page (Figma N7).
+                    index: true,
+                    element: <Whatsapp />,
+                  },
                   {
                     path: "overview",
                     element: <WhatsAppOverviewPage />,

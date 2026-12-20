@@ -605,6 +605,13 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
   - Fixed: saving an edited automation switched a paused one back on; changing the trigger to the same one dropped its conditions; Add lead showed whichever status list Settings had open last (now always lead stages)
 - Tests: `pages/Settings/__tests__/company-settings.test.tsx`, `configuration-settings.test.tsx`
 
+### On `fix/whatsapp-connect`: WhatsApp connect page in the new design (Figma "N7 · WhatsApp settings · Number & connection", cut from `fix/chatbot-tracking`)
+
+- [x] **Connect page = "Not connected" state of Number & connection:** `/settings/whatsapp` now opens inside the docked WhatsApp menu (it sat outside it, with the old glow, floating dots, "why connect" and steps blocks), with **Number & connection** marked as the current page (`aliases` in `whatsapp-settings-nav.ts`). Page header + dashed card "WhatsApp isn't connected to this account" + **Connect WhatsApp**, as in Figma; light and dark, desktop / tablet / phone tabs
+- [x] Connecting: the button shows "Connecting…" while Meta's window is open and the number is linked; closing Meta's window just resets it; API errors and a blocked Facebook script (ad blocker) show a clear message instead of failing silently; success says "WhatsApp connected" and opens Overview. People without `whatsapp.edit` / `integrations.edit` see "Ask an admin to connect it" and no button (same rule as Register / Disconnect)
+- [x] Removed `sections/WhatsAppConnect.tsx` (unused now). The shared old blocks stay for the Meta (Facebook) connect page, which has no new design yet
+- Tests: `settings/__tests__/whatsapp-connect.test.tsx` (6), e2e `whatsapp connect page, not connected` at 3 sizes (screens `test-results/whatsapp-connect-*.png`)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

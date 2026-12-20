@@ -121,6 +121,21 @@ for (const size of [
     await shoot(page, `overview-${size.name}`, size.width);
   });
 
+  test(`whatsapp connect page, not connected (${size.name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await stub(page);
+    // Registered after stub(), so it wins: this workspace has no WhatsApp yet.
+    await page.route(`${API}/api/integration/${ACCOUNT}/whatsapp`, (r) => r.fulfill({ json: envelope({ doc: { connected: false, data: null } }) }));
+    await page.goto(BASE);
+    await expect(page.getByRole("heading", { name: "Number & connection" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("WhatsApp isn't connected to this account")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Connect WhatsApp/ })).toBeVisible();
+    // Inside the WhatsApp menu, with Number & connection marked as the current page.
+    await expect(page.locator('[aria-current="page"]:visible', { hasText: "Number & connection" }).first()).toBeVisible();
+    expect.soft(await clippedContent(page)).toEqual([]);
+    await shoot(page, `connect-${size.name}`, size.width);
+  });
+
   test(`whatsapp sub-pages (${size.name})`, async ({ page }) => {
     test.setTimeout(120_000); // five pages in one test
     await page.setViewportSize(size);
