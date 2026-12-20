@@ -26,6 +26,8 @@ export type KyraDateTimeFieldProps = {
   /** false: date only. */
   showTime?: boolean;
   min?: Date;
+  /** Latest allowed day. */
+  max?: Date;
   placeholder?: string;
   /** Accessible name, e.g. "Send at". */
   label: string;
@@ -36,7 +38,7 @@ export type KyraDateTimeFieldProps = {
   id?: string;
 };
 
-export function KyraDateTimeField({ value, onChange, showTime = true, min, placeholder, label, allowClear, disabled, className, id }: KyraDateTimeFieldProps) {
+export function KyraDateTimeField({ value, onChange, showTime = true, min, max, placeholder, label, allowClear, disabled, className, id }: KyraDateTimeFieldProps) {
   const [open, setOpen] = useState(false);
   const Icon = showTime ? CalendarClock : CalendarDays;
   const text = value ? format(value, showTime ? "d MMM yyyy, h:mm a" : "d MMM yyyy") : (placeholder ?? (showTime ? "Pick a date and time" : "Pick a date"));
@@ -50,7 +52,7 @@ export function KyraDateTimeField({ value, onChange, showTime = true, min, place
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" collisionPadding={12} className={cn(PANEL, "max-h-[var(--radix-popover-content-available-height)]")}>
-          <KyraDateTimePicker value={value} onChange={(next) => { onChange(next); if (!showTime) setOpen(false); }} min={min} showTime={showTime} />
+          <KyraDateTimePicker value={value} onChange={(next) => { onChange(next); if (!showTime) setOpen(false); }} min={min} max={max} showTime={showTime} />
           {showTime && (
             <div className="mt-3 flex justify-end">
               <button type="button" onClick={() => setOpen(false)} className={DONE}>

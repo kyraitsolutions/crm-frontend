@@ -71,6 +71,45 @@ const TEMPLATES = [
   { id: "t3", name: "otp_login", category: "AUTHENTICATION", status: "REJECTED", rejectedReason: "INVALID_FORMAT", language: "en_IN", isFavourite: false, lastUsedAt: null, createdAt: "2026-12-08T00:00:00.000Z", components: [{ type: "BODY", text: "{{1}} is your verification code." }, { type: "BUTTONS", buttons: [{ type: "OTP", text: "Copy code" }] }] },
 ];
 
+// 30 days of spend: marketing most days, utility often, a little authentication, free service.
+const CREDIT_DAYS = Array.from({ length: 30 }, (_, i) => {
+  const date = new Date(Date.UTC(2026, 10, 21 + i)).toISOString().slice(0, 10);
+  const marketing = i % 7 === 3 ? 0 : 20 + ((i * 37) % 60);
+  const utility = (i * 13) % 4 === 0 ? 0 : 5 + ((i * 11) % 12);
+  const auth = i % 5 === 0 ? 3.2 : 0;
+  return { date, cost: marketing + utility + auth, messages: 40 + i, byCategory: Object.fromEntries(Object.entries({ MARKETING: marketing, UTILITY: utility, AUTHENTICATION: auth }).filter(([, v]) => v)) };
+});
+const CREDITS = {
+  checkedAt: "2026-12-20T10:00:00.000Z",
+  currency: "INR",
+  period: { days: 30, from: "2026-11-20T10:00:00.000Z", to: "2026-12-20T10:00:00.000Z", timezone: "Asia/Kolkata" },
+  meta: { ok: true, error: null, fetchedAt: "2026-12-20T09:55:00.000Z", cached: true, costAvailable: true },
+  balance: { left: 1840.5, opening: 1500, added: 3000, spent: 2659.5, countedFrom: "2026-11-25T00:00:00.000Z", anchor: "balance", partial: false, dailyAverage: 85, daysLeft: 21, status: "ok", lastTopUp: { amount: 3000, at: "2026-12-02T00:00:00.000Z" }, remainingShare: 40.9 },
+  spend: {
+    current: { cost: 1559.5, chargedMessages: 1830, freeMessages: 412, avgCostPerMessage: 0.8522 },
+    previous: { cost: 1210, chargedMessages: 1400, freeMessages: 380, avgCostPerMessage: 0.8643 },
+    costChange: 28.9,
+    byCategory: [
+      { key: "MARKETING", label: "Marketing", cost: 1290.4, chargedMessages: 1500, freeMessages: 0, share: 82.7, avgCost: 0.8603 },
+      { key: "UTILITY", label: "Utility", cost: 249.9, chargedMessages: 300, freeMessages: 0, share: 16, avgCost: 0.833 },
+      { key: "AUTHENTICATION", label: "Authentication", cost: 19.2, chargedMessages: 30, freeMessages: 0, share: 1.3, avgCost: 0.64 },
+      { key: "SERVICE", label: "Service", cost: 0, chargedMessages: 0, freeMessages: 412, share: 0, avgCost: null },
+    ],
+    byCountry: [
+      { country: "IN", cost: 1380.1, messages: 2010 },
+      { country: "AE", cost: 120.4, messages: 140 },
+      { country: "GB", cost: 59, messages: 92 },
+    ],
+    daily: CREDIT_DAYS,
+  },
+  entries: [
+    { id: "e3", kind: "topup", amount: 3000, currency: "INR", at: "2026-12-02T00:00:00.000Z", note: "UPI · ref 4471", createdByName: "Aanya Sharma", createdAt: "2026-12-02T00:00:00.000Z" },
+    { id: "e2", kind: "balance", amount: 1500, currency: "INR", at: "2026-11-25T00:00:00.000Z", note: "From Billing Hub", createdByName: "Aanya Sharma", createdAt: "2026-11-25T00:00:00.000Z" },
+  ],
+  entriesInOtherCurrency: 0,
+  billingHubUrl: "https://business.facebook.com/billing_hub/accounts",
+};
+
 async function stub(page: Page) {
   await stubApp(page);
   await page.route(`${API}/api/integration/${ACCOUNT}/whatsapp`, (r) =>
@@ -133,7 +172,21 @@ for (const size of [
     // Inside the WhatsApp menu, with Number & connection marked as the current page.
     await expect(page.locator('[aria-current="page"]:visible', { hasText: "Number & connection" }).first()).toBeVisible();
     expect.soft(await clippedContent(page)).toEqual([]);
+    await expect(page.getByRole("heading", { name: "How connecting works" })).toBeVisible();
     await shoot(page, `connect-${size.name}`, size.width);
+  });
+
+  test(`whatsapp credits & spend (${size.name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await stub(page);
+    await page.route(`${API}/api/whatsapp/account/${ACCOUNT}/credits**`, (r) => r.fulfill({ json: envelope({ doc: CREDITS }) }));
+    await page.goto(`${BASE}/credits`);
+    await expect(page.getByRole("heading", { name: "Credits & spend" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("region", { name: "Balance left" })).toContainText("₹1,840.50");
+    await expect(page.getByRole("region", { name: "By message type" })).toContainText("Marketing");
+    await expect(page.locator('[aria-current="page"]:visible', { hasText: "Credits & spend" }).first()).toBeVisible();
+    expect.soft(await clippedContent(page)).toEqual([]);
+    await shoot(page, `credits-${size.name}`, size.width);
   });
 
   test(`whatsapp sub-pages (${size.name})`, async ({ page }) => {

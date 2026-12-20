@@ -1,4 +1,4 @@
-import { FileText, LayoutGrid, MessageCircleMore, MessageSquare, MessageSquareText, MessagesSquare, Phone, Radio, ShieldCheck, type LucideIcon } from "lucide-react";
+import { FileText, LayoutGrid, MessageCircleMore, MessageSquare, MessageSquareText, MessagesSquare, Phone, Radio, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
 
 import { ROUTES } from "@/constants/routes";
 import { hasPermission, PERMISSIONS } from "@/rbac";
@@ -31,6 +31,7 @@ export const WHATSAPP_SETTINGS_GROUPS: TWhatsAppGroup[] = [
       { id: "overview", label: "Overview", icon: LayoutGrid, to: `${BASE}/overview` },
       // The connect page (…/settings/whatsapp, shown until a number is connected) is this entry's "Not connected" state.
       { id: "number", label: "Number & connection", icon: Phone, to: `${BASE}/setting`, aliases: [BASE] },
+      { id: "credits", label: "Credits & spend", icon: Wallet, to: `${BASE}/credits` },
     ],
   },
   {

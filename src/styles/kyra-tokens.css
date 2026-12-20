@@ -255,6 +255,14 @@
   --ky-ring: color-mix(in srgb, var(--ky-brand-400) 50%, transparent);
   --ky-sidebar-indicator: var(--ky-brand-500);
   --ky-chart-1: var(--ky-brand-600);
+  /* Categorical chart series, fixed order (never cycled). Validated (dataviz validate_palette):
+     light on #FFFFFF passes CVD / normal-vision checks; slots 2-4 sit under 3:1, so charts using
+     them also show the values (legend with figures or a table). */
+  --ky-viz-1: #257de0; /* blue */
+  --ky-viz-2: #f47230; /* orange */
+  --ky-viz-3: #00b894; /* aqua */
+  --ky-viz-4: #f2a600; /* yellow */
+  --ky-viz-other: #a3a3a3; /* folded "Other" */
 
   --ky-success: #16A34A;
   --ky-success-bg: #F0FDF4;
@@ -303,6 +311,12 @@
   --ky-ring: color-mix(in srgb, var(--ky-brand-400) 55%, transparent);
   --ky-sidebar-indicator: var(--ky-brand-400);
   --ky-chart-1: var(--ky-brand-400);
+  /* Same hues stepped for the dark surface (#151A21): all checks pass, all >= 3:1. */
+  --ky-viz-1: #338ced;
+  --ky-viz-2: #e76624;
+  --ky-viz-3: #00a888;
+  --ky-viz-4: #d28e05;
+  --ky-viz-other: #6b7280;
 
   --ky-success: #4ADE80;
   --ky-success-bg: rgba(34, 197, 94, 0.14);

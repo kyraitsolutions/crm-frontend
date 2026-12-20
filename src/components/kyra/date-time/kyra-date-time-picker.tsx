@@ -19,6 +19,8 @@ export type KyraDateTimePickerProps = {
   onChange: (value: Date) => void;
   /** Earliest allowed moment (days before it are disabled; earlier times are flagged). */
   min?: Date;
+  /** Latest allowed day (days after it are disabled), e.g. today for "when did this happen". */
+  max?: Date;
   /** Minutes per ▲/▼ step and between quick slots' rounding. */
   minuteStep?: number;
   /** false: a date-only calendar (the time is kept as it is, 00:00 for a new value). */
@@ -52,9 +54,10 @@ export function timeForDay(day: Date, current: Date | null, min: Date | undefine
   return { h: 10, m: 0 };
 }
 
-export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, showTime = true, className }: KyraDateTimePickerProps) {
+export function KyraDateTimePicker({ value, onChange, min, max, minuteStep = 15, showTime = true, className }: KyraDateTimePickerProps) {
   const today = useMemo(() => dayStart(new Date()), []);
   const minDay = min ? dayStart(min) : null;
+  const maxDay = max ? dayStart(max) : null;
   const [month, setMonth] = useState(() => monthStart(value ?? min ?? today));
   const [focusDay, setFocusDay] = useState(() => dayStart(value ?? min ?? today));
   const grid = useRef<HTMLDivElement>(null);
@@ -79,9 +82,10 @@ export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, show
   const focusInMonth = focusDay.getMonth() === month.getMonth() && focusDay.getFullYear() === month.getFullYear();
   const firstEnabled = (minDay && monthStart(minDay).getTime() === month.getTime() ? minDay : month).getTime();
   const canPrev = !minDay || monthStart(minDay).getTime() < month.getTime();
+  const canNext = !maxDay || monthStart(maxDay).getTime() > month.getTime();
 
   const pickDay = (day: Date) => {
-    if (minDay && day < minDay) return;
+    if ((minDay && day < minDay) || (maxDay && day > maxDay)) return;
     const t = showTime ? timeForDay(day, value, min, minuteStep) : { h: value?.getHours() ?? 0, m: value?.getMinutes() ?? 0 };
     onChange(withTime(day, t.h, t.m));
   };
@@ -102,6 +106,7 @@ export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, show
     e.preventDefault();
     let next = move();
     if (minDay && next < minDay) next = minDay;
+    if (maxDay && next > maxDay) next = maxDay;
     moveFocus.current = true;
     setFocusDay(next);
     if (next.getMonth() !== month.getMonth() || next.getFullYear() !== month.getFullYear()) setMonth(monthStart(next));
@@ -133,9 +138,10 @@ export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, show
           </button>
           <button
             type="button"
+            disabled={!canNext}
             onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
             aria-label="Next month"
-            className="grid size-8 place-items-center rounded-lg text-[var(--ky-text-secondary)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
+            className="grid size-8 place-items-center rounded-lg text-[var(--ky-text-secondary)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)] disabled:pointer-events-none disabled:opacity-35"
           >
             <ChevronRight className="size-4" />
           </button>
@@ -156,7 +162,7 @@ export function KyraDateTimePicker({ value, onChange, min, minuteStep = 15, show
         ))}
         {Array.from({ length: count }, (_, i) => {
           const day = new Date(month.getFullYear(), month.getMonth(), i + 1);
-          const disabled = !!minDay && day < minDay;
+          const disabled = (!!minDay && day < minDay) || (!!maxDay && day > maxDay);
           const selected = !!value && sameDay(day, value);
           const isToday = sameDay(day, today);
           const focusable = focusInMonth ? sameDay(day, focusDay) : day.getTime() === firstEnabled;

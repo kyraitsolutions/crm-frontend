@@ -612,6 +612,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Removed `sections/WhatsAppConnect.tsx` (unused now). The shared old blocks stay for the Meta (Facebook) connect page, which has no new design yet
 - Tests: `settings/__tests__/whatsapp-connect.test.tsx` (6), e2e `whatsapp connect page, not connected` at 3 sizes (screens `test-results/whatsapp-connect-*.png`)
 
+### On `fix/whatsapp-credits`: WhatsApp Credits & spend (cut from `fix/whatsapp-connect`; needs backend `fix/whatsapp-credits` deployed first)
+
+- [x] **Connect page guide:** under the Figma card, a short "How connecting works" (4 steps) and "What you'll need" (4 items + privacy note). The big marketing image stays on the website only
+- [x] **New page `/settings/whatsapp/credits`** ("Credits & spend" in the docked WhatsApp menu): balance left (top-ups and Billing Hub balance checks minus Meta's spend since), days left at the 7-day average, Healthy / Low / Empty status with warning banners, spend per day stacked by message type (Marketing, Utility, Authentication, Service), 4 tiles (spent with change vs previous period, charged messages, average per message, free messages), By message type, By country, and the Top-ups and balance checks table (add / delete with confirm). 7 / 30 / 90 days, Refresh (skips the 15-min cache), Billing Hub link
+- [x] Meta has no balance API, so the balance is counted from entries the customer adds from Billing Hub; spend comes from Meta `pricing_analytics` and can trail by a few hours. On a partner credit line Meta returns no cost: the page says so
+- [x] `KyraDateTimePicker` / `KyraDateTimeField` take an optional `max`; chart colours `--ky-viz-1..4` / `--ky-viz-other` in `kyra-tokens.css` (light + dark)
+- Tests: `settings/__tests__/whatsapp-credits.test.tsx` (9), e2e `whatsapp credits & spend` at 3 sizes (screens `test-results/whatsapp-credits-*.png`)
+
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

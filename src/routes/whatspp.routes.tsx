@@ -16,6 +16,7 @@ const TemplatesPage = lazy(() => import("@/pages/Channels/whatsapp/pages/Templat
 const Whatsapp = lazy(() => import("@/pages/Channels/whatsapp/pages/WhatsAppPage").then((m) => ({ default: m.Whatsapp })));
 const WhatsappRouteGuard = lazy(() => import("@/pages/Channels/whatsapp/routes/WhatsappRouteGuard").then((m) => ({ default: m.WhatsappRouteGuard })));
 const WhatsAppOverviewPage = lazy(() => import("@/pages/Channels/whatsapp/settings/WhatsAppOverviewPage"));
+const WhatsAppCreditsPage = lazy(() => import("@/pages/Channels/whatsapp/settings/WhatsAppCreditsPage"));
 
 export const whatsappRoutes: RouteObject[] = [
   {
@@ -46,6 +47,11 @@ export const whatsappRoutes: RouteObject[] = [
                   {
                     path: "overview",
                     element: <WhatsAppOverviewPage />,
+                  },
+                  {
+                    // Meta's per-message spend and the balance left (Credits & spend).
+                    path: "credits",
+                    element: <WhatsAppCreditsPage />,
                   },
                   {
                     path: "template-messages",
