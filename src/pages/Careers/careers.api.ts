@@ -33,6 +33,9 @@ export const LIST_FIELDS = [
 ] as const;
 export type TListKey = (typeof LIST_FIELDS)[number]["key"];
 
+/** Careers › Settings. notifyEmails empty = applications go to defaultEmail (the workspace's). */
+export type TCareersSettings = { notifyEmails: string[]; defaultEmail: string };
+
 export type TJobInput = {
   title: string;
   slug?: string;
@@ -127,11 +130,13 @@ class CareersApi extends ApiService {
   addNote = (accountId: string, id: string, text: string) => body<{ doc: TApplicationFull }>(this.post(`/careers/${accountId}/applications/${id}/notes`, { text }));
   deleteApplication = (accountId: string, id: string) => body<{ doc: { id: string } }>(this.delete(`/careers/${accountId}/applications/${id}`));
   /** The CSV file for the same filters. */
+  settings = (accountId: string) => body<{ doc: TCareersSettings }>(this.get(`/careers/${accountId}/settings`));
+  updateSettings = (accountId: string, settings: { notifyEmails: string[] }) => body<{ doc: TCareersSettings }>(this.put(`/careers/${accountId}/settings`, settings));
   exportApplications = (accountId: string, query: TApplicationQuery) => body<Blob>(this.get(`/careers/${accountId}/applications/export`, query, { responseType: "blob" }));
 }export const careersApi = new CareersApi();
 
 /** The public website, where open jobs appear (for "View on website" links). */
-export const WEBSITE_URL = (import.meta.env.VITE_WEBSITE_URL || "https://kyraitsolutions.com").replace(/\/+$/, "");
+export const WEBSITE_URL = (import.meta.env.VITE_WEBSITE_URL || "https://www.kyraitsolutions.com").replace(/\/+$/, "");
 export const jobWebsiteLink = (slug: string) => `${WEBSITE_URL}/careers/${slug}`;
 
 export const errorMessage = (error: unknown, fallback: string) => (error as { message?: string })?.message || fallback;

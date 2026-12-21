@@ -11,6 +11,7 @@ const CareersJobsPage = lazy(() => import("@/pages/Careers/CareersJobsPage"));
 const CareersJobEditorPage = lazy(() => import("@/pages/Careers/CareersJobEditorPage"));
 const CareersApplicationsPage = lazy(() => import("@/pages/Careers/CareersApplicationsPage"));
 const CareersApplicationPage = lazy(() => import("@/pages/Careers/CareersApplicationPage"));
+const CareersSettingsPage = lazy(() => import("@/pages/Careers/CareersSettingsPage"));
 
 const page = (permission: string, element: React.ReactNode) => (
   <RequirePermission permission={permission}>
@@ -27,6 +28,7 @@ export const careersRoutes: RouteObject[] = [
       { path: "jobs/:jobId", element: page(PERMISSIONS.CAREERS.VIEW, <CareersJobEditorPage />) },
       { path: "applications", element: page(PERMISSIONS.CAREERS.VIEW, <CareersApplicationsPage />) },
       { path: "applications/:applicationId", element: page(PERMISSIONS.CAREERS.VIEW, <CareersApplicationPage />) },
+      { path: "settings", element: page(PERMISSIONS.CAREERS.VIEW, <CareersSettingsPage />) },
     ],
   },
 ];

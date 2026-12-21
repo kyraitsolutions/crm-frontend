@@ -170,7 +170,7 @@ export function CareersGate({ children }: { children: ReactNode }) {
             <BriefcaseBusiness className="size-6" />
           </span>
           <p className="mt-3 text-base font-semibold text-[var(--ky-text)]">Careers isn't available in this workspace</p>
-          <p className="mt-1 max-w-sm text-sm text-[var(--ky-text-secondary)]">Job openings and applications are managed in the Kyra company workspace.</p>
+          <p className="mt-1 max-w-sm text-sm text-[var(--ky-text-secondary)]">Careers lets you post jobs on your website and manage applicants here. Contact Kyra support to have it switched on for this workspace.</p>
         </div>
       </div>
     );

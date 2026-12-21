@@ -17,6 +17,7 @@ import { server } from "@/test/msw/server";
 import CareersApplicationPage from "../CareersApplicationPage";
 import { cleanJob, validateJob } from "../CareersJobEditorPage";
 import CareersJobsPage from "../CareersJobsPage";
+import CareersSettingsPage from "../CareersSettingsPage";
 import { EMPTY_JOB, jobState, useCareersEnabledStore } from "../careers.api";
 
 const ok = (result: unknown, status = 200) => HttpResponse.json({ success: true, responseStatusCode: status, responseMessage: "ok", result }, { status });
@@ -78,6 +79,7 @@ describe("careers navigation", () => {
     expect(findActive(nav, `${ACC}/careers`)?.child?.id).toBe("careers-jobs");
     expect(findActive(nav, `${ACC}/careers/jobs/j1`)?.child?.id).toBe("careers-jobs");
     expect(findActive(nav, `${ACC}/careers/applications/a1`)?.child?.id).toBe("careers-applications");
+    expect(findActive(nav, `${ACC}/careers/settings`)?.child?.id).toBe("careers-settings");
   });
 });
 
@@ -142,6 +144,50 @@ describe("Jobs page", () => {
     useCareersEnabledStore.setState({ byAccount: { acc1: false } });
     renderJobs();
     expect(screen.getByText("Careers isn't available in this workspace")).toBeInTheDocument();
+  });
+});
+
+describe("Settings page", () => {
+  let puts: unknown[];
+  beforeEach(() => {
+    puts = [];
+    useAccountAccessStore.setState({ permissions: CAREERS } as never);
+    useCareersEnabledStore.setState({ byAccount: { acc1: true } });
+    server.use(
+      http.get("*/careers/:accountId/settings", () => ok({ doc: { notifyEmails: [], defaultEmail: "team@kyra.test" } })),
+      http.put("*/careers/:accountId/settings", async ({ request }) => {
+        const body = (await request.json()) as { notifyEmails: string[] };
+        puts.push(body);
+        return ok({ doc: { notifyEmails: body.notifyEmails, defaultEmail: "team@kyra.test" } });
+      }),
+    );
+  });
+
+  const renderSettings = () =>
+    render(
+      <MemoryRouter initialEntries={[`${ACC}/careers/settings`]}>
+        <Routes>
+          <Route path="/dashboard/account/:accountId/careers/settings" element={<CareersSettingsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it("falls back to the workspace email, checks addresses, and saves the list", async () => {
+    renderSettings();
+    expect(await screen.findByText(/Leave empty to use the workspace email, team@kyra.test/)).toBeInTheDocument();
+    const save = screen.getByRole("button", { name: /Save/ });
+    expect(save).toBeDisabled();
+
+    const first = screen.getByRole("textbox", { name: "Send applications to, line 1" });
+    await userEvent.type(first, "not-an-email");
+    expect(screen.getByRole("alert")).toHaveTextContent("not-an-email");
+    expect(save).toBeDisabled();
+
+    await userEvent.clear(first);
+    await userEvent.type(first, " HR@Kyra.test{Enter}");
+    await userEvent.type(screen.getByRole("textbox", { name: "Send applications to, line 2" }), "lead@kyra.test");
+    await userEvent.click(save);
+    await waitFor(() => expect(puts).toEqual([{ notifyEmails: ["hr@kyra.test", "lead@kyra.test"] }]));
   });
 });
 

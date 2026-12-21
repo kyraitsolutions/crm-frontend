@@ -7,6 +7,7 @@ import { withAccount } from "./helper";
 //   …/careers/jobs/:jobId          edit a job
 //   …/careers/applications         applications (?job=<id>|general)
 //   …/careers/applications/:id     one application
+//   …/careers/settings             where applications are emailed
 
 export const CAREERS_PATHS = {
   ROOT: withAccount("/careers"),
@@ -15,4 +16,5 @@ export const CAREERS_PATHS = {
   job: (accountId: string, jobId: string) => `${ACCOUNT_PATHS.byId(accountId)}/careers/jobs/${jobId}`,
   applications: (accountId: string, jobId?: string) => `${ACCOUNT_PATHS.byId(accountId)}/careers/applications${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`,
   application: (accountId: string, id: string) => `${ACCOUNT_PATHS.byId(accountId)}/careers/applications/${id}`,
+  settings: (accountId: string) => `${ACCOUNT_PATHS.byId(accountId)}/careers/settings`,
 };

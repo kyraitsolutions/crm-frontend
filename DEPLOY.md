@@ -41,7 +41,7 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 | `VITE_WS_BASE_URL` | Optional | Socket server; empty = `VITE_API_URL` with `wss://` |
 | `VITE_SUPPORT_URL` | Optional | Top bar help (?) button: help-centre URL or `mailto:`. Empty hides the button |
 | `VITE_API_DOCS_URL` | Optional | Overrides the "API reference" link (default `<VITE_API_URL>/api/docs`) |
-| `VITE_WEBSITE_URL` | Optional (default `https://kyraitsolutions.com`) | The public website, for Careers "View on website" links |
+| `VITE_WEBSITE_URL` | Optional (default `https://www.kyraitsolutions.com`) | The public website, for Careers "View on website" links |
 
 ### 2.2 Before you switch traffic
 
@@ -54,9 +54,9 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 - Chatbots → Tracking (`fix/chatbot-tracking`): needs the backend's `fix/chatbot-tracking` live
   first, or the Tracking settings are dropped on save.
-- Careers (`fix/careers`): needs the backend's `fix/careers` live first, with `CAREERS_ACCOUNT_ID` set and the
-  20 website jobs imported (`seed:careers-jobs`). The Company › Careers menu appears only in that
-  workspace, and only for Owners and Admins (or a custom role with Careers access).
+- Careers (`fix/careers`): needs the backend's `fix/careers` live first, and Careers switched on for the
+  workspace (`npm run careers:enable -- --account <id> --apply` in the backend; no env keys). The
+  Company › Careers menu appears only in a switched-on workspace, and only for Owners and Admins (or a custom role with Careers access).
 - WhatsApp → Credits & spend (`fix/whatsapp-credits`): needs the backend's `fix/whatsapp-credits`
   live first, or the page only shows an error (its API is new).
 - Settings › Facebook (`fix/facebook`): needs the backend's `fix/facebook` live first, or Facebook

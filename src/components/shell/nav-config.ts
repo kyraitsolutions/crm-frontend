@@ -57,7 +57,7 @@ type TItemSpec = Omit<TNavItem, "children"> & { permission: TRule; children?: (T
 
 const allowed = (permissions: string[], rule: TRule | undefined) => !rule || hasPermission(permissions, rule);
 
-/** careers: the workspace has careers switched on (only Kyra's own; see useCareersEnabled). */
+/** careers: Kyra has switched careers on for this workspace (see useCareersEnabled). */
 export type TNavOptions = { careers?: boolean };
 
 export const buildNav = (accountId: string | null | undefined, permissions: string[], options: TNavOptions = {}): TNavSection[] => {
@@ -176,9 +176,10 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
               icon: BriefcaseBusiness,
               permission: PERMISSIONS.CAREERS.VIEW,
               children: [
-                // Jobs covers every …/careers page (new / edit job) except Applications, the longer match.
+                // Jobs covers every …/careers page (new / edit job) except Applications and Settings, the longer matches.
                 { id: "careers-jobs", icon: BriefcaseBusiness, label: "Jobs", to: inAccount("/careers"), match: inAccount("/careers") },
                 { id: "careers-applications", icon: UserCheck, label: "Applications", to: inAccount("/careers/applications") },
+                { id: "careers-settings", icon: Settings, label: "Settings", to: inAccount("/careers/settings") },
               ],
             },
           ]
