@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { settingsGroupsFor } from "@/pages/Settings/settings-nav";
 import { hasPermission, PERMISSIONS } from "@/rbac";
 import { ApiService } from "@/services";
+import { useCareersEnabled } from "@/pages/Careers/careers.api";
 import { useAccountAccessStore } from "@/stores/account-access.store";
 
 import { buildNav, FOOTER_NAV } from "./nav-config";
@@ -38,10 +39,11 @@ const MIN_CHARS = 2;
 
 export function usePageIndex(accountId: string | null | undefined): PageHit[] {
   const permissions = useAccountAccessStore((s) => s.permissions);
+  const careers = useCareersEnabled(accountId);
   return useMemo(() => {
     const perms = permissions ?? [];
     const hits: PageHit[] = [];
-    for (const section of buildNav(accountId, perms)) {
+    for (const section of buildNav(accountId, perms, { careers: !!careers })) {
       for (const item of section.items) {
         if (item.children?.length) {
           for (const child of item.children) {
@@ -64,7 +66,7 @@ export function usePageIndex(accountId: string | null | undefined): PageHit[] {
       }
     }
     return hits;
-  }, [accountId, permissions]);
+  }, [accountId, permissions, careers]);
 }
 
 /** Every word must appear (in any order); label matches rank first. */

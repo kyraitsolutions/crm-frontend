@@ -25,6 +25,8 @@ export function failNextSse(times = 3) {
 }
 
 export const handlers = [
+  // Careers is switched off unless a test says otherwise (the sidebar asks on every page).
+  http.get("*/careers/:accountId/enabled", () => HttpResponse.json(apiDoc({ enabled: false }))),
   http.get("*/api/account/:accountId/contacts/imports/config", () => {
     return HttpResponse.json(apiDoc(importConfigFixture));
   }),

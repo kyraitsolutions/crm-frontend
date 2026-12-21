@@ -631,6 +631,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Removed the old Facebook components, sections, tabs, `Setting.tsx`, `utils/format.ts` and `meta.store.ts` (unused now)
 - Tests: `facebook/settings/__tests__/facebook-settings.test.tsx` (15), e2e `e2e/facebook-settings.spec.ts` at 3 sizes, light + dark (screens `test-results/facebook-*.png`)
 
+### On `fix/careers`: Company › Careers (cut from `fix/facebook`; needs backend `fix/careers` deployed first)
+
+- [x] New **Company › Careers** menu with docked sub-pages **Jobs** and **Applications**. Shown only in the workspace that has careers switched on (backend `CAREERS_ACCOUNT_ID`, asked once per visit via `GET /careers/:accountId/enabled`) and only with `careers.view`
+- [x] **Jobs**: every opening with Live / Draft / Closed / Expired, team, type, location, closing date, applicants (with "new" count); open/close switch; filters (status, team, search); totals; General applications card; edit, see applications, view on website, delete (applications are kept)
+- [x] **Job editor** (new / edit): title, team (pick or type), type, location, experience, salary; overview; six line lists (what they'll do, requirements, skills, good to have, benefits, hiring steps) with Enter-for-next-line; status, closing date (KyraDateTimeField), list position, web address. What's typed is what the website shows
+- [x] **Applications**: table with stage tabs + counts, job filter (incl. General applications), search, paging, all kept in the address; CSV download of the same filter
+- [x] **Application**: contact links, LinkedIn / portfolio, cover note, stage dropdown, 1–5 stars, team notes, history (who moved it, when), where the resume was emailed (resumes aren't stored), source page / campaign / consent time, delete for "remove my data" requests
+- [x] Light and dark via `--ky-*` tokens; `KyraButton`, `KyraSelectField`, `KyraCombobox`, `KyraRadioGroup`, `KyraDateTimeField`; tests `src/pages/Careers/__tests__/careers.test.tsx`
 ### Work plan (one area per day; UI and its API fixed together)
 
 1. Login + registration (done on `fix/login`)

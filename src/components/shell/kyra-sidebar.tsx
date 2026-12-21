@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { SubscriptionLimits, SubscriptionUsage } from "@/types/subscription.type";
+import { useCareersEnabled } from "@/pages/Careers/careers.api";
 
 import { buildNav, findActive, FOOTER_NAV, type TNavItem, type TNavLink } from "./nav-config";
 
@@ -55,7 +56,8 @@ export const useNav = () => {
   const { pathname } = useLocation();
   const accountId = useAuthStore((state) => state.accountId);
   const permissions = useAccountAccessStore((state) => state.permissions);
-  const sections = useMemo(() => buildNav(accountId, permissions ?? []), [accountId, permissions]);
+  const careers = useCareersEnabled(accountId);
+  const sections = useMemo(() => buildNav(accountId, permissions ?? [], { careers: !!careers }), [accountId, permissions, careers]);
   const active = useMemo(() => findActive(sections, pathname), [sections, pathname]);
   return { sections, active, accountId };
 };

@@ -6,3 +6,4 @@ export * from "./lead-form.path";
 export * from "./email-marketing.path";
 export * from "./whatsapp-marketing.path";
 export * from "./facebook.path";
+export * from "./careers.path";

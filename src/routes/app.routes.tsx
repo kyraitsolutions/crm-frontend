@@ -7,6 +7,7 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 // import { builderRoutes } from "./builder.routes";
 import { dashboardRoutes } from "./dashboard.routes";
 import { formRoutes } from "./form.routes";
+import { careersRoutes } from "./careers.routes";
 import { leadRoutes } from "./lead.route";
 // import ProductPage from "@/pages/product.page";
 // import About from "@/pages/about.page";
@@ -75,6 +76,7 @@ export const appRoutes = createBrowserRouter([
               ...chatBotRoutes,
               ...leadRoutes,
               ...formRoutes,
+              ...careersRoutes,
               ...broadcastRoutes,
               ...emailMarketingRoutes,
               ...contactRoutes,

@@ -28,6 +28,7 @@ import {
   ClipboardList,
   UserPlus,
   ChartColumn,
+  BriefcaseBusiness,
   type LucideIcon,
 } from "lucide-react";
 
@@ -56,7 +57,10 @@ type TItemSpec = Omit<TNavItem, "children"> & { permission: TRule; children?: (T
 
 const allowed = (permissions: string[], rule: TRule | undefined) => !rule || hasPermission(permissions, rule);
 
-export const buildNav = (accountId: string | null | undefined, permissions: string[]): TNavSection[] => {
+/** careers: the workspace has careers switched on (only Kyra's own; see useCareersEnabled). */
+export type TNavOptions = { careers?: boolean };
+
+export const buildNav = (accountId: string | null | undefined, permissions: string[], options: TNavOptions = {}): TNavSection[] => {
   const account = accountId ? ACCOUNT_PATHS.byId(String(accountId)) : ROUTES.DASHBOARD;
   const inAccount = (path: string) => `${account}${path}`;
 
@@ -159,6 +163,26 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
           ],
         },
       ],
+    },
+    {
+      id: "company",
+      label: "Company",
+      items: options.careers
+        ? [
+            {
+              id: "careers",
+              label: "Careers",
+              to: inAccount("/careers"),
+              icon: BriefcaseBusiness,
+              permission: PERMISSIONS.CAREERS.VIEW,
+              children: [
+                // Jobs covers every …/careers page (new / edit job) except Applications, the longer match.
+                { id: "careers-jobs", icon: BriefcaseBusiness, label: "Jobs", to: inAccount("/careers"), match: inAccount("/careers") },
+                { id: "careers-applications", icon: UserCheck, label: "Applications", to: inAccount("/careers/applications") },
+              ],
+            },
+          ]
+        : [],
     },
   ];
 

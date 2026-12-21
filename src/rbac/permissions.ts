@@ -105,4 +105,9 @@ export const PERMISSIONS = {
     VIEW: "storage.view",
     EDIT: "storage.edit",
   },
+  // Only in the workspace with careers switched on (backend CAREERS_ACCOUNT_ID).
+  CAREERS: {
+    VIEW: "careers.view",
+    EDIT: "careers.edit",
+  },
 } as const;

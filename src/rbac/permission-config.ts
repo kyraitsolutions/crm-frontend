@@ -137,6 +137,17 @@ export const PERMISSION_CONFIG: PermissionSectionConfig[] = [
     ],
   },
   {
+    title: "COMPANY",
+    modules: [
+      {
+        key: "careers",
+        label: "Careers",
+        description: "Job openings on the website and the people who apply. Only in workspaces with careers switched on.",
+        actions: ["view", "edit"],
+      },
+    ],
+  },
+  {
     title: "WORKSPACE SETTINGS",
     modules: [
       {
