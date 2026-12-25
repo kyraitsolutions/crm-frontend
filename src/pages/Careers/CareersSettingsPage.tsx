@@ -85,7 +85,7 @@ function SettingsForm() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 px-4 py-5 sm:px-6">
       <PageHeader crumb="Careers" title="Settings" description="Where applications go, your careers page, and posting jobs on LinkedIn." />
 
       {error ? (
@@ -101,11 +101,17 @@ function SettingsForm() {
           <Skeleton className="h-56 w-full rounded-2xl" />
         </div>
       ) : (
+        // Two columns that stack on their own (no gaps from pairing cards of different heights):
+        // who hears about applications and LinkedIn on the left, the website and its API on the right.
         <div className="grid items-start gap-6 xl:grid-cols-2">
-          <EmailsCard saved={saved} canEdit={canEdit} onSave={save} />
-          <WebsiteCard saved={saved} canEdit={canEdit} onSave={save} />
-          {saved.linkedin && <LinkedinCard accountId={accountId} status={saved.linkedin} canEdit={canEdit} onChange={(linkedin) => setSaved({ ...saved, linkedin })} />}
-          <ApiCard saved={saved} />
+          <div className="grid min-w-0 gap-6">
+            <EmailsCard saved={saved} canEdit={canEdit} onSave={save} />
+            {saved.linkedin && <LinkedinCard accountId={accountId} status={saved.linkedin} canEdit={canEdit} onChange={(linkedin) => setSaved({ ...saved, linkedin })} />}
+          </div>
+          <div className="grid min-w-0 gap-6">
+            <WebsiteCard saved={saved} canEdit={canEdit} onSave={save} />
+            <ApiCard saved={saved} />
+          </div>
         </div>
       )}
     </div>
@@ -117,7 +123,7 @@ type TSave = (input: TSettingsInput, done?: string) => Promise<TCareersSettings>
 function Card({ icon, title, description, aside, children, className }: { icon: ReactNode; title: string; description: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className={cn(CARD, "p-6", className)}>
+    <section aria-labelledby={titleId} className={cn(CARD, "min-w-0 p-5 sm:p-6", className)}>
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]">{icon}</span>
         <div className="min-w-0 flex-1">
