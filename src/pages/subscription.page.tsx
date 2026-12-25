@@ -146,6 +146,13 @@ export const SubscriptionPage = () => {
     billingPeriod === "yearly" ? plan.yearlyPrice ?? plan.price?.annually : plan.monthlyPrice ?? plan.price?.monthly;
 
   const highlights = (plan: SubscriptionPlanView) => {
+    // Newer API: limits in words and the catalog features this plan includes (admin › Features).
+    if (plan.limitList || plan.featureList) {
+      return [
+        ...(plan.limitList || []).map((l) => l.text),
+        ...(plan.featureList || []).filter((f) => f.included).map((f) => (f.comingSoon ? `${f.label} (coming soon)` : f.label)),
+      ];
+    }
     const limits = plan.limits;
     if (!limits) return [];
     const count = (value: number | undefined, unit: string) =>
@@ -161,6 +168,15 @@ export const SubscriptionPage = () => {
         : null,
     ].filter((line): line is string => Boolean(line));
   };
+
+  const bestSaving = Math.max(0, ...plans.map((p) => p.yearlySavingPercent || 0));
+  // Columns that suit the number of plans (the admin can publish any number): 4 in a row for 4 or 8.
+  const grid =
+    plans.length <= 2
+      ? "sm:grid-cols-2"
+      : plans.length === 4 || plans.length === 7 || plans.length === 8
+        ? "sm:grid-cols-2 xl:grid-cols-4"
+        : "sm:grid-cols-2 lg:grid-cols-3";
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
@@ -197,6 +213,11 @@ export const SubscriptionPage = () => {
             )}
           >
             {period}
+            {period === "yearly" && bestSaving > 0 && (
+              <span className="ml-1.5 rounded-md bg-[var(--ky-success-bg)] px-1.5 py-0.5 text-[11px] font-semibold normal-case text-[var(--ky-success)]">
+                Save up to {bestSaving}%
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -215,7 +236,7 @@ export const SubscriptionPage = () => {
           No plans are available right now.
         </p>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-3">
+        <ul className={cn("grid gap-4", grid)}>
           {plans.map((plan) => {
             const price = priceFor(plan);
             const isCurrent = subscription?.plan?.id === plan.id;

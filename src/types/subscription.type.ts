@@ -20,6 +20,11 @@ export interface SubscriptionPlanView {
   addons?: string[];
   featureMap?: Record<string, boolean>;
   limits?: SubscriptionLimits;
+  /** Same lines as the website's plan cards (newer API; older ones leave them out). */
+  sortOrder?: number;
+  yearlySavingPercent?: number;
+  limitList?: { key: string; label: string; value: number; text: string }[];
+  featureList?: { key: string; label: string; group: string; included: boolean; comingSoon: boolean }[];
 }
 
 export interface SubscriptionLimits {
