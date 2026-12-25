@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { formatTime } from "@/utils/date-utils";
 
 import Message from "../components/Messages/Message";
+import { MediaViewer } from "../components/Messages/media/MediaViewer";
+import { useMediaViewer } from "../store/media-viewer.store";
 import type { TInboxNote, TReplyWindow } from "../services/inbox.service";
 import { useMessageStore } from "../store/message.store";
 import type { TMessage } from "../types/message.type";
@@ -49,6 +51,10 @@ export function Timeline({ accountId, conversationId, window, focusMessageId }: 
   const [unseen, setUnseen] = useState(0);
 
   // New chat: start at the bottom (or at the message a search found).
+  // Switching chats closes the photo viewer.
+  const closeViewer = useMediaViewer((s) => s.close);
+  useEffect(() => closeViewer(), [conversationId, closeViewer]);
+
   useEffect(() => {
     atBottom.current = true;
     lastKey.current = null;
@@ -93,6 +99,7 @@ export function Timeline({ accountId, conversationId, window, focusMessageId }: 
 
   return (
     <div className="relative min-h-0 flex-1 bg-[var(--ky-chat-bg)]">
+      <MediaViewer />
       <div ref={box} onScroll={onScroll} className="h-full overflow-x-hidden overflow-y-auto overscroll-contain px-3 pb-4 sm:px-5" aria-live="polite" aria-busy={loading}>
         {label && (
           <div className="sticky top-2 z-10 flex justify-center pt-2">

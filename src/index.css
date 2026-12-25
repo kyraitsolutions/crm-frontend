@@ -552,3 +552,8 @@ html:has([data-kyra-app-shell]) body {
 .dark .ky-chat-bubble :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-slate-900, .text-slate-800, .text-slate-700) { color: var(--ky-chat-text); }
 .dark .ky-chat-bubble :is(.text-gray-600, .text-gray-400, .text-slate-500, .text-slate-400) { color: var(--ky-chat-meta); }
 .dark .ky-chat-bubble :is(.border-gray-200, .border-gray-100, .border-slate-200, .border-black) { border-color: var(--ky-chat-border); }
+
+/* Voice-note seek bar in the inbox (AudioMessage): a small round thumb in WhatsApp green. */
+.ky-voice-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 9999px; background: var(--ky-chat-quote); border: 0; }
+.ky-voice-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 9999px; background: var(--ky-chat-quote); border: 0; }
+.ky-voice-range:disabled::-webkit-slider-thumb { opacity: 0.4; }

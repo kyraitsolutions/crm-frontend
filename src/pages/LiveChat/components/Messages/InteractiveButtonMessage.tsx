@@ -3,6 +3,8 @@ import { getDocumentMeta } from "@/components/chatFlowEditior/utils/getDocumentM
 import { Download, ExternalLink, Reply } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { TMessage } from "../../types/message.type";
+import { ChatImage } from "./media/ChatImage";
+import { ChatVideoThumb } from "./media/ChatVideoThumb";
 
 type TInteractiveButtonMessage = {
   message: TMessage;
@@ -44,29 +46,10 @@ const InteractiveButtonMessage = ({
 
     switch (type) {
       case "image":
-        return image?.link ? (
-          <div className="w-full aspect-[4/2.5] overflow-hidden rounded-2xl bg-black/5">
-            <img
-              src={image?.link}
-              alt="image"
-              className="object-cover w-full h-full"
-            />
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-2xl bg-black/5 h-40" />
-        );
+        return image?.link ? <ChatImage src={image.link} ratio={1.91} className="w-full" /> : null;
 
       case "video":
-        return video?.link ? (
-          <div className="overflow-hidden rounded-2xl bg-black">
-            <video
-              src={video.link}
-              controls
-              muted
-              className="block w-full"
-            ></video>
-          </div>
-        ) : null;
+        return video?.link ? <ChatVideoThumb src={video.link} ratio={16 / 9} className="w-full" /> : null;
 
       case "document": {
         const doc = getDocumentMeta({
@@ -79,7 +62,7 @@ const InteractiveButtonMessage = ({
         );
 
         return (
-          <div className="rounded-2xl flex flex-col items-center justify-center gap-3 border p-2 bg-gray-100">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-md bg-[var(--ky-chat-card)] p-2">
             <div
               style={{
                 backgroundColor: doc?.badgeBg || "#ffffff",
@@ -93,13 +76,13 @@ const InteractiveButtonMessage = ({
             <div className="text-center space-y-1 px-4">
               <p className="text-sm font-medium">{doc?.label || "Document"}</p>
 
-              <p className="text-xs break-words max-w-[220px] text-gray-600">
+              <p className="max-w-[220px] text-xs break-words text-[var(--ky-chat-meta)]">
                 {fileName}
               </p>
             </div>
 
             <a download href={document?.link} className="shrink-0">
-              <Download className="size-5 text-blue-500" />
+              <Download className="size-5 text-[var(--ky-chat-link)]" />
             </a>
           </div>
         );
@@ -107,7 +90,7 @@ const InteractiveButtonMessage = ({
       case "text":
       default:
         return text ? (
-          <div className="text-sm font-semibold text-gray-900">{text}</div>
+          <div className="text-sm font-semibold">{text}</div>
         ) : null;
     }
   };
@@ -120,7 +103,7 @@ const InteractiveButtonMessage = ({
       action && "parameters" in action ? action.parameters : null;
 
     return (
-      <div className="flex flex-col divide-y divide-black/10">
+      <div className="-mx-2.5 mt-1.5 flex flex-col divide-y divide-[var(--ky-chat-border)] border-t border-[var(--ky-chat-border)]">
         {buttons &&
           buttons?.length > 0 &&
           buttons.map((b, i: number) => {
@@ -137,9 +120,9 @@ const InteractiveButtonMessage = ({
                     messageId: message?.messageId,
                   })
                 }
-                className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-sky-600 transition cursor-pointer"
+                className="flex cursor-pointer items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-[var(--ky-chat-link)]"
               >
-                <Reply />
+                <Reply className="size-4" aria-hidden />
                 {reply.title}
               </button>
             );
@@ -147,11 +130,11 @@ const InteractiveButtonMessage = ({
 
         {urlButton && (
           <Link
-            className="flex items-center justify-center gap-1 px-3 py-2.5 text-sm font-medium text-sky-600 transition  hover:bg-sky-100 cursor-pointer"
+            className="flex cursor-pointer items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-[var(--ky-chat-link)] hover:bg-[var(--ky-chat-card)]"
             to={urlButton?.url}
             target="_blank"
           >
-            <ExternalLink size={18} /> {urlButton?.display_text}
+            <ExternalLink className="size-4" aria-hidden /> {urlButton?.display_text}
           </Link>
         )}
       </div>
@@ -159,9 +142,7 @@ const InteractiveButtonMessage = ({
   };
 
   return (
-    <div
-    // className={`px-4 py-3 rounded-2xl text-sm leading-relaxed max-w-100 w-full border border-primary/30 text-slate-900 ${isIncoming ? "bg-white  rounded-tl-sm" : "bg-white/60  rounded-tr-sm"}`}
-    >
+    <div className="max-w-[min(330px,68vw)]">
       {/* Header */}
       {header && (
         <div className="overflow-x-hidden">{renderHeader(header)}</div>
@@ -169,18 +150,9 @@ const InteractiveButtonMessage = ({
 
       {/* Body + footer */}
       {(body?.text || footer?.text) && (
-        <div className="space-y-1 px-3 pb-2 pt-1">
-          {body?.text && (
-            <pre className="whitespace-pre-wrap leading-snug  font-medium text-sm">
-              {body.text}
-            </pre>
-          )}
-
-          {footer?.text && (
-            <p className="text-xs text-gray-400 border-t border-gray-200 mt-4 pt-2">
-              {footer.text}
-            </p>
-          )}
+        <div className="space-y-1 pt-1">
+          {body?.text && <p className="whitespace-pre-wrap">{body.text}</p>}
+          {footer?.text && <p className="text-xs text-[var(--ky-chat-meta)]">{footer.text}</p>}
         </div>
       )}
 

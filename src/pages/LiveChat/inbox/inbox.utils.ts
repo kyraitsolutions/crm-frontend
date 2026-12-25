@@ -104,6 +104,7 @@ const TYPE_PREVIEW: Record<string, string> = {
   template: "Template",
   interactive: "Buttons",
   reaction: "Reaction",
+  unsupported: "Message",
 };
 
 /** The list row's last line: the text, or what kind of message it was. */

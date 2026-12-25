@@ -1,41 +1,21 @@
 import { useAuthStore } from "@/stores";
 import type { TMessage } from "../../types/message.type";
-import { getWhatsappMediaUrl } from "../../utils/getWhatsappMediaUrl";
+import { mediaSrc } from "../../utils/media.utils";
+import { ChatVideoThumb } from "./media/ChatVideoThumb";
 
-type TVideoMessageProps = {
-  message: TMessage;
-};
-
-const VideoMessage = ({ message }: TVideoMessageProps) => {
-  // const [videoLoaded, setVideoLoaded] = useState(false);
+/** A video: still with a play button and its length; plays in the full-screen viewer. */
+const VideoMessage = ({ message }: { message: TMessage }) => {
   const accountId = useAuthStore((state) => state.accountId);
-
   if (message.type !== "video") return null;
-  const videoLink = message?.media?.video?.id
-    ? `${getWhatsappMediaUrl(String(accountId), message.media?.video?.id)}`
-    : message.media?.video?.link || "";
 
-  if (!videoLink) return null;
+  const video = message.media?.video as (typeof message.media.video & { caption?: string }) | undefined;
+  const src = mediaSrc(accountId, video);
+  if (!src) return null;
 
   return (
-    <div>
-      {/* VIDEO */}
-      <div className="overflow-hidden rounded-2xl ">
-        {/* {!videoLoaded && videoLink && (
-          <div className="w-60 h-36 object-cover rounded-2xl animate-pulse bg-gray-200" />
-        )} */}
-        <video
-          controls
-          playsInline
-          preload="metadata"
-          // onLoad={() => setVideoLoaded(true)}
-          // onError={() => setVideoLoaded(true)}
-          className="w-full h-auto rounded-2xl"
-        >
-          <source src={videoLink} type="video/mp4" />
-          Your browser does not support video playback.
-        </video>
-      </div>
+    <div className="w-fit max-w-full">
+      <ChatVideoThumb src={src} caption={video?.caption} at={String(message.createdAt)} />
+      {video?.caption && <p className="max-w-[min(330px,68vw)] px-1.5 pt-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{video.caption}</p>}
     </div>
   );
 };

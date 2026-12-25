@@ -39,7 +39,7 @@ const InteractiveListMessage = ({
     >
       {/* HEADER */}
       {interactive.header?.type === "text" && interactive.header?.text && (
-        <div className="mb-2 border-b border-black/10 pb-2">
+        <div className="mb-2 border-b border-[var(--ky-chat-border)] pb-2">
           <p className="font-semibold text-sm">{interactive.header.text}</p>
         </div>
       )}
@@ -52,7 +52,7 @@ const InteractiveListMessage = ({
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
-          className="w-full flex items-center justify-between rounded-lg border border-black/10 px-3 py-2 text-sm font-medium hover:bg-black/5 transition"
+          className="w-full flex items-center justify-between rounded-lg border border-[var(--ky-chat-border)] px-3 py-2 text-sm font-medium hover:bg-[var(--ky-chat-card)] transition"
         >
           <span>{interactive.action.button}</span>
 
@@ -82,7 +82,7 @@ const InteractiveListMessage = ({
                           messageId: message.messageId,
                         })
                       }
-                      className="w-full rounded-2xl border border-black/10 p-3 text-left hover:bg-black/5 transition"
+                      className="w-full rounded-2xl border border-[var(--ky-chat-border)] p-3 text-left hover:bg-[var(--ky-chat-card)] transition"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -106,7 +106,7 @@ const InteractiveListMessage = ({
 
       {/* FOOTER */}
       {interactive.footer?.text && (
-        <div className="mt-3 border-t border-black/10 pt-2">
+        <div className="mt-3 border-t border-[var(--ky-chat-border)] pt-2">
           <p className="text-[11px] opacity-60">{interactive.footer.text}</p>
         </div>
       )}

@@ -52,6 +52,11 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 ### 2.3 Notes for this release
 
+- **Inbox media** (`fix/inbox-media`): works with any backend. With the backend's `fix/inbox-media`,
+  new incoming locations, contact cards, stickers, video captions and document names are stored, so
+  they show too (older messages of those types stay as they were saved). Location maps load tiles
+  from `tile.openstreetmap.org`: if a Content-Security-Policy is added later, allow it in `img-src`.
+
 - **Checkout summary, offers and invoices** (`fix/plans-checkout`): needs the backend's
   `fix/plans-checkout` first (`POST /subscription/quote`, `GET /subscription/invoices`). On an older
   backend, Choose plan shows "Couldn't work out the price" instead of opening payment.

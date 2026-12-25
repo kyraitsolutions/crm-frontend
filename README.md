@@ -124,6 +124,17 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Recovery tests: send, Open Gmail, validation, rate limit, code → new password → done, expired code, weak/mismatched password, link valid / expired / missing / already used
 - [x] `vitest` `testTimeout` 15 s: form tests that type character by character hit the 5 s default on a busy machine
 
+### Done on `fix/inbox-media`: WhatsApp-style photos, videos, maps and cards in the inbox
+
+- [x] **Photos** (`components/Messages/media/ChatImage.tsx`): thumbnail at most 330px wide (68% of the screen on phones), its own shape kept between 3:4 and 2:1, cropped to fill, the time on the photo when there's no caption. Click opens the **full-screen viewer** (`MediaViewer.tsx`): dark backdrop, as large as fits, caption, ← / → through every photo and video of the chat ("2 of 5"), Download, Open in a new tab, Esc / backdrop to close; switching chats closes it
+- [x] **Videos**: first frame as the still, round play button, length; plays in the viewer. Captions shown
+- [x] **Voice notes / audio**: play / pause, seek bar, time, 1× · 1.5× · 2×; one plays at a time
+- [x] **Documents**: type badge, file name, "PDF · 1.2 MB", download button (fetches the file so cross-origin links download), the card opens it
+- [x] **Locations**: map with a pin (OpenStreetMap tiles, no API key, © shown), place name and address, opens Google Maps. **Contacts**: avatar, name, number, Call / Copy / Email. **Stickers**: 150px without a bubble. Other types (polls…): "This message can't be shown here…" instead of an empty bubble
+- [x] Template header photo / video / document, button-message headers and **carousels** (sideways swipe with snap, arrows, dots) use the same thumbnails and the viewer; carousel, list and button messages moved to the chat tokens (readable in dark mode)
+- [x] Reactions as a small pill under the bubble (the old one logged to the console on every render)
+- [x] Tests: `pages/LiveChat/__tests__/media-messages.test.tsx`
+
 ### Done on `fix/plans-checkout`: checkout with offers, GST and invoices
 
 - [x] **Order summary before paying** (`components/subscription/CheckoutSummaryDialog.tsx`): Choose plan opens a summary from `POST /subscription/quote` (plan line, offer, CGST+SGST / IGST, total) with an **Offer code** field (codes from the admin's Billing › Offers; clear reason when a code can't be used), then **Pay ₹…** opens Razorpay for exactly that total

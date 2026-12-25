@@ -18,6 +18,13 @@ interface MessageWraperProps {
   status?: string;
   error?: { code?: number; title?: string; message?: string; details?: string };
   onRetry?: () => Promise<void> | void;
+  /**
+   * default: text bubble. media: photo / video / map / file with a thin frame like WhatsApp
+   * (with `timeOverlay`, the time sits on the photo when there is no caption). bare: a sticker,
+   * no bubble behind it.
+   */
+  layout?: "default" | "media" | "bare";
+  timeOverlay?: boolean;
 }
 
 const STATUS_LABEL: Record<string, string> = { pending: "Sending", queued: "Sending", sent: "Sent", delivered: "Delivered", read: "Read", failed: "Not sent" };
@@ -57,7 +64,10 @@ export function ErrorText({ text }: { text: string }) {
   );
 }
 
-const MessageWrapper = ({ children, isIncoming, fromBot, timestamp, status, error, onRetry }: MessageWraperProps) => {
+const MessageWrapper = ({ children, isIncoming, fromBot, timestamp, status, error, onRetry, layout = "default", timeOverlay = false }: MessageWraperProps) => {
+  const bare = layout === "bare";
+  const media = layout === "media";
+  const overlay = (media && timeOverlay) || bare;
   const [retrying, setRetrying] = useState(false);
   const failed = !isIncoming && status === "failed";
   const reason = error?.details || error?.message;
@@ -74,7 +84,7 @@ const MessageWrapper = ({ children, isIncoming, fromBot, timestamp, status, erro
       case "delivered":
         return <CheckCheck className="size-3.5" aria-label={label} />;
       case "read":
-        return <CheckCheck className="size-3.5 text-[var(--ky-chat-read)]" aria-label={label} />;
+        return <CheckCheck className="size-3.5 !text-[var(--ky-chat-read)]" aria-label={label} />;
       case "failed":
         return <AlertCircle className="size-3.5 text-[var(--ky-chat-failed-text)]" aria-label={label} />;
       default:
@@ -86,16 +96,24 @@ const MessageWrapper = ({ children, isIncoming, fromBot, timestamp, status, erro
     <div className={cn("flex min-w-0", isIncoming ? "justify-start pl-2" : "justify-end pr-2")}>
       <div
         className={cn(
-          "ky-chat-bubble relative w-fit min-w-[88px] max-w-[min(85%,560px)] rounded-lg border border-[var(--ky-chat-border)] px-2.5 pt-1.5 pb-1 text-sm leading-[1.45] text-[var(--ky-chat-text)] shadow-[var(--ky-chat-shadow)] [overflow-wrap:anywhere]",
-          isIncoming ? "rounded-tl-none bg-[var(--ky-chat-in)]" : "ky-chat-out-bubble rounded-tr-none bg-[var(--ky-chat-out)]",
+          "ky-chat-bubble relative w-fit max-w-[min(85%,560px)] text-sm leading-[1.45] text-[var(--ky-chat-text)] [overflow-wrap:anywhere]",
+          bare
+            ? "pb-1"
+            : cn(
+                "min-w-[88px] rounded-lg border border-[var(--ky-chat-border)] shadow-[var(--ky-chat-shadow)]",
+                media ? "p-1" : "px-2.5 pt-1.5 pb-1",
+                isIncoming ? "rounded-tl-none bg-[var(--ky-chat-in)]" : "ky-chat-out-bubble rounded-tr-none bg-[var(--ky-chat-out)]",
+              ),
         )}
       >
         {/* Tail on the top corner, like WhatsApp. */}
-        <span
-          aria-hidden
-          className={cn("absolute -top-px size-2", isIncoming ? "-left-2 bg-[var(--ky-chat-in)]" : "-right-2 bg-[var(--ky-chat-out)]")}
-          style={{ clipPath: isIncoming ? "polygon(0 0, 100% 0, 100% 100%)" : "polygon(0 0, 100% 0, 0 100%)" }}
-        />
+        {!bare && (
+          <span
+            aria-hidden
+            className={cn("absolute -top-px size-2", isIncoming ? "-left-2 bg-[var(--ky-chat-in)]" : "-right-2 bg-[var(--ky-chat-out)]")}
+            style={{ clipPath: isIncoming ? "polygon(0 0, 100% 0, 100% 100%)" : "polygon(0 0, 100% 0, 0 100%)" }}
+          />
+        )}
         {fromBot && !isIncoming && (
           <span className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ky-chat-meta)]">
             <Bot className="size-3" aria-hidden /> Bot
@@ -134,12 +152,25 @@ const MessageWrapper = ({ children, isIncoming, fromBot, timestamp, status, erro
           </div>
         )}
 
-        {timestamp && (
-          <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[var(--ky-chat-meta)]">
-            {formatTime(timestamp)}
-            {tick()}
-          </span>
-        )}
+        {timestamp &&
+          (overlay ? (
+            // On the photo (or under a sticker): a dark pill, white text, like WhatsApp.
+            <span
+              className={cn(
+                "pointer-events-none flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] text-white [&_svg]:text-white",
+                bare ? "mt-1 ml-auto w-fit bg-black/45" : "absolute right-2.5 bottom-2.5 bg-black/45",
+                failed && !bare && "bottom-auto top-2.5",
+              )}
+            >
+              {formatTime(timestamp)}
+              {tick()}
+            </span>
+          ) : (
+            <span className={cn("mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[var(--ky-chat-meta)]", media && "px-1.5")}>
+              {formatTime(timestamp)}
+              {tick()}
+            </span>
+          ))}
       </div>
     </div>
   );
