@@ -4,7 +4,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogOverlay,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -103,7 +102,6 @@ const AddTeamMemberDialog = ({
         } // 🔥 clear form on close
       }}
     >
-      <DialogOverlay className="bg-white/10 backdrop-blur-sm" />
       <DialogContent className="max-h-[80vh] overflow-y-auto rounded-2xl p-6">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">

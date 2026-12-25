@@ -1,13 +1,14 @@
 import { useState, useMemo } from "react";
 import {
+  AlertTriangle,
   Smartphone,
   Monitor,
-  X,
   SquareArrowOutUpRightIcon,
   Reply,
   Phone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type {
   TMetaTemplateButton,
   TTemplate,
@@ -72,8 +73,6 @@ const GlobalTemplatePreview = ({
     (component): component is ButtonsComponent => component.type === "BUTTONS",
   );
 
-  console.log(buttonsComponent);
-
   const resolvedHeader = useMemo(() => {
     if (!headerComponent?.text) return "";
     return resolveVariables(headerComponent.text, template?.variableMappings);
@@ -103,17 +102,19 @@ const GlobalTemplatePreview = ({
   );
 
   const preview = (
-        <div className="overflow-hidden rounded-2xl border border-primary/20 bg-white pb-4 pt-4">
+        <div className={embedded ? "overflow-hidden rounded-2xl border border-ky-border bg-ky-bg-surface pb-4 pt-4" : "pb-4 pt-4"}>
           {/* Toggle */}
-          <div className="mb-4 flex overflow-hidden rounded-lg px-3">
+          <div className="mx-3 mb-4 flex gap-1 rounded-lg bg-ky-bg-surface-sunken p-1">
             {(["Mobile View", "Desktop View"] as const).map((mode) => (
               <button
                 key={mode}
+                type="button"
+                aria-pressed={viewMode === mode}
                 onClick={() => setViewMode(mode)}
-                className={`flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-medium transition-colors ${
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
                   viewMode === mode
-                    ? "bg-gray-100 text-gray-900"
-                    : "bg-white text-gray-500 hover:bg-gray-50"
+                    ? "bg-ky-bg-surface text-ky-text shadow-sm"
+                    : "text-ky-text-secondary hover:text-ky-text"
                 }`}
               >
                 {mode === "Mobile View" ? (
@@ -187,19 +188,14 @@ const GlobalTemplatePreview = ({
 
             {/* Desktop limitation warning */}
             {!isMobile && buttons.length > 3 && (
-              <div className="mt-3 flex gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3">
-                <span className="text-sm text-amber-500">⚠️</span>
+              <div className="mt-3 flex gap-2 rounded-xl bg-ky-warning-bg p-3 text-ky-warning">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <div>
-                  <p className="text-xs font-semibold text-amber-700">
-                    Desktop Limitation
+                  <p className="text-xs font-semibold">Desktop limitation</p>
+                  <p className="mt-0.5 text-xs">
+                    This template has {buttons.length} buttons. People on WhatsApp
+                    Desktop may see "View on phone" instead.
                   </p>
-                  <p className="mt-0.5 text-xs text-amber-600">
-                    This template contains {buttons.length} buttons. WhatsApp
-                    Desktop users may see "View on Phone" instead.
-                  </p>
-                  <button className="mt-1 text-xs text-blue-600 underline">
-                    Learn more
-                  </button>
                 </div>
               </div>
             )}
@@ -210,30 +206,17 @@ const GlobalTemplatePreview = ({
   if (embedded) return preview;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-xs p-4"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-white shadow-2xl"
-      >
-        <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3.5">
-          <div>
-            <h2 className="text-sm font-semibold text-gray-900">
-              {template.name}
-            </h2>
-            <p className="text-xs text-gray-400">
-              {template.category} · {template.language}
-            </p>
-          </div>
-          <Button onClick={onClose} className="actions-btn">
-            <X size={18} />
-          </Button>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+        <div className="border-b border-ky-border px-5 py-4 pr-12">
+          <DialogTitle className="truncate text-sm">{template.name}</DialogTitle>
+          <DialogDescription className="text-xs">
+            {template.category} · {template.language}
+          </DialogDescription>
         </div>
-        {preview}
-      </div>
-    </div>
+        <div className="max-h-[calc(100dvh-8rem)] overflow-y-auto">{preview}</div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

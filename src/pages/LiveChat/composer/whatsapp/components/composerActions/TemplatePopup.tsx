@@ -16,15 +16,15 @@ interface TemplatePopupProps {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  APPROVED: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200",
-  PENDING: "bg-amber-50 text-amber-600 ring-1 ring-amber-200",
-  REJECTED: "bg-red-50 text-red-600 ring-1 ring-red-200",
+  APPROVED: "bg-ky-success-bg text-ky-success",
+  PENDING: "bg-ky-warning-bg text-ky-warning",
+  REJECTED: "bg-ky-danger-bg text-ky-danger",
 };
 
 const CATEGORY_STYLES: Record<string, string> = {
-  UTILITY: "bg-blue-50 text-blue-600 ring-1 ring-blue-200",
-  MARKETING: "bg-pink-50 text-pink-600 ring-1 ring-pink-200",
-  AUTHENTICATION: "bg-violet-50 text-violet-600 ring-1 ring-violet-200",
+  UTILITY: "bg-ky-info-bg text-ky-info",
+  MARKETING: "bg-ky-primary-subtle text-ky-primary-text",
+  AUTHENTICATION: "bg-ky-bg-surface-sunken text-ky-text",
 };
 
 const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
@@ -43,7 +43,8 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
     );
   }, [search, templates]);
 
-  useOutsideClick(popupRef, onClose, open);
+  // The preview opens in its own layer: clicks there must not close the list.
+  useOutsideClick(popupRef, onClose, open && !previewTemplate);
 
   useEffect(() => {
     if (!accountId) return;
@@ -57,60 +58,64 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
   return (
     <div
       ref={popupRef}
-      className="absolute bottom-24 left-14 z-50 flex w-100 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+      role="dialog"
+      aria-label="Message templates"
+      className="absolute bottom-24 left-14 z-50 flex w-100 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-ky-border bg-ky-bg-surface-raised text-ky-text shadow-[var(--ky-shadow-xl)]"
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3.5">
+      <div className="flex items-center justify-between border-b border-ky-border px-4 py-3.5">
         <div>
-          <h2 className="text-sm font-semibold text-gray-900">
-            Message Templates
+          <h2 className="text-sm font-semibold text-ky-text">
+            Message templates
           </h2>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-ky-text-secondary">
             {templates.length} template{templates.length !== 1 ? "s" : ""}{" "}
             available
           </p>
         </div>
 
         <button
+          type="button"
           onClick={onClose}
-          className="rounded-full p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+          aria-label="Close"
+          className="grid size-8 place-items-center rounded-lg text-ky-text-secondary outline-none transition-colors hover:bg-ky-bg-surface-sunken hover:text-ky-text focus-visible:ring-[3px] focus-visible:ring-ky-ring"
         >
           <MdClose size={18} />
         </button>
       </div>
 
       {/* Search */}
-      <div className="border-b border-gray-100 p-3">
-        <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 transition focus-within:border-pink-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-pink-100">
-          <MdSearch className="shrink-0 text-gray-400" size={18} />
+      <div className="border-b border-ky-border p-3">
+        <div className="flex items-center gap-2 rounded-lg border border-ky-border bg-ky-bg-surface-sunken px-3 py-2 transition focus-within:border-ky-primary focus-within:ring-[3px] focus-within:ring-ky-ring">
+          <MdSearch className="shrink-0 text-ky-text-secondary" size={18} />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search templates..."
-            className="w-full bg-transparent text-sm outline-none placeholder:text-gray-400"
+            className="w-full bg-transparent text-sm outline-none placeholder:text-ky-text-secondary"
           />
         </div>
       </div>
 
       {/* List */}
-      <div className="max-h-80 divide-y divide-gray-100 overflow-y-auto">
+      <div className="max-h-80 divide-y divide-ky-border overflow-y-auto">
         {loading ? (
           <div className="space-y-3 p-4">
             {[...Array(3)].map((_, i) => (
               <div key={i} className="animate-pulse space-y-2">
-                <div className="h-3.5 w-1/3 rounded bg-gray-200" />
-                <div className="h-3 w-full rounded bg-gray-100" />
-                <div className="h-3 w-2/3 rounded bg-gray-100" />
+                <div className="h-3.5 w-1/3 rounded bg-ky-border" />
+                <div className="h-3 w-full rounded bg-ky-bg-surface-sunken" />
+                <div className="h-3 w-2/3 rounded bg-ky-bg-surface-sunken" />
               </div>
             ))}
           </div>
         ) : filteredTemplates.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            {/* <HiOutlineDocumentText className="text-gray-300" size={32} /> */}
-            <p className="text-sm font-medium text-gray-500">
+            {/* <HiOutlineDocumentText className="text-ky-text-secondary" size={32} /> */}
+            <p className="text-sm font-medium text-ky-text-secondary">
               No templates found
             </p>
-            <p className="text-xs text-gray-400">Try a different search term</p>
+            <p className="text-xs text-ky-text-secondary">Try a different search term</p>
           </div>
         ) : (
           filteredTemplates.map((template) => {
@@ -124,10 +129,10 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
                   onSelect(template);
                   onClose();
                 }}
-                className="group relative cursor-pointer p-4 transition hover:bg-gray-100"
+                className="group relative cursor-pointer p-4 transition hover:bg-ky-bg-surface-sunken"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="truncate text-sm font-semibold text-gray-900">
+                  <h3 className="truncate text-sm font-semibold text-ky-text">
                     {template.name}
                   </h3>
 
@@ -146,12 +151,12 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
                   </div>
                 </div>
 
-                <p className="mt-1.5 line-clamp-2 text-sm text-gray-500">
+                <p className="mt-1.5 line-clamp-2 text-sm text-ky-text-secondary">
                   {bodyText || "No preview available"}
                 </p>
 
                 {footerText && (
-                  <p className="mt-1 truncate text-xs text-gray-400">
+                  <p className="mt-1 truncate text-xs text-ky-text-secondary">
                     {footerText}
                   </p>
                 )}
@@ -160,7 +165,7 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       CATEGORY_STYLES[template.category] ??
-                      "bg-gray-100 text-gray-600 ring-1 ring-gray-200"
+                      "bg-ky-bg-surface-sunken text-ky-text-secondary"
                     }`}
                   >
                     {template.category}
@@ -169,13 +174,13 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       STATUS_STYLES[template.status] ??
-                      "bg-gray-100 text-gray-600 ring-1 ring-gray-200"
+                      "bg-ky-bg-surface-sunken text-ky-text-secondary"
                     }`}
                   >
                     {template.status}
                   </span>
 
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium uppercase text-gray-500">
+                  <span className="rounded-full bg-ky-bg-surface-sunken px-2 py-0.5 text-[11px] font-medium uppercase text-ky-text-secondary">
                     {template.language}
                   </span>
                 </div>
@@ -197,103 +202,3 @@ const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
 
 export default TemplatePopup;
 
-// const TemplatePopup = ({ open, onClose, onSelect }: TemplatePopupProps) => {
-//   const { fetchTemplates, loading, templates } = useTemplateListStore(
-//     (state) => state,
-//   );
-
-//   const popupRef = useRef<HTMLDivElement>(null);
-
-//   const accountId = useAuthStore((state) => state.accountId);
-
-//   const [search, setSearch] = useState("");
-
-//   const filteredTemplates = useMemo(() => {
-//     return templates.filter((t) =>
-//       (t.name ?? "").toLowerCase().includes(search.toLowerCase()),
-//     );
-//   }, [search, templates]);
-
-//   useOutsideClick(popupRef, onClose, open);
-
-//   useEffect(() => {
-//     if (!accountId) return;
-//     fetchTemplates(String(accountId));
-//   }, []);
-
-//   console.log("Templates", filteredTemplates);
-
-//   if (!open) return null;
-
-//   return (
-//     <div
-//       ref={popupRef}
-//       className="absolute bottom-24 left-14 z-50 w-96 rounded-xl border bg-white shadow-2xl"
-//     >
-//       {/* Header */}
-//       <div className="flex items-center justify-between border-b px-4 py-3">
-//         <h2 className="font-semibold">Templates</h2>
-
-//         <button onClick={onClose}>
-//           <MdClose size={20} />
-//         </button>
-//       </div>
-
-//       {/* Search */}
-//       <div className="border-b p-3">
-//         <div className="flex items-center rounded-lg border px-3">
-//           <MdSearch className="text-gray-500" />
-
-//           <input
-//             value={search}
-//             onChange={(e) => setSearch(e.target.value)}
-//             placeholder="Search template..."
-//             className="flex-1 px-2 py-2 outline-none"
-//           />
-//         </div>
-//       </div>
-
-//       {/* List */}
-//       <div className="max-h-96 overflow-y-auto">
-//         {filteredTemplates.map((template) => (
-//           <button
-//             key={template.id}
-//             onClick={() => {
-//               onSelect(template);
-//               onClose();
-//             }}
-//             className="w-full border-b p-4 text-left transition hover:bg-gray-50"
-//           >
-//             <div className="flex items-center justify-between">
-//               <h3 className="font-medium">{template.name}</h3>
-
-//               <span className="rounded-full bg-pink-100 px-2 py-1 text-xs text-pink-600">
-//                 {template.category}
-//               </span>
-//             </div>
-
-//             <p className="mt-2 line-clamp-2 text-sm text-gray-500">
-//               {template.body}
-//             </p>
-
-//             <p className="mt-2 text-xs text-gray-400">{template.language}</p>
-//           </button>
-//         ))}
-
-//         {loading ? (
-//           <>
-//             <Loader />
-//           </>
-//         ) : (
-//           filteredTemplates.length === 0 && (
-//             <div className="py-10 text-center text-gray-500">
-//               No templates found
-//             </div>
-//           )
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default TemplatePopup;

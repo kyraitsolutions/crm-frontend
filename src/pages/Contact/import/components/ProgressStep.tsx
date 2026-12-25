@@ -175,6 +175,7 @@ export function ProgressStep({
               : "The import will continue from where it stopped."
         }
         confirmText={confirm === "cancel" ? "Cancel import" : confirm === "pause" ? "Pause" : "Resume"}
+        tone={confirm === "cancel" ? "danger" : "primary"}
         loading={busy}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {

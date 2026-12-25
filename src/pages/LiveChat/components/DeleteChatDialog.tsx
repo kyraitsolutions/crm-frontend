@@ -54,7 +54,7 @@ const DeleteChatDialog = ({
           />
           <span>
             Also delete the related contact
-            <span className="block text-xs text-gray-500 mt-1">
+            <span className="mt-1 block text-xs text-ky-text-secondary">
               The contact is moved to Recycle Bin and can be restored within 30
               days.
             </span>

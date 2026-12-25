@@ -1,5 +1,8 @@
-import React, { useEffect, useRef } from "react";
-import { Button } from "./ui/button";
+import { AlertTriangle, HelpCircle } from "lucide-react";
+
+import { KyraButton } from "@/components/kyra";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 type ConfirmModalProps = {
   isOpen: boolean;
@@ -8,68 +11,14 @@ type ConfirmModalProps = {
   confirmText?: string;
   cancelText?: string;
   loading?: boolean;
+  /** danger (default): red button for things that can't be undone; primary for the rest. */
+  tone?: "danger" | "primary";
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
-  // Optional classNames for customization
   className?: string;
 };
 
-// A11y-friendly focus trap (lightweight)
-function useFocusTrap(
-  active: boolean,
-  containerRef: React.RefObject<HTMLElement | null>
-) {
-  useEffect(() => {
-    if (!active) return;
-    const container = containerRef.current;
-    if (!container) return;
-
-    const focusableSelectors = [
-      "a[href]",
-      "button:not([disabled])",
-      "textarea:not([disabled])",
-      "input:not([disabled])",
-      "select:not([disabled])",
-      "[tabindex]",
-    ].join(",");
-
-    const nodes = Array.from(
-      container.querySelectorAll<HTMLElement>(focusableSelectors)
-    ).filter(
-      (n) =>
-        !n.hasAttribute("disabled") && n.getAttribute("aria-hidden") !== "true"
-    );
-
-    const first = nodes[0];
-    const last = nodes[nodes.length - 1];
-
-    first?.focus();
-
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Tab") {
-        if (nodes.length === 0) {
-          e.preventDefault();
-          return;
-        }
-        if (e.shiftKey) {
-          if (document.activeElement === first) {
-            e.preventDefault();
-            last?.focus();
-          }
-        } else {
-          if (document.activeElement === last) {
-            e.preventDefault();
-            first?.focus();
-          }
-        }
-      }
-    }
-
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [active, containerRef]);
-}
-
+/** A confirm step rendered in place (for flows that hold their own state); otherwise use alertManager. */
 export default function ConfirmModal({
   isOpen,
   title = "Confirm action",
@@ -77,146 +26,43 @@ export default function ConfirmModal({
   confirmText = "Confirm",
   cancelText = "Cancel",
   loading = false,
+  tone = "danger",
   onConfirm,
   onCancel,
-  className = "",
+  className,
 }: ConfirmModalProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const previouslyFocused = useRef<HTMLElement | null>(null);
-
-  useFocusTrap(isOpen, containerRef);
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && isOpen) onCancel();
-    }
-
-    if (isOpen) {
-      previouslyFocused.current = document.activeElement as HTMLElement | null;
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", onKey);
-    }
-
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-      previouslyFocused.current?.focus();
-    };
-  }, [isOpen, onCancel]);
-
-  if (!isOpen) return null;
-
-  // Render modal: portal is optional — keep simple by rendering at root level.
+  const Icon = tone === "danger" ? AlertTriangle : HelpCircle;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-      aria-describedby="confirm-modal-desc"
-      className="fixed inset-0 z-50"
-    >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 backdrop-blur-sm"
-        onClick={onCancel}
-        aria-hidden="true"
-      />
-
-      {/* Modal panel */}
-      <div
-        ref={containerRef}
-        className={
-          "relative z-10 w-96 rounded-2xl bg-white p-6 shadow-xl ring-1 ring-black/5" +
-          className
-        }
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="mb-2 flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="confirm-modal-title"
-              className="text-lg font-medium text-slate-900"
-            >
-              {title}
-            </h2>
-            {description && (
-              <p
-                id="confirm-modal-desc"
-                className="mt-1 text-sm text-slate-500"
-              >
-                {description}
-              </p>
-            )}
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !loading && onCancel()}>
+      <DialogContent className={cn("gap-0 p-0 sm:max-w-md", className)}>
+        <div className="flex items-start gap-3 p-5 pr-12">
+          <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone === "danger" ? "bg-ky-warning-bg text-ky-warning" : "bg-ky-info-bg text-ky-info")}>
+            <Icon className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <DialogTitle>{title}</DialogTitle>
+            {description ? <DialogDescription className="mt-1 leading-5">{description}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
           </div>
-          <button
-            aria-label="Close"
-            onClick={onCancel}
-            className="-mr-1 ml-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
-          >
-            {/* Simple cross icon (no external libs) */}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </button>
-        </header>
-
-        <div className="mt-4 flex justify-between gap-3">
-          <Button
-            onClick={onCancel}
-            className="actions-btn rounded-xl! px-4!"
-          >
+        </div>
+        <div className="flex flex-col-reverse gap-2 border-t border-ky-border px-5 py-3 sm:flex-row sm:justify-end">
+          <KyraButton variant="secondary" onClick={onCancel} disabled={loading}>
             {cancelText}
-          </Button>
-
-          <Button
+          </KyraButton>
+          <KyraButton
+            variant={tone === "danger" ? "danger-solid" : "primary"}
+            loading={loading}
             onClick={async () => {
               try {
                 await onConfirm();
-              } catch (err) {
-                // If caller throws, we keep modal open — caller can close via onCancel
-                // Consider reporting errors externally
-                console.error(err);
+              } catch {
+                // The caller shows its own error and decides whether to close.
               }
             }}
-            disabled={loading}
-            className="rounded-xl"
           >
-            {loading ? (
-              <svg className="mr-2 h-4 w-4 animate-spin" viewBox="0 0 24 24">
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  fill="none"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                />
-              </svg>
-            ) : null}
             {confirmText}
-          </Button>
+          </KyraButton>
         </div>
-
-        {/* Optional footnote / small helper */}
-        <div className="mt-3 text-xs text-slate-400">
-          This action will be recorded in the activity log.
-        </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

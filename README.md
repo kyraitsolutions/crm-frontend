@@ -124,6 +124,17 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Recovery tests: send, Open Gmail, validation, rate limit, code → new password → done, expired code, weak/mismatched password, link valid / expired / missing / already used
 - [x] `vitest` `testTimeout` 15 s: form tests that type character by character hit the 5 s default on a busy machine
 
+### Done on `fix/popups`: every popup on the current design
+
+- [x] **Notifications prompt** (`providers/NotificationProvider.tsx`): was a white full-screen overlay hidden under the top bar (and white in dark mode). Now a small card in the bottom-right corner (toasts use the bottom-left), above the top bar, Kyra tokens, "Turn on" / "Not now", Esc closes, doesn't block the page; still only on the dashboard and asked once
+- [x] **Base Dialog and Sheet** (`components/ui/dialog.tsx`, `sheet.tsx`): Kyra surface, border, shadow and text tokens, 16px titles, a soft blurred backdrop and the same close button everywhere, so every dialog built on them follows Light / Dark
+- [x] **Alert / confirm popup** (`alertManager` › `components/common/AlertDialogPopup.tsx`): left-aligned icon, title and message, footer with KyraButtons; a warning (something that can't be undone) gets a red button and focus starts on Cancel; Esc / backdrop cancels; no Cancel button when `cancelText` is empty; doesn't reset the page's scroll lock of other popups
+- [x] **ConfirmModal** (`components/confirm.tsx`, imports and Team): was stuck in the top-left corner without a backdrop. Now built on the shared Dialog (centred, focus trapped), red or primary button (`tone`), and the "recorded in the activity log" line is gone (it wasn't true)
+- [x] WhatsApp **template preview** on the shared Dialog; **template list** and **saved replies** popups in the chat composer on Kyra tokens (readable in dark mode); a click in the preview no longer closes the template list
+- [x] Small fixes: Add team member had a second, white-tinted backdrop; Delete chat and Add activity hints on tokens
+- [x] Tests: `components/common/__tests__/popups.test.tsx`
+- Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
+
 ### Done on `fix/careers-hiring`: careers for any client, website API, LinkedIn posting
 
 - [x] Careers is switched on per workspace from Kyra's admin (Clients › Careers & hiring), no script needed

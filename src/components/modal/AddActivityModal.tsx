@@ -134,7 +134,7 @@ export const AddActivityModal = ({
           {/* Date */}
           {/* <div className="flex items-center justify-between border rounded-lg px-3 py-2 text-sm">
             <span>Today</span>
-            <span className="text-gray-500">
+            <span className="text-ky-text-secondary">
               {new Date(createdAt).toLocaleTimeString()}
             </span>
           </div> */}
