@@ -11,6 +11,8 @@ import { useEffect, useState } from "react";
 import { ToastMessageService } from "@/services";
 import { useNavigate } from "react-router-dom";
 import DataLoader from "@/components/Loader/data-loader";
+import { KyraButton } from "@/components/kyra";
+import { CheckoutSummaryDialog } from "@/components/subscription/CheckoutSummaryDialog";
 
 declare global {
   interface Window {
@@ -33,6 +35,8 @@ export const SubscriptionPage = () => {
   );
   const [processing, setProcessing] = useState<ProcessingState>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // The plan picked: the order summary (offer code, GST, total) opens before Razorpay.
+  const [picked, setPicked] = useState<SubscriptionPlanView | null>(null);
   const canBill = BILLING_ROLES.includes(String(user?.role?.name || "").toUpperCase());
 
   const loadPlans = async () => {
@@ -57,17 +61,21 @@ export const SubscriptionPage = () => {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [processing]);
 
-  const handleChoosePlan = async (planId: string) => {
+  const handleChoosePlan = (plan: SubscriptionPlanView) => {
     if (!canBill) {
       toastService.error("Only organization owners and admins can change billing.");
       return;
     }
     if (processing) return;
     setFailure(null);
+    setPicked(plan);
+  };
 
+  const pay = async (planId: string, couponCode: string | null) => {
+    if (processing) return;
     try {
       setProcessing("checkout");
-      const checkout = await subscriptionService.checkout(planId, billingPeriod);
+      const checkout = await subscriptionService.checkout(planId, billingPeriod, couponCode);
       const result = checkout.data?.doc;
       if (!window.Razorpay) {
         toastService.error("Razorpay SDK is not loaded");
@@ -117,6 +125,7 @@ export const SubscriptionPage = () => {
         toastService.error(message);
       });
       setProcessing(null);
+      setPicked(null);
       rzp.open();
     } catch (error: any) {
       setProcessing(null);
@@ -129,7 +138,7 @@ export const SubscriptionPage = () => {
   }, []);
 
   const overlay =
-    processing === "checkout"
+    processing === "checkout" && !picked
       ? {
           title: "Preparing checkout",
           description: "Creating your secure payment order. Please wait.",
@@ -179,7 +188,16 @@ export const SubscriptionPage = () => {
         : "sm:grid-cols-2 lg:grid-cols-3";
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
+    <div className="w-full space-y-6 pb-10">
+      <CheckoutSummaryDialog
+        open={Boolean(picked)}
+        planId={picked?.id ?? null}
+        planName={picked?.name ?? ""}
+        interval={billingPeriod}
+        paying={processing === "checkout"}
+        onClose={() => setPicked(null)}
+        onPay={(couponCode) => picked && pay(picked.id, couponCode)}
+      />
       {overlay && (
         <PlanUpgradeOverlay title={overlay.title} description={overlay.description} />
       )}
@@ -278,18 +296,14 @@ export const SubscriptionPage = () => {
                 </ul>
                 <div className="mt-auto pt-5">
                   {isCurrent ? (
-                    <span className="inline-flex h-10 items-center rounded-lg border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-4 text-sm font-medium text-[var(--ky-text)]">
+                    <span className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] px-4 text-sm font-medium text-[var(--ky-text)]">
+                      <Check className="size-4 text-[var(--ky-primary-text)]" aria-hidden />
                       Current plan
                     </span>
                   ) : (
-                    <button
-                      type="button"
-                      disabled={!canBill || Boolean(processing)}
-                      onClick={() => handleChoosePlan(plan.id)}
-                      className="inline-flex h-10 items-center rounded-lg bg-[var(--ky-brand-solid)] px-4 text-sm font-medium text-[var(--ky-brand-on-solid)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    <KyraButton disabled={!canBill || Boolean(processing)} onClick={() => handleChoosePlan(plan)}>
                       {plan.button || "Choose plan"}
-                    </button>
+                    </KyraButton>
                   )}
                 </div>
               </li>

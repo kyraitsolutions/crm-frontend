@@ -52,6 +52,10 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 ### 2.3 Notes for this release
 
+- **Checkout summary, offers and invoices** (`fix/plans-checkout`): needs the backend's
+  `fix/plans-checkout` first (`POST /subscription/quote`, `GET /subscription/invoices`). On an older
+  backend, Choose plan shows "Couldn't work out the price" instead of opening payment.
+
 - Chatbots → Tracking (`fix/chatbot-tracking`): needs the backend's `fix/chatbot-tracking` live
   first, or the Tracking settings are dropped on save.
 - Careers (`fix/careers`): needs the backend's `fix/careers` live first, and Careers switched on for the

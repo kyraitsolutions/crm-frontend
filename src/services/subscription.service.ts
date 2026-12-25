@@ -18,8 +18,23 @@ export class SubscriptionService extends ApiService {
     return this.getPlans();
   }
 
-  async checkout(planId: string, interval: "monthly" | "yearly") {
-    return this.post("/subscription/checkout", { planId, interval });
+  /** Price summary before paying (GST and an offer code applied). */
+  async quote(planId: string, interval: "monthly" | "yearly", couponCode?: string | null) {
+    return this.post("/subscription/quote", { planId, interval, ...(couponCode ? { couponCode } : {}) });
+  }
+
+  async checkout(planId: string, interval: "monthly" | "yearly", couponCode?: string | null) {
+    return this.post("/subscription/checkout", { planId, interval, ...(couponCode ? { couponCode } : {}) });
+  }
+
+  async getInvoices() {
+    return this.get("/subscription/invoices");
+  }
+
+  /** The printable invoice page (needs the sign-in header, so it comes back as a file). */
+  async getInvoiceHtml(invoiceId: string): Promise<Blob> {
+    const response = (await this.get(`/subscription/invoices/${invoiceId}/html`, undefined, { responseType: "blob" })) as unknown as { data: Blob };
+    return response.data;
   }
 
   async verifyPayment(payload: {

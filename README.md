@@ -124,6 +124,13 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Recovery tests: send, Open Gmail, validation, rate limit, code → new password → done, expired code, weak/mismatched password, link valid / expired / missing / already used
 - [x] `vitest` `testTimeout` 15 s: form tests that type character by character hit the 5 s default on a busy machine
 
+### Done on `fix/plans-checkout`: checkout with offers, GST and invoices
+
+- [x] **Order summary before paying** (`components/subscription/CheckoutSummaryDialog.tsx`): Choose plan opens a summary from `POST /subscription/quote` (plan line, offer, CGST+SGST / IGST, total) with an **Offer code** field (codes from the admin's Billing › Offers; clear reason when a code can't be used), then **Pay ₹…** opens Razorpay for exactly that total
+- [x] **My plan › Invoices**: every invoice of the company (paid checkout invoices and invoices Kyra sends), status Paid / Due / Overdue / Cancelled, **Pay** while unpaid, **View** opens the printable invoice in a new tab (print / save as PDF)
+- [x] Plans page: full width, `KyraButton` for Choose plan, "Current plan" with a tick
+- [x] Test: `components/subscription/__tests__/checkout-summary.test.tsx`
+
 ### Done on `fix/onboarding`: workspace setup (Figma "N1 · Onboarding", 7:203–7:220)
 
 - [x] New `/on-boarding` flow (`pages/Onboarding/`): Personal information → Company information → Workspace goals → Connect channels → Invite team → Workspace ready. Desktop step list (288px), phone/tablet "Step N of 4" progress bar, sticky Back / Continue bar

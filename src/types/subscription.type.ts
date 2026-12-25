@@ -109,3 +109,36 @@ export interface SubscriptionPaymentSummary {
   thisMonthRevenue: number;
   thisMonthCount: number;
 }
+
+/** POST /subscription/quote: what checkout will charge (GST and an offer applied), in rupees. */
+export interface CheckoutSummary {
+  planId: string;
+  planName: string;
+  interval: "monthly" | "yearly";
+  currency: string;
+  lines: { description: string; quantity: number; amount: number }[];
+  subtotal: number;
+  discount: { label: string; amount: number } | null;
+  coupon: { code: string; name: string } | null;
+  pricesIncludeTax: boolean;
+  taxable: number;
+  taxes: { label: string; ratePercent: number; amount: number }[];
+  tax: number;
+  total: number;
+  totalPaise: number;
+}
+
+/** GET /subscription/invoices: the company's invoices (checkout and Kyra-issued). */
+export interface ClientInvoice {
+  id: string;
+  number: string | null;
+  status: string;
+  displayStatus: "issued" | "paid" | "void" | "overdue" | string;
+  total: number;
+  currency: string;
+  issueDate: string | null;
+  dueDate: string | null;
+  paidAt: string | null;
+  payUrl: string | null;
+  description: string;
+}

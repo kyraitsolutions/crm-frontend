@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { CalendarClock, CreditCard, Crown, Gauge, Receipt, Sparkles } from "lucide-react";
+import { CalendarClock, CreditCard, Crown, ExternalLink, FileText, Gauge, Receipt, Sparkles } from "lucide-react";
 
 import DataLoader from "@/components/Loader/data-loader";
+import { KyraButton } from "@/components/kyra";
 import { PaymentNotice, type PaymentOutcome } from "@/components/subscription/PaymentNotice";
 import { UsageMeter } from "@/components/subscription/UsageMeter";
 import { BILLING_ROLES, FEATURE, FEATURE_LABELS } from "@/constants/subscription.constant";
@@ -13,6 +14,7 @@ import { SubscriptionService } from "@/services/subscription.service";
 import { useAuthStore } from "@/stores";
 import { alertManager } from "@/stores/alert.store";
 import type {
+  ClientInvoice,
   OrganizationSubscriptionSnapshot,
   SubscriptionPaymentRecord,
   SubscriptionPaymentSummary,
@@ -69,6 +71,8 @@ const MySubscriptionPage = () => {
   const canBill = BILLING_ROLES.includes(String(user?.role?.name || "").toUpperCase());
   const [payments, setPayments] = useState<SubscriptionPaymentRecord[]>([]);
   const [summary, setSummary] = useState<SubscriptionPaymentSummary | null>(null);
+  const [invoices, setInvoices] = useState<ClientInvoice[]>([]);
+  const [opening, setOpening] = useState<string | null>(null);
 
   useEffect(() => {
     if (!canBill) return;
@@ -83,10 +87,40 @@ const MySubscriptionPage = () => {
       .catch(() => {
         // Members without billing access get a 403 here; the page still works without history.
       });
+    new SubscriptionService()
+      .getInvoices()
+      .then((response) => live && setInvoices((response.data?.docs as ClientInvoice[]) || []))
+      .catch(() => undefined);
     return () => {
       live = false;
     };
   }, [canBill]);
+
+  /** Opens the invoice in a new tab, where it can be printed or saved as PDF. */
+  const openInvoice = async (invoice: ClientInvoice) => {
+    // Open the tab inside the click, or the browser's pop-up blocker stops it.
+    const tab = window.open("", "_blank");
+    setOpening(invoice.id);
+    try {
+      const blob = await new SubscriptionService().getInvoiceHtml(invoice.id);
+      const url = URL.createObjectURL(new Blob([blob], { type: "text/html" }));
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      tab?.close();
+      new ToastMessageService().error((error as { message?: string })?.message || "Couldn't open the invoice.");
+    } finally {
+      setOpening(null);
+    }
+  };
+
+  const INVOICE_STATUS: Record<string, { label: string; className: string }> = {
+    paid: { label: "Paid", className: "bg-[var(--ky-success-bg)] text-[var(--ky-success)]" },
+    issued: { label: "Due", className: "bg-[var(--ky-info-bg)] text-[var(--ky-info)]" },
+    overdue: { label: "Overdue", className: "bg-[var(--ky-warning-bg)] text-[var(--ky-warning)]" },
+    void: { label: "Cancelled", className: "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]" },
+  };
 
   const cancel = () => {
     alertManager.show({
@@ -244,6 +278,56 @@ const MySubscriptionPage = () => {
           })}
         </ul>
       </section>
+
+      {canBill && (
+        <section aria-labelledby="invoices-title" className={cn(CARD, "overflow-hidden")}>
+          <div className="flex items-center gap-2 border-b border-[var(--ky-border)] px-5 py-4 sm:px-6">
+            <FileText className="size-4 text-[var(--ky-text-secondary)]" aria-hidden />
+            <h2 id="invoices-title" className={CARD_TITLE}>
+              Invoices
+            </h2>
+          </div>
+          {invoices.length === 0 ? (
+            <div className="flex items-center gap-3 px-5 py-6 sm:px-6">
+              <FileText className="size-4 text-[var(--ky-text-secondary)]" aria-hidden />
+              <p className={MUTED}>No invoices yet. A paid invoice is emailed after every payment and listed here.</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[var(--ky-border)]">
+              {invoices.map((invoice) => {
+                const status = INVOICE_STATUS[invoice.displayStatus] ?? { label: invoice.displayStatus, className: "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]" };
+                return (
+                  <li key={invoice.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 text-sm sm:px-6">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-2 font-medium text-[var(--ky-text)]">
+                        <span className="font-mono text-[13px]">{invoice.number || "Invoice"}</span>
+                        <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", status.className)}>{status.label}</span>
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-[var(--ky-text-secondary)]">
+                        {formatDate(invoice.issueDate) ?? "—"}
+                        {invoice.description ? ` · ${invoice.description}` : ""}
+                      </p>
+                    </div>
+                    <span className="font-semibold tabular-nums text-[var(--ky-text)]">{money(invoice.currency, invoice.total)}</span>
+                    <div className="flex gap-2">
+                      {invoice.payUrl && (
+                        <KyraButton asChild size="sm">
+                          <a href={invoice.payUrl} target="_blank" rel="noopener noreferrer">
+                            <CreditCard aria-hidden /> Pay
+                          </a>
+                        </KyraButton>
+                      )}
+                      <KyraButton variant="secondary" size="sm" loading={opening === invoice.id} onClick={() => openInvoice(invoice)}>
+                        <ExternalLink aria-hidden /> View
+                      </KyraButton>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       {canBill && (
         <section aria-labelledby="payments-title" className={cn(CARD, "overflow-hidden")}>
