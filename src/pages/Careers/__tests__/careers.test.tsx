@@ -18,7 +18,7 @@ import CareersApplicationPage from "../CareersApplicationPage";
 import { cleanJob, validateJob } from "../CareersJobEditorPage";
 import CareersJobsPage from "../CareersJobsPage";
 import CareersSettingsPage from "../CareersSettingsPage";
-import { EMPTY_JOB, jobState, useCareersEnabledStore } from "../careers.api";
+import { EMPTY_JOB, jobPageLink, jobState, normalizeSettings, useCareersEnabledStore, useCareersSettingsStore, type TLinkedinStatus } from "../careers.api";
 
 const ok = (result: unknown, status = 200) => HttpResponse.json({ success: true, responseStatusCode: status, responseMessage: "ok", result }, { status });
 const ACC = "/dashboard/account/acc1";
@@ -38,6 +38,28 @@ const JOB = {
   applications: 4,
   newApplications: 2,
 };
+
+const LINKEDIN: TLinkedinStatus = {
+  configured: true,
+  allowed: true,
+  orgPosting: false,
+  connected: true,
+  expired: false,
+  member: { name: "Asha Rao", email: "asha@kyra.test", picture: "" },
+  expiresAt: "2027-02-20T00:00:00.000Z",
+  connectedAt: "2026-12-20T00:00:00.000Z",
+  authors: [{ urn: "urn:li:person:abc", name: "Asha Rao", kind: "person" }],
+  author: "urn:li:person:abc",
+};
+
+const SETTINGS = normalizeSettings({
+  notifyEmails: [],
+  defaultEmail: "team@kyra.test",
+  careersPageUrl: "https://acme.test/careers",
+  linkedinAllowed: true,
+  publicApi: { jobs: "https://api.test/api/public/careers/acc1/jobs", job: "https://api.test/api/public/careers/acc1/jobs/{slug}", apply: "https://api.test/api/public/careers/acc1/apply" },
+  linkedin: LINKEDIN,
+});
 
 const APP = {
   id: "a1",
@@ -89,6 +111,17 @@ describe("job rules", () => {
     expect(cleanJob({ ...EMPTY_JOB, title: " QA ", skills: [" Postman ", "", "  "] })).toMatchObject({ title: "QA", skills: ["Postman"] });
   });
 
+  it("builds a job's link on the workspace's own careers page", () => {
+    expect(jobPageLink("https://acme.test/careers/", "qa-engineer")).toBe("https://acme.test/careers/qa-engineer");
+    expect(jobPageLink("https://acme.test/jobs?id={slug}", "qa engineer")).toBe("https://acme.test/jobs?id=qa%20engineer");
+    expect(jobPageLink("", "qa-engineer")).toBe("");
+    expect(jobPageLink("javascript:alert(1)", "qa-engineer")).toBe("");
+  });
+
+  it("fills in settings an older server doesn't send", () => {
+    expect(normalizeSettings({ notifyEmails: ["a@b.co"], defaultEmail: "x@y.co" })).toMatchObject({ websiteEnabled: true, careersPageUrl: "", linkedin: null });
+  });
+
   it("names the state a reader cares about", () => {
     expect(jobState({ status: "open", live: true, closesAt: null }).label).toBe("Live");
     expect(jobState({ status: "open", live: false, closesAt: "2026-01-01" }).label).toBe("Expired");
@@ -102,8 +135,10 @@ describe("Jobs page", () => {
     patches = [];
     useAccountAccessStore.setState({ permissions: CAREERS } as never);
     useCareersEnabledStore.setState({ byAccount: { acc1: true } });
+    useCareersSettingsStore.setState({ byAccount: { acc1: SETTINGS } });
     server.use(
-      http.get("*/careers/:accountId/jobs", () => ok({ docs: [JOB, { ...JOB, id: "j2", slug: "designer", title: "Designer", department: "Design", status: "draft", live: false, applications: 0, newApplications: 0 }], general: { applications: 3, newApplications: 1 } })),
+      http.get("*/careers/:accountId/settings", () => ok({ doc: SETTINGS })),
+      http.get("*/careers/:accountId/jobs", () => ok({ docs: [{ ...JOB, linkedinPost: { url: "https://www.linkedin.com/feed/update/urn:li:share:1/", authorName: "Asha Rao", postedAt: "2026-12-21T00:00:00.000Z" } }, { ...JOB, id: "j2", slug: "designer", title: "Designer", department: "Design", status: "draft", live: false, applications: 0, newApplications: 0 }], general: { applications: 3, newApplications: 1 } })),
       http.patch("*/careers/:accountId/jobs/:jobId", async ({ request }) => {
         patches.push(await request.json());
         return ok({ doc: { ...JOB, status: "closed", live: false } });
@@ -132,6 +167,31 @@ describe("Jobs page", () => {
     expect(await within(row).findByText("Closed", { selector: "span.rounded-full" })).toBeInTheDocument();
   });
 
+  it("shows LinkedIn posts and posts an open job from its menu", async () => {
+    const shares: unknown[] = [];
+    server.use(
+      http.get("*/careers/:accountId/jobs/:jobId/linkedin", () => ok({ doc: { text: "We're hiring: QA Engineer", link: "https://acme.test/careers/qa-engineer", status: LINKEDIN, lastPost: null } })),
+      http.post("*/careers/:accountId/jobs/:jobId/linkedin", async ({ request }) => {
+        shares.push(await request.json());
+        return ok({ doc: { urn: "urn:li:share:2", url: "https://www.linkedin.com/feed/update/urn:li:share:2/", author: LINKEDIN.author, authorName: "Asha Rao", postedAt: "2026-12-25T00:00:00.000Z" } }, 201);
+      }),
+    );
+    renderJobs();
+    const row = (await screen.findByRole("link", { name: "QA Engineer" })).closest("li")!;
+    expect(within(row).getByText("On LinkedIn")).toBeInTheDocument();
+
+    await userEvent.click(within(row).getByRole("button", { name: "More for QA Engineer" }));
+    expect(await screen.findByRole("menuitem", { name: /View on website/ })).toHaveAttribute("href", "https://acme.test/careers/qa-engineer");
+    await userEvent.click(screen.getByRole("menuitem", { name: /Post on LinkedIn again/ }));
+
+    const dialog = await screen.findByRole("dialog");
+    const text = await within(dialog).findByRole("textbox", { name: "Post text" });
+    expect(text).toHaveValue("We're hiring: QA Engineer");
+    await userEvent.type(text, " today");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Post on LinkedIn/ }));
+    await waitFor(() => expect(shares).toEqual([{ text: "We're hiring: QA Engineer today", author: LINKEDIN.author }]));
+  });
+
   it("filters to drafts", async () => {
     renderJobs();
     await screen.findByText("QA Engineer");
@@ -156,9 +216,9 @@ describe("Settings page", () => {
     server.use(
       http.get("*/careers/:accountId/settings", () => ok({ doc: { notifyEmails: [], defaultEmail: "team@kyra.test" } })),
       http.put("*/careers/:accountId/settings", async ({ request }) => {
-        const body = (await request.json()) as { notifyEmails: string[] };
+        const body = (await request.json()) as { notifyEmails?: string[]; careersPageUrl?: string };
         puts.push(body);
-        return ok({ doc: { notifyEmails: body.notifyEmails, defaultEmail: "team@kyra.test" } });
+        return ok({ doc: { notifyEmails: body.notifyEmails ?? [], careersPageUrl: body.careersPageUrl ?? "", defaultEmail: "team@kyra.test" } });
       }),
     );
   });
@@ -175,7 +235,7 @@ describe("Settings page", () => {
   it("falls back to the workspace email, checks addresses, and saves the list", async () => {
     renderSettings();
     expect(await screen.findByText(/Leave empty to use the workspace email, team@kyra.test/)).toBeInTheDocument();
-    const save = screen.getByRole("button", { name: /Save/ });
+    const save = within(screen.getByRole("region", { name: "Application emails" })).getByRole("button", { name: /Save/ });
     expect(save).toBeDisabled();
 
     const first = screen.getByRole("textbox", { name: "Send applications to, line 1" });
@@ -188,6 +248,36 @@ describe("Settings page", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "Send applications to, line 2" }), "lead@kyra.test");
     await userEvent.click(save);
     await waitFor(() => expect(puts).toEqual([{ notifyEmails: ["hr@kyra.test", "lead@kyra.test"] }]));
+  });
+
+  it("checks and saves the careers page address", async () => {
+    renderSettings();
+    const card = await screen.findByRole("region", { name: "Careers page on your website" });
+    const save = within(card).getByRole("button", { name: /Save/ });
+    const input = within(card).getByRole("textbox", { name: /Careers page address/ });
+    await userEvent.type(input, "acme.test");
+    expect(within(card).getByText("Start with https://")).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, "https://acme.test/careers");
+    expect(within(card).getByText(/https:\/\/acme.test\/careers\/frontend-developer/)).toBeInTheDocument();
+    await userEvent.click(save);
+    await waitFor(() => expect(puts).toEqual([{ careersPageUrl: "https://acme.test/careers" }]));
+  });
+
+  it("shows the LinkedIn connection, or nothing when Kyra hasn't allowed it", async () => {
+    server.use(http.get("*/careers/:accountId/settings", () => ok({ doc: SETTINGS })));
+    const { unmount } = renderSettings();
+    const card = await screen.findByRole("region", { name: "LinkedIn" });
+    expect(within(card).getByText("Asha Rao")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: /Reconnect/ })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Website API" })).toHaveTextContent("https://api.test/api/public/careers/acc1/apply");
+    unmount();
+
+    server.use(http.get("*/careers/:accountId/settings", () => ok({ doc: { ...SETTINGS, linkedin: null } })));
+    renderSettings();
+    await screen.findByRole("region", { name: "Website API" });
+    expect(screen.queryByRole("region", { name: "LinkedIn" })).not.toBeInTheDocument();
   });
 });
 

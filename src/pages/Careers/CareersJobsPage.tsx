@@ -1,5 +1,6 @@
 import { AlertTriangle, BriefcaseBusiness, CalendarClock, ExternalLink, Inbox, MapPin, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FaLinkedin } from "react-icons/fa";
 import { Link, useParams } from "react-router-dom";
 
 import { KyraButton, KyraCombobox, kyraButtonClass } from "@/components/kyra";
@@ -14,8 +15,9 @@ import { useAccountAccessStore } from "@/stores/account-access.store";
 import { alertManager } from "@/stores/alert.store";
 
 import { timeAgo } from "../LeadCentre/list/lead-list.model";
-import { careersApi, daysUntil, errorMessage, jobState, jobWebsiteLink, type TJob } from "./careers.api";
+import { careersApi, daysUntil, errorMessage, jobPageLink, jobState, linkedinReady, useCareersSettings, type TJob } from "./careers.api";
 import { CARD, CareersGate, PageHeader, Pill } from "./careers-ui";
+import { LinkedinPostDialog } from "./LinkedinPostDialog";
 
 // Careers › Jobs: every opening, whether it's on the website, and how many people applied.
 
@@ -43,6 +45,9 @@ function JobsList() {
   const [search, setSearch] = useState("");
   const [show, setShow] = useState<TShow>("all");
   const [department, setDepartment] = useState("all");
+  const [sharing, setSharing] = useState<TJob | null>(null);
+  const settings = useCareersSettings(accountId);
+  const canShare = canEdit && linkedinReady(settings);
 
   const load = useCallback(async () => {
     setError(null);
@@ -209,7 +214,18 @@ function JobsList() {
                     <Skeleton className="mt-2 h-4 w-80" />
                   </li>
                 ))
-              : shown.map((job) => <JobRow key={job.id} job={job} accountId={accountId} canEdit={canEdit} onOpen={(open) => void setOpen(job, open)} onDelete={() => remove(job)} />)}
+              : shown.map((job) => (
+                  <JobRow
+                    key={job.id}
+                    job={job}
+                    accountId={accountId}
+                    canEdit={canEdit}
+                    pageLink={jobPageLink(settings?.careersPageUrl, job.slug)}
+                    onShare={canShare && job.status === "open" ? () => setSharing(job) : undefined}
+                    onOpen={(open) => void setOpen(job, open)}
+                    onDelete={() => remove(job)}
+                  />
+                ))}
           </ul>
           {jobs && !shown.length && (
             <p className="mt-10 text-center text-sm text-[var(--ky-text-secondary)]">
@@ -234,6 +250,13 @@ function JobsList() {
           )}
         </>
       )}
+
+      <LinkedinPostDialog
+        accountId={accountId}
+        job={sharing}
+        onClose={() => setSharing(null)}
+        onPosted={(post) => setJobs((list) => list?.map((j) => (j.id === sharing?.id ? { ...j, linkedinPost: post } : j)) ?? null)}
+      />
     </div>
   );
 }
@@ -256,7 +279,9 @@ function Stat({ icon: Icon, label, value, to, highlight }: { icon: typeof Users;
   );
 }
 
-function JobRow({ job, accountId, canEdit, onOpen, onDelete }: { job: TJob; accountId: string; canEdit: boolean; onOpen: (open: boolean) => void; onDelete: () => void }) {
+type TRowProps = { job: TJob; accountId: string; canEdit: boolean; pageLink: string; onShare?: () => void; onOpen: (open: boolean) => void; onDelete: () => void };
+
+function JobRow({ job, accountId, canEdit, pageLink, onShare, onOpen, onDelete }: TRowProps) {
   const state = jobState(job);
   const left = daysUntil(job.closesAt);
   return (
@@ -267,6 +292,19 @@ function JobRow({ job, accountId, canEdit, onOpen, onDelete }: { job: TJob; acco
             {job.title}
           </Link>
           <Pill tone={state.tone}>{state.label}</Pill>
+          {job.linkedinPost && (
+            <a
+              href={job.linkedinPost.url || undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`Posted on LinkedIn${job.linkedinPost.authorName ? ` as ${job.linkedinPost.authorName}` : ""}, ${new Date(job.linkedinPost.postedAt).toLocaleDateString()}`}
+              className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
+            >
+              <Pill tone="info">
+                <FaLinkedin className="size-3" aria-hidden /> On LinkedIn
+              </Pill>
+            </a>
+          )}
         </div>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--ky-text-secondary)]">
           <span>{job.department}</span>
@@ -312,9 +350,14 @@ function JobRow({ job, accountId, canEdit, onOpen, onDelete }: { job: TJob; acco
                 <Users className="size-4" /> See applications
               </Link>
             </DropdownMenuItem>
-            {job.live && (
+            {onShare && (
+              <DropdownMenuItem className="gap-2" onSelect={onShare}>
+                <FaLinkedin className="size-4" /> {job.linkedinPost ? "Post on LinkedIn again" : "Post on LinkedIn"}
+              </DropdownMenuItem>
+            )}
+            {job.live && pageLink && (
               <DropdownMenuItem asChild className="gap-2">
-                <a href={jobWebsiteLink(job.slug)} target="_blank" rel="noopener noreferrer">
+                <a href={pageLink} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="size-4" /> View on website
                 </a>
               </DropdownMenuItem>

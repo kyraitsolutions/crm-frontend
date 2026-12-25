@@ -124,6 +124,13 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Recovery tests: send, Open Gmail, validation, rate limit, code → new password → done, expired code, weak/mismatched password, link valid / expired / missing / already used
 - [x] `vitest` `testTimeout` 15 s: form tests that type character by character hit the 5 s default on a busy machine
 
+### Done on `fix/careers-hiring`: careers for any client, website API, LinkedIn posting
+
+- [x] Careers is switched on per workspace from Kyra's admin (Clients › Careers & hiring), no script needed
+- [x] **Careers › Settings**, now cards across the page: Application emails; **Careers page on your website** (on/off switch hides every job from the website, "Careers page address" with `{slug}` support, used for "View on website" and LinkedIn link cards); **Website API** (jobs / one job / apply addresses with copy buttons and the apply fields, for the client's developer); **LinkedIn** (connect, the member's name and how long the sign-in lasts, "Post as" profile or company Page, reconnect, disconnect; a clear message after LinkedIn sends you back)
+- [x] **Post on LinkedIn** (`LinkedinPostDialog.tsx`): suggested text you can edit (3,000-character counter), Post as, link card preview, warning when already posted. Offered right after a job is published, from the job's menu in the list and from a LinkedIn card on the job page. Jobs posted show an "On LinkedIn" tag linking to the post
+- [x] Tests: `pages/Careers/__tests__/careers.test.tsx` (page address, settings, LinkedIn post)
+
 ### Done on `fix/inbox-media`: WhatsApp-style photos, videos, maps and cards in the inbox
 
 - [x] **Photos** (`components/Messages/media/ChatImage.tsx`): thumbnail at most 330px wide (68% of the screen on phones), its own shape kept between 3:4 and 2:1, cropped to fill, the time on the photo when there's no caption. Click opens the **full-screen viewer** (`MediaViewer.tsx`): dark backdrop, as large as fits, caption, ← / → through every photo and video of the chat ("2 of 5"), Download, Open in a new tab, Esc / backdrop to close; switching chats closes it

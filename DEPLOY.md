@@ -41,7 +41,7 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 | `VITE_WS_BASE_URL` | Optional | Socket server; empty = `VITE_API_URL` with `wss://` |
 | `VITE_SUPPORT_URL` | Optional | Top bar help (?) button: help-centre URL or `mailto:`. Empty hides the button |
 | `VITE_API_DOCS_URL` | Optional | Overrides the "API reference" link (default `<VITE_API_URL>/api/docs`) |
-| `VITE_WEBSITE_URL` | Optional (default `https://www.kyraitsolutions.com`) | The public website, for Careers "View on website" links |
+| `VITE_WEBSITE_URL` | No longer used (`fix/careers-hiring`) | Careers "View on website" links now come from each workspace's Careers › Settings › "Careers page address". Safe to delete |
 
 ### 2.2 Before you switch traffic
 
@@ -51,6 +51,14 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
   approved copy and set `LEGAL_DRAFT = false` before you link to it publicly.
 
 ### 2.3 Notes for this release
+
+- **Careers per client, website API and LinkedIn** (`fix/careers-hiring`): needs the backend's
+  `fix/careers-hiring` first (new settings fields and the LinkedIn endpoints; an older backend only
+  shows the email settings, nothing breaks). After deploy, in **Kyra's own workspace** open
+  Careers › Settings and set "Careers page address" to `https://www.kyraitsolutions.com/careers`:
+  "View on website" links now use that address (`VITE_WEBSITE_URL` is no longer read) and stay
+  hidden until it's set. LinkedIn buttons show only once the backend has the `LINKEDIN_*` keys and
+  the admin allows LinkedIn for the workspace.
 
 - **Inbox media** (`fix/inbox-media`): works with any backend. With the backend's `fix/inbox-media`,
   new incoming locations, contact cards, stickers, video captions and document names are stored, so

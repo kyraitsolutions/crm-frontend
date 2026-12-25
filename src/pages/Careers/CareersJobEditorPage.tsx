@@ -1,6 +1,7 @@
 import { ArrowLeft, ExternalLink, Globe, Users } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { FaLinkedin } from "react-icons/fa";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { KyraButton, KyraDateTimeField, KyraFieldLabel, KyraRadioGroup, KyraSelectField, kyraButtonClass } from "@/components/kyra";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,8 +11,9 @@ import { hasPermission, PERMISSIONS } from "@/rbac";
 import { ToastMessageService } from "@/services";
 import { useAccountAccessStore } from "@/stores/account-access.store";
 
-import { careersApi, EMPTY_JOB, errorMessage, JOB_TYPES, jobState, jobWebsiteLink, LIST_FIELDS, WEBSITE_URL, type TJob, type TJobInput, type TJobStatus } from "./careers.api";
+import { careersApi, EMPTY_JOB, errorMessage, JOB_TYPES, jobPageLink, jobState, LIST_FIELDS, linkedinReady, useCareersSettings, type TJob, type TJobInput, type TJobStatus } from "./careers.api";
 import { CARD, CareersGate, HINT, INPUT, ListEditor, PageHeader, Pill } from "./careers-ui";
+import { LinkedinPostDialog } from "./LinkedinPostDialog";
 
 // Careers › New job / Edit job. What's typed here is exactly what the website's job page shows.
 
@@ -64,6 +66,19 @@ function JobEditor() {
   const [errors, setErrors] = useState<TErrors>({});
   const [saving, setSaving] = useState(false);
   const [departments, setDepartments] = useState<string[]>(DEPARTMENTS);
+  const location = useLocation();
+  const settings = useCareersSettings(accountId);
+  const canShare = canEdit && linkedinReady(settings);
+  /** The LinkedIn dialog: offer = asked right after publishing. */
+  const [sharing, setSharing] = useState<{ offer: boolean } | null>(null);
+  const offerAfterCreate = (location.state as { offerLinkedin?: boolean } | null)?.offerLinkedin === true;
+
+  // Just published from "New job": offer LinkedIn once the job and the connection are known.
+  useEffect(() => {
+    if (!offerAfterCreate || !saved || settings === undefined) return;
+    navigate(location.pathname, { replace: true, state: null });
+    if (saved.status === "open" && canShare) setSharing({ offer: true });
+  }, [offerAfterCreate, saved, settings, canShare, navigate, location.pathname]);
 
   useEffect(() => {
     let alive = true;
@@ -114,14 +129,16 @@ function JobEditor() {
       if (isNew) {
         const res = await careersApi.createJob(accountId, body);
         toast.success(body.status === "open" ? "Job is live on the website" : "Job saved");
-        navigate(res?.doc ? CAREERS_PATHS.job(accountId, res.doc.id) : CAREERS_PATHS.jobs(accountId), { replace: true });
+        navigate(res?.doc ? CAREERS_PATHS.job(accountId, res.doc.id) : CAREERS_PATHS.jobs(accountId), { replace: true, state: { offerLinkedin: body.status === "open" } });
       } else {
         const res = await careersApi.updateJob(accountId, jobId, body);
+        const wasOpen = saved?.status === "open";
         if (res?.doc) {
           setSaved(res.doc);
           setJob(pick(res.doc));
         }
-        toast.success("Job saved");
+        toast.success(!wasOpen && res?.doc?.status === "open" ? "Job is live on the website" : "Job saved");
+        if (!wasOpen && res?.doc?.status === "open" && canShare && !res.doc.linkedinPost) setSharing({ offer: true });
       }
     } catch (err) {
       toast.apiError(errorMessage(err, "Couldn't save the job."));
@@ -285,13 +302,17 @@ function JobEditor() {
               )}
             </fieldset>
 
-            {saved?.live && (
-              <a href={jobWebsiteLink(saved.slug)} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ky-primary-text)] hover:underline">
+            {saved?.live && jobPageLink(settings?.careersPageUrl, saved.slug) && (
+              <a href={jobPageLink(settings?.careersPageUrl, saved.slug)} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ky-primary-text)] hover:underline">
                 <Globe className="size-4" /> View on website <ExternalLink className="size-3.5" />
               </a>
             )}
-            {isNew && <p className={cn(HINT, "mt-5")}>The job's web address is made from its title: {WEBSITE_URL.replace(/^https?:\/\//, "")}/careers/…</p>}
+            {isNew && <p className={cn(HINT, "mt-5")}>The job's web address (the last part of its link) is made from its title.</p>}
           </section>
+
+          {saved && settings?.linkedin && canEdit && (
+            <LinkedinCard accountId={accountId} job={saved} ready={canShare} configured={settings.linkedin.configured} onShare={() => setSharing({ offer: false })} />
+          )}
 
           {saved && (
             <Link to={CAREERS_PATHS.applications(accountId, saved.id)} className={cn(CARD, "flex items-center justify-between gap-3 p-5 outline-none hover:border-[var(--ky-brand-300)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]")}>
@@ -306,7 +327,55 @@ function JobEditor() {
           )}
         </aside>
       </div>
+
+      <LinkedinPostDialog
+        accountId={accountId}
+        job={sharing && saved ? saved : null}
+        offer={sharing?.offer}
+        onClose={() => setSharing(null)}
+        onPosted={(post) => setSaved((current) => (current ? { ...current, linkedinPost: post } : current))}
+      />
     </form>
+  );
+}
+
+/** Side card: last LinkedIn post of this job, and the button to post it. */
+function LinkedinCard({ accountId, job, ready, configured, onShare }: { accountId: string; job: TJob; ready: boolean; configured: boolean; onShare: () => void }) {
+  const post = job.linkedinPost;
+  return (
+    <section className={cn(CARD, "p-5")}>
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--ky-text)]">
+        <FaLinkedin className="size-4 text-[#0A66C2] dark:text-[#4A9FE8]" aria-hidden /> LinkedIn
+      </h2>
+      {post ? (
+        <p className={HINT}>
+          Posted{post.authorName ? ` as ${post.authorName}` : ""} on {new Date(post.postedAt).toLocaleDateString()}.{" "}
+          {post.url && (
+            <a href={post.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-[var(--ky-primary-text)] hover:underline">
+              View post <ExternalLink className="size-3" aria-hidden />
+            </a>
+          )}
+        </p>
+      ) : (
+        <p className={HINT}>Share this job on your LinkedIn profile or company Page.</p>
+      )}
+      {!configured ? (
+        <p className={cn(HINT, "mt-3")}>LinkedIn isn't set up for Kyra yet. Ask Kyra support.</p>
+      ) : !ready ? (
+        <p className={cn(HINT, "mt-3")}>
+          <Link to={CAREERS_PATHS.settings(accountId)} className="font-medium text-[var(--ky-primary-text)] hover:underline">
+            Connect LinkedIn in Settings
+          </Link>{" "}
+          to post from here.
+        </p>
+      ) : job.status !== "open" ? (
+        <p className={cn(HINT, "mt-3")}>Publish the job (status Open) to post it.</p>
+      ) : (
+        <KyraButton type="button" variant="secondary" size="sm" className="mt-3" onClick={onShare}>
+          <FaLinkedin className="size-4" aria-hidden /> {post ? "Post again" : "Post on LinkedIn"}
+        </KyraButton>
+      )}
+    </section>
   );
 }
 
