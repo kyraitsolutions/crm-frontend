@@ -15,7 +15,6 @@ import {
   Facebook,
   Bell,
   LayoutDashboard,
-  Link2,
   Megaphone,
   MessageSquareText,
   UserCheck,
@@ -24,10 +23,6 @@ import {
   PenLine,
   ShieldCheck,
   UsersRound,
-  Newspaper,
-  ClipboardList,
-  UserPlus,
-  ChartColumn,
   BriefcaseBusiness,
   type LucideIcon,
 } from "lucide-react";
@@ -137,29 +132,16 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
           label: "Channels",
           to: `${SETTINGS}/whatsapp/overview`,
           icon: Radio,
-          permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.INSTAGRAM.VIEW, PERMISSIONS.TELEGRAM.VIEW],
+          permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.INSTAGRAM.VIEW, PERMISSIONS.FACEBOOK.VIEW, PERMISSIONS.TELEGRAM.VIEW],
           children: [
             // Every /settings/whatsapp/* page (templates, profile, …) belongs here unless a
             // more specific link (Canned messages, Opt-in) claims it.
             { id: "ch-whatsapp", icon: MessageCircle, label: "WhatsApp", to: `${SETTINGS}/whatsapp/overview`, match: `${SETTINGS}/whatsapp`, permission: PERMISSIONS.WHATSAPP.VIEW },
             { id: "ch-instagram", icon: Instagram, label: "Instagram", to: `${SETTINGS}/instagram`, permission: PERMISSIONS.INSTAGRAM.VIEW },
+            // Every /settings/facebook/* page (posts, lead forms, connection, …); its own docked menu
+            // lists them, as WhatsApp's does.
+            { id: "ch-facebook", icon: Facebook, label: "Facebook", to: FACEBOOK_PATHS.OVERVIEW, match: FACEBOOK_PATHS.ROOT, permission: PERMISSIONS.FACEBOOK.VIEW },
             { id: "ch-telegram", icon: Send, label: "Telegram", to: `${SETTINGS}/telegram`, permission: PERMISSIONS.TELEGRAM.VIEW },
-          ],
-        },
-        {
-          id: "meta",
-          label: "Meta",
-          to: FACEBOOK_PATHS.OVERVIEW,
-          icon: Facebook,
-          permission: PERMISSIONS.FACEBOOK.VIEW,
-          children: [
-            { id: "meta-overview", icon: LayoutDashboard, label: "Overview", to: FACEBOOK_PATHS.OVERVIEW },
-            { id: "meta-posts", icon: Newspaper, label: "Posts", to: FACEBOOK_PATHS.POSTS },
-            { id: "meta-forms", icon: ClipboardList, label: "Lead forms", to: FACEBOOK_PATHS.LEAD_FORMS },
-            { id: "meta-leads", icon: UserPlus, label: "Leads", to: FACEBOOK_PATHS.LEADS },
-            { id: "meta-insights", icon: ChartColumn, label: "Insights", to: FACEBOOK_PATHS.INSIGHTS },
-            // Also the connect page (…/settings/facebook) and anything else under Settings › Facebook.
-            { id: "meta-connection", icon: Link2, label: "Page & connection", to: FACEBOOK_PATHS.SETTING, match: FACEBOOK_PATHS.ROOT },
           ],
         },
       ],

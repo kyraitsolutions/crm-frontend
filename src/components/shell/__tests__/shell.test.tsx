@@ -64,6 +64,12 @@ describe("findActive", () => {
     expect(hit?.child?.id).toBe("ch-whatsapp");
     expect(findActive(nav, "/dashboard/settings/whatsapp/template-messages")?.child?.id).toBe("ch-whatsapp");
     expect(findActive(nav, "/dashboard/settings/chatflows")?.item.id).toBe("chatflows");
+    // Facebook is a channel like WhatsApp: all its pages light up Channels › Facebook.
+    for (const page of ["overview", "posts", "lead-forms", "setting"]) {
+      const fb = findActive(nav, `/dashboard/settings/facebook/${page}`);
+      expect(fb?.item.id).toBe("channels");
+      expect(fb?.child?.id).toBe("ch-facebook");
+    }
     // A more specific link still wins.
     const canned = findActive(nav, "/dashboard/settings/whatsapp/canned-messages/create");
     expect(canned?.item.id).toBe("whatsapp-marketing");
@@ -160,12 +166,12 @@ describe("KyraSidebar", () => {
 
   it("expands and folds a group", async () => {
     renderAt(ACC);
-    const meta = screen.getByRole("button", { name: /^Meta/ });
-    expect(screen.queryByRole("link", { name: "Posts" })).not.toBeInTheDocument();
-    await userEvent.click(meta);
-    expect(screen.getByRole("link", { name: "Posts" })).toBeInTheDocument();
-    await userEvent.click(meta);
-    expect(screen.queryByRole("link", { name: "Posts" })).not.toBeInTheDocument();
+    const channels = screen.getByRole("button", { name: /^Channels/ });
+    expect(screen.queryByRole("link", { name: "Facebook" })).not.toBeInTheDocument();
+    await userEvent.click(channels);
+    expect(screen.getByRole("link", { name: "Facebook" })).toBeInTheDocument();
+    await userEvent.click(channels);
+    expect(screen.queryByRole("link", { name: "Facebook" })).not.toBeInTheDocument();
   });
 
   it("rail shows icons with names for screen readers", () => {
