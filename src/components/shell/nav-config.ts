@@ -117,22 +117,6 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
             { id: "em-signatures", icon: PenLine, label: "Signatures", to: inAccount("/email-marketing/signatures") },
           ],
         },
-        {
-          id: "meta",
-          label: "Meta",
-          to: FACEBOOK_PATHS.OVERVIEW,
-          icon: Facebook,
-          permission: PERMISSIONS.FACEBOOK.VIEW,
-          children: [
-            { id: "meta-overview", icon: LayoutDashboard, label: "Overview", to: FACEBOOK_PATHS.OVERVIEW },
-            { id: "meta-posts", icon: Newspaper, label: "Posts", to: FACEBOOK_PATHS.POSTS },
-            { id: "meta-forms", icon: ClipboardList, label: "Lead forms", to: FACEBOOK_PATHS.LEAD_FORMS },
-            { id: "meta-leads", icon: UserPlus, label: "Leads", to: FACEBOOK_PATHS.LEADS },
-            { id: "meta-insights", icon: ChartColumn, label: "Insights", to: FACEBOOK_PATHS.INSIGHTS },
-            // Also the connect page (…/settings/facebook) and anything else under Settings › Facebook.
-            { id: "meta-connection", icon: Link2, label: "Page & connection", to: FACEBOOK_PATHS.SETTING, match: FACEBOOK_PATHS.ROOT },
-          ],
-        },
       ],
     },
     {
@@ -160,6 +144,22 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
             { id: "ch-whatsapp", icon: MessageCircle, label: "WhatsApp", to: `${SETTINGS}/whatsapp/overview`, match: `${SETTINGS}/whatsapp`, permission: PERMISSIONS.WHATSAPP.VIEW },
             { id: "ch-instagram", icon: Instagram, label: "Instagram", to: `${SETTINGS}/instagram`, permission: PERMISSIONS.INSTAGRAM.VIEW },
             { id: "ch-telegram", icon: Send, label: "Telegram", to: `${SETTINGS}/telegram`, permission: PERMISSIONS.TELEGRAM.VIEW },
+          ],
+        },
+        {
+          id: "meta",
+          label: "Meta",
+          to: FACEBOOK_PATHS.OVERVIEW,
+          icon: Facebook,
+          permission: PERMISSIONS.FACEBOOK.VIEW,
+          children: [
+            { id: "meta-overview", icon: LayoutDashboard, label: "Overview", to: FACEBOOK_PATHS.OVERVIEW },
+            { id: "meta-posts", icon: Newspaper, label: "Posts", to: FACEBOOK_PATHS.POSTS },
+            { id: "meta-forms", icon: ClipboardList, label: "Lead forms", to: FACEBOOK_PATHS.LEAD_FORMS },
+            { id: "meta-leads", icon: UserPlus, label: "Leads", to: FACEBOOK_PATHS.LEADS },
+            { id: "meta-insights", icon: ChartColumn, label: "Insights", to: FACEBOOK_PATHS.INSIGHTS },
+            // Also the connect page (…/settings/facebook) and anything else under Settings › Facebook.
+            { id: "meta-connection", icon: Link2, label: "Page & connection", to: FACEBOOK_PATHS.SETTING, match: FACEBOOK_PATHS.ROOT },
           ],
         },
       ],
