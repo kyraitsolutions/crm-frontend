@@ -18,6 +18,7 @@ const AdAccountPage = lazy(() => import("@/pages/Channels/facebook/ads/AdAccount
 const CampaignsPage = lazy(() => import("@/pages/Channels/facebook/ads/CampaignsPage"));
 const CampaignDetailPage = lazy(() => import("@/pages/Channels/facebook/ads/CampaignDetailPage"));
 const BudgetAlertsPage = lazy(() => import("@/pages/Channels/facebook/ads/BudgetAlertsPage"));
+const CreateAdPage = lazy(() => import("@/pages/Channels/facebook/ads/create/CreateAdPage"));
 const MetaRouteGuard = lazy(() => import("@/pages/Channels/facebook/routes/MetaRouteGuard").then((m) => ({ default: m.MetaRouteGuard })));
 
 export const facebookRoutes: RouteObject[] = [
@@ -85,6 +86,14 @@ export const facebookRoutes: RouteObject[] = [
                       { path: "campaigns/:campaignId", element: <CampaignDetailPage /> },
                       { path: "account", element: <AdAccountPage /> },
                       { path: "alerts", element: <BudgetAlertsPage /> },
+                      {
+                        path: "create",
+                        element: (
+                          <RequirePermission permission={PERMISSIONS.META_ADS.CREATE}>
+                            <CreateAdPage />
+                          </RequirePermission>
+                        ),
+                      },
                     ],
                   },
                 ],

@@ -1,6 +1,7 @@
-import { Building2, CircleAlert, Megaphone, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
+import { Building2, CircleAlert, Megaphone, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { FaFacebook } from "react-icons/fa";
+import { Link } from "react-router-dom";
 
 import { KyraButton } from "@/components/kyra/kyra-button";
 import { KyraCombobox } from "@/components/kyra/kyra-combobox";
@@ -22,6 +23,19 @@ import type { TAccountHealth, TAdsStatus, TBudget, TDeliveryTone, TSentAlert, TS
 // Pieces shared by Channels › Facebook › Ads (overview, campaigns, ad account, budget alerts).
 
 const toast = new ToastMessageService();
+
+/** "Create ad" in a page header, for people with the Meta Ads create permission. */
+export function CreateAdButton() {
+  const { canCreate } = useAdsPermissions();
+  if (!canCreate) return null;
+  return (
+    <KyraButton size="sm" asChild>
+      <Link to={FACEBOOK_PATHS.CREATE_AD}>
+        <Plus className="size-4" aria-hidden /> Create ad
+      </Link>
+    </KyraButton>
+  );
+}
 
 /** A campaign's own page (Campaigns › one campaign). */
 export const campaignPath = (id: string) => `${FACEBOOK_PATHS.CAMPAIGNS}/${id}`;

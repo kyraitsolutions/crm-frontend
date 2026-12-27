@@ -15,8 +15,8 @@ export const FacebookLayout = () => {
   const { pathname } = useLocation();
   const connected = useIntegrationStore((state) => state.integration?.connected === true && state.integration?.provider === "facebook");
   const { activePage } = useActiveFacebookPage();
-  const canViewAds = hasPermission(useAccountAccessStore((state) => state.permissions) ?? [], PERMISSIONS.META_ADS.VIEW);
-  const groups = facebookGroupsFor(connected, canViewAds);
+  const permissions = useAccountAccessStore((state) => state.permissions) ?? [];
+  const groups = facebookGroupsFor(connected, hasPermission(permissions, PERMISSIONS.META_ADS.VIEW), hasPermission(permissions, PERMISSIONS.META_ADS.CREATE));
   const active = activeFacebookLink(pathname);
 
   return (

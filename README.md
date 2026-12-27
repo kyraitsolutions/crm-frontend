@@ -135,6 +135,18 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/meta-ads`: Meta ads run from Kyra (cut from `fix/popups`; needs backend `fix/meta-ads` deployed first)
+
+- [x] Sidebar: Facebook is one link under **Channels** (like WhatsApp, Instagram, Telegram); its own docked menu holds the pages
+- [x] Facebook menu › **Ads** group (Meta Ads view permission): Ads overview, Campaigns, Create ad (create permission), Ad account, Budget alerts. The setup steps (allow ads → no ad account → choose one) show before any ads page
+- [x] **Ads overview**: spend, leads, clicks and money left under the spending limit, with change against the previous period; spend per day chart; recent budget alerts; top campaigns. A strip on Facebook › Overview and a card on Page & connection
+- [x] **Ad account**: spending limit (set, change, remove; publish permission), payments (balance, method, link to Meta billing: adding funds has no API), details, switch ad account
+- [x] **Budget alerts**: on/off, threshold for the spending limit and for campaign budgets (10–50% left), account problems, Check now, recent alerts. Who gets them is set in Settings › Notifications
+- [x] **Campaigns**: filters (All / Active / Paused / Needs attention / Ended), search, on/off switch, budget bar, spend, results, cost per result; change budget, rename, archive. **Campaign page**: ad sets (audience, placements, schedule, budget) and ads (picture, text, button, why Meta rejected it)
+- [x] **Create ad** wizard (Goal → Audience → Budget & schedule → Ad → Review), for lead ads, website visits, WhatsApp / Messenger chats and boosting a Page post: place search with radius around a city, age, gender, interests, Advantage+, placements, special ad categories, live reach estimate, picture upload (JPG/PNG up to 5 MB), live feed preview. Saves switched off; "Save and publish" only with the publish permission
+- [x] Permissions: Meta Ads view / create / edit / publish (`metaAds.*`). Turning ads on, budgets and the spending limit need publish, because they spend money
+- [x] Tests: `src/pages/Channels/facebook/ads/__tests__` (menu, setup steps, overview, alerts, campaigns, campaign page, wizard rules, wizard flow and permissions)
+
 ### Done on `fix/careers-hiring`: careers for any client, website API, LinkedIn posting
 
 - [x] Careers is switched on per workspace from Kyra's admin (Clients › Careers & hiring), no script needed

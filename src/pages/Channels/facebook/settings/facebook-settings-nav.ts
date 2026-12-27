@@ -1,4 +1,4 @@
-import { BellRing, ChartColumn, ClipboardList, Gauge, LayoutGrid, Link2, Megaphone, Newspaper, UserPlus, Users, Wallet } from "lucide-react";
+import { BellRing, ChartColumn, ClipboardList, Gauge, LayoutGrid, Link2, Megaphone, Newspaper, Plus, UserPlus, Users, Wallet } from "lucide-react";
 
 import { FACEBOOK_PATHS } from "@/constants/routes/facebook.path";
 import { PERMISSIONS } from "@/rbac";
@@ -33,6 +33,7 @@ export const FACEBOOK_SETTINGS_GROUPS: (Omit<SubnavGroup, "links"> & { links: TF
     links: [
       { id: "ads-overview", label: "Ads overview", icon: Gauge, to: FACEBOOK_PATHS.ADS },
       { id: "campaigns", label: "Campaigns", icon: Megaphone, to: FACEBOOK_PATHS.CAMPAIGNS, prefix: true },
+      { id: "create-ad", label: "Create ad", icon: Plus, to: FACEBOOK_PATHS.CREATE_AD },
       { id: "ad-account", label: "Ad account", icon: Wallet, to: FACEBOOK_PATHS.AD_ACCOUNT },
       { id: "budget-alerts", label: "Budget alerts", icon: BellRing, to: FACEBOOK_PATHS.BUDGET_ALERTS },
     ],
@@ -56,10 +57,12 @@ export const FACEBOOK_SETTINGS_GROUPS: (Omit<SubnavGroup, "links"> & { links: TF
 
 /**
  * Before a Page is connected only the connect page opens, so the menu shows just that entry.
- * The Ads group needs the Meta Ads view permission.
+ * The Ads group needs the Meta Ads view permission; "Create ad" also needs create.
  */
-export function facebookGroupsFor(connected: boolean, canViewAds = false): SubnavGroup[] {
-  const groups = canViewAds ? FACEBOOK_SETTINGS_GROUPS : FACEBOOK_SETTINGS_GROUPS.filter((group) => group.id !== "ads");
+export function facebookGroupsFor(connected: boolean, canViewAds = false, canCreateAds = false): SubnavGroup[] {
+  const groups = (canViewAds ? FACEBOOK_SETTINGS_GROUPS : FACEBOOK_SETTINGS_GROUPS.filter((group) => group.id !== "ads")).map((group) =>
+    group.id === "ads" && !canCreateAds ? { ...group, links: group.links.filter((link) => link.id !== "create-ad") } : group,
+  );
   if (connected) return groups;
   return groups.map((group) => ({ ...group, links: group.links.filter((link) => link.id === "connection") })).filter(
     (group) => group.links.length > 0,

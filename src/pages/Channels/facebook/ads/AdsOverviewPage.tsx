@@ -16,7 +16,7 @@ import { timeAgo } from "@/utils/date.utils";
 import { CardTitle, Change, PeriodPicker, SeeAll, Tile, type TPeriod } from "../settings/facebook-cards";
 import { FacebookError, FacebookNotice, MUTED, RefreshButton } from "../settings/facebook-ui";
 import { useMetaAdsStore } from "../store/meta-ads.store";
-import { AdAccountPicker, ALERT_KIND_LABEL, AdsGate, BudgetBar, DeliveryPill, formatMoney, formatPercent, needsReconnect, ReconnectButton } from "./ads-ui";
+import { AdAccountPicker, CreateAdButton, ALERT_KIND_LABEL, AdsGate, BudgetBar, DeliveryPill, formatMoney, formatPercent, needsReconnect, ReconnectButton } from "./ads-ui";
 import { metaAdsApi, type TAdsOverview } from "./meta-ads.api";
 
 // Channels › Facebook › Ads › Overview: spend and results for the period against the one before,
@@ -220,6 +220,7 @@ function OverviewBody() {
           <AdAccountPicker />
           <PeriodPicker value={period} onChange={setPeriod} />
           <RefreshButton onClick={() => void load()} loading={loading} />
+          <CreateAdButton />
         </>
       }
     />

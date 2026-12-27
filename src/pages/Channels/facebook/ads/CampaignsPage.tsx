@@ -15,7 +15,7 @@ import type { ApiError } from "@/types";
 import { PeriodPicker, type TPeriod } from "../settings/facebook-cards";
 import { FacebookError, FacebookNotice, MUTED, RefreshButton } from "../settings/facebook-ui";
 import { useMetaAdsStore } from "../store/meta-ads.store";
-import { AdAccountPicker, AdsGate, BudgetBar, campaignPath, DeliveryPill, formatMoney, needsReconnect, ReconnectButton, useAdsPermissions } from "./ads-ui";
+import { AdAccountPicker, CreateAdButton, AdsGate, BudgetBar, campaignPath, DeliveryPill, formatMoney, needsReconnect, ReconnectButton, useAdsPermissions } from "./ads-ui";
 import { ArchiveDialog, BudgetDialog, OnOffSwitch, RenameDialog } from "./campaign-controls";
 import { metaAdsApi, type TCampaign, type TCampaignFilter, type TCampaignList } from "./meta-ads.api";
 
@@ -83,6 +83,7 @@ function CampaignsBody() {
             <AdAccountPicker />
             <PeriodPicker value={period} onChange={setPeriod} />
             <RefreshButton onClick={() => void load()} loading={loading} />
+            <CreateAdButton />
           </>
         }
       />

@@ -52,6 +52,13 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 ### 2.3 Notes for this release
 
+- **Meta ads in Channels › Facebook** (`fix/meta-ads`): needs the backend's `fix/meta-ads` first
+  (new `/integration/meta/:accountId/ads/*` API, `metaAds.*` permissions synced, Meta app ads
+  scopes approved and added to the Login for Business configuration). On an older backend the
+  Ads pages show "Couldn't check the ads connection"; the rest of Facebook works. The Ads menu shows
+  only for roles with Meta Ads view. Each client reconnects Facebook once to allow ads. No new
+  `VITE_*` keys. The sidebar's Facebook link moved from Marketing to Channels.
+
 - **Careers per client, website API and LinkedIn** (`fix/careers-hiring`): needs the backend's
   `fix/careers-hiring` first (new settings fields and the LinkedIn endpoints; an older backend only
   shows the email settings, nothing breaks). After deploy, in **Kyra's own workspace** open
