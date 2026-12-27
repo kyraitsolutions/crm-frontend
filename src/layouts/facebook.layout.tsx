@@ -3,6 +3,8 @@ import { Outlet, useLocation } from "react-router-dom";
 import { KyraSubnavPanel, KyraSubnavTabs } from "@/components/shell/kyra-subnav";
 import { activeFacebookLink, facebookGroupsFor } from "@/pages/Channels/facebook/settings/facebook-settings-nav";
 import { useActiveFacebookPage } from "@/pages/Channels/facebook/utils/pages";
+import { hasPermission, PERMISSIONS } from "@/rbac";
+import { useAccountAccessStore } from "@/stores/account-access.store";
 import { useIntegrationStore } from "@/stores/integration.store";
 
 // Settings › Facebook, laid out like Settings › WhatsApp: from 1024px its menu is a panel docked
@@ -13,7 +15,8 @@ export const FacebookLayout = () => {
   const { pathname } = useLocation();
   const connected = useIntegrationStore((state) => state.integration?.connected === true && state.integration?.provider === "facebook");
   const { activePage } = useActiveFacebookPage();
-  const groups = facebookGroupsFor(connected);
+  const canViewAds = hasPermission(useAccountAccessStore((state) => state.permissions) ?? [], PERMISSIONS.META_ADS.VIEW);
+  const groups = facebookGroupsFor(connected, canViewAds);
   const active = activeFacebookLink(pathname);
 
   return (
@@ -21,7 +24,7 @@ export const FacebookLayout = () => {
       <KyraSubnavPanel
         label="Facebook settings"
         title="Facebook"
-        subtitle={connected ? activePage?.name || "Page & Lead Ads" : "Page & Lead Ads"}
+        subtitle={connected ? activePage?.name || "Page, Ads & Lead Ads" : "Page, Ads & Lead Ads"}
         groups={groups}
         activeId={active?.id}
         storageKey="kyra.facebook"

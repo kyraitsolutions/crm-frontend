@@ -1,7 +1,7 @@
 import { lazy } from "react";
 import { ROUTES } from "@/constants";
 import { PERMISSIONS } from "@/rbac";
-import type { RouteObject } from "react-router-dom";
+import { Outlet, type RouteObject } from "react-router-dom";
 import { RequirePermission } from "./route-access/RequirePermission";
 
 const FacebookLayout = lazy(() => import("@/layouts/facebook.layout").then((m) => ({ default: m.FacebookLayout })));
@@ -13,6 +13,9 @@ const MetaCallbackPage = lazy(() => import("@/pages/Channels/facebook/pages/Meta
 const PostsPage = lazy(() => import("@/pages/Channels/facebook/pages/PostsPage"));
 const FacebookConnectionPage = lazy(() => import("@/pages/Channels/facebook/settings/FacebookConnectionPage"));
 const FacebookOverviewPage = lazy(() => import("@/pages/Channels/facebook/settings/FacebookOverviewPage"));
+const AdsOverviewPage = lazy(() => import("@/pages/Channels/facebook/ads/AdsOverviewPage"));
+const AdAccountPage = lazy(() => import("@/pages/Channels/facebook/ads/AdAccountPage"));
+const BudgetAlertsPage = lazy(() => import("@/pages/Channels/facebook/ads/BudgetAlertsPage"));
 const MetaRouteGuard = lazy(() => import("@/pages/Channels/facebook/routes/MetaRouteGuard").then((m) => ({ default: m.MetaRouteGuard })));
 
 export const facebookRoutes: RouteObject[] = [
@@ -65,6 +68,20 @@ export const facebookRoutes: RouteObject[] = [
                   {
                     path: "setting",
                     element: <FacebookConnectionPage />,
+                  },
+                  {
+                    // Meta ads run from Kyra: its own permission (ads spend the client's money).
+                    path: "ads",
+                    element: (
+                      <RequirePermission permission={PERMISSIONS.META_ADS.VIEW}>
+                        <Outlet />
+                      </RequirePermission>
+                    ),
+                    children: [
+                      { index: true, element: <AdsOverviewPage /> },
+                      { path: "account", element: <AdAccountPage /> },
+                      { path: "alerts", element: <BudgetAlertsPage /> },
+                    ],
                   },
                 ],
               },

@@ -1,4 +1,4 @@
-import { ChartColumn, ClipboardList, LayoutGrid, Link2, Megaphone, Newspaper, UserPlus, Users } from "lucide-react";
+import { BellRing, ChartColumn, ClipboardList, Gauge, LayoutGrid, Link2, Megaphone, Newspaper, UserPlus, Users, Wallet } from "lucide-react";
 
 import { FACEBOOK_PATHS } from "@/constants/routes/facebook.path";
 import { PERMISSIONS } from "@/rbac";
@@ -10,17 +10,31 @@ import type { SubnavGroup, SubnavLink } from "@/components/shell/kyra-subnav";
 export type TFacebookLink = SubnavLink & {
   /** Other exact paths that show this entry as active (the connect page is "Page & connection"). */
   aliases?: string[];
+  /** Also active on every page under `to` (a campaign's own page under Campaigns). */
+  prefix?: boolean;
 };
 
 export const FACEBOOK_SETTINGS_GROUPS: (Omit<SubnavGroup, "links"> & { links: TFacebookLink[] })[] = [
   {
     id: "page",
     label: "Page",
-    icon: Megaphone,
+    icon: LayoutGrid,
     links: [
       { id: "overview", label: "Overview", icon: LayoutGrid, to: FACEBOOK_PATHS.OVERVIEW },
       { id: "connection", label: "Page & connection", icon: Link2, to: FACEBOOK_PATHS.SETTING, aliases: [FACEBOOK_PATHS.ROOT] },
       { id: "insights", label: "Insights", icon: ChartColumn, to: FACEBOOK_PATHS.INSIGHTS },
+    ],
+  },
+  {
+    // Meta ads run from Kyra (needs metaAds.view; hidden otherwise).
+    id: "ads",
+    label: "Ads",
+    icon: Megaphone,
+    links: [
+      { id: "ads-overview", label: "Ads overview", icon: Gauge, to: FACEBOOK_PATHS.ADS },
+      { id: "campaigns", label: "Campaigns", icon: Megaphone, to: FACEBOOK_PATHS.CAMPAIGNS, prefix: true },
+      { id: "ad-account", label: "Ad account", icon: Wallet, to: FACEBOOK_PATHS.AD_ACCOUNT },
+      { id: "budget-alerts", label: "Budget alerts", icon: BellRing, to: FACEBOOK_PATHS.BUDGET_ALERTS },
     ],
   },
   {
@@ -40,17 +54,22 @@ export const FACEBOOK_SETTINGS_GROUPS: (Omit<SubnavGroup, "links"> & { links: TF
   },
 ];
 
-/** Before a Page is connected only the connect page opens, so the menu shows just that entry. */
-export function facebookGroupsFor(connected: boolean): SubnavGroup[] {
-  if (connected) return FACEBOOK_SETTINGS_GROUPS;
-  return FACEBOOK_SETTINGS_GROUPS.map((group) => ({ ...group, links: group.links.filter((link) => link.id === "connection") })).filter(
+/**
+ * Before a Page is connected only the connect page opens, so the menu shows just that entry.
+ * The Ads group needs the Meta Ads view permission.
+ */
+export function facebookGroupsFor(connected: boolean, canViewAds = false): SubnavGroup[] {
+  const groups = canViewAds ? FACEBOOK_SETTINGS_GROUPS : FACEBOOK_SETTINGS_GROUPS.filter((group) => group.id !== "ads");
+  if (connected) return groups;
+  return groups.map((group) => ({ ...group, links: group.links.filter((link) => link.id === "connection") })).filter(
     (group) => group.links.length > 0,
   );
 }
 
 export function activeFacebookLink(pathname: string) {
   const path = pathname.replace(/\/+$/, "");
-  return FACEBOOK_SETTINGS_GROUPS.flatMap((group) => group.links).find((link) => link.to === path || link.aliases?.includes(path)) ?? null;
+  const links = FACEBOOK_SETTINGS_GROUPS.flatMap((group) => group.links);
+  return links.find((link) => link.to === path || link.aliases?.includes(path)) ?? links.find((link) => link.prefix && path.startsWith(`${link.to}/`)) ?? null;
 }
 
 /** Changing the connection (connect, disconnect, active Page) needs one of these (the API's rule). */

@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores";
 import { useIntegrationStore } from "@/stores/integration.store";
 import type { ApiError } from "@/types";
 
+import { AdsConnectionCard } from "../ads/AdsConnectionCard";
 import { metaService } from "../services/meta.service";
 import { useActiveFacebookPage } from "../utils/pages";
 import { formatDate, MUTED, PageAvatar, useCanManageFacebook } from "./facebook-ui";
@@ -208,6 +209,8 @@ export default function FacebookConnectionPage() {
             </div>
           )}
         </Card>
+
+        <AdsConnectionCard className="lg:col-span-3" />
 
         {activePage && (
           <Card id="fb-page-details" title="Page details" className="lg:col-span-3">

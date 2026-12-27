@@ -56,6 +56,13 @@ export const PERMISSIONS = {
     VIEW: "facebook.view",
     UPDATE: "facebook.edit",
   },
+  // Facebook & Instagram ads run from Kyra. PUBLISH ("send") spends money: Owner / Admin by default.
+  META_ADS: {
+    VIEW: "metaAds.view",
+    CREATE: "metaAds.create",
+    EDIT: "metaAds.edit",
+    PUBLISH: "metaAds.send",
+  },
   INSTAGRAM: {
     VIEW: "instagram.view",
     UPDATE: "instagram.edit",

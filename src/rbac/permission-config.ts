@@ -110,6 +110,12 @@ export const PERMISSION_CONFIG: PermissionSectionConfig[] = [
         actions: ["view", "edit"],
       },
       {
+        key: "metaAds",
+        label: "Meta Ads",
+        description: "View spend and campaigns; create and edit ads (saved paused); send = publish ads and change budgets (spends money).",
+        actions: ["view", "create", "edit", "send"],
+      },
+      {
         key: "instagram",
         label: "Instagram",
         actions: ["view", "edit"],
