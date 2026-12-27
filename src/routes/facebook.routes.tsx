@@ -15,6 +15,8 @@ const FacebookConnectionPage = lazy(() => import("@/pages/Channels/facebook/sett
 const FacebookOverviewPage = lazy(() => import("@/pages/Channels/facebook/settings/FacebookOverviewPage"));
 const AdsOverviewPage = lazy(() => import("@/pages/Channels/facebook/ads/AdsOverviewPage"));
 const AdAccountPage = lazy(() => import("@/pages/Channels/facebook/ads/AdAccountPage"));
+const CampaignsPage = lazy(() => import("@/pages/Channels/facebook/ads/CampaignsPage"));
+const CampaignDetailPage = lazy(() => import("@/pages/Channels/facebook/ads/CampaignDetailPage"));
 const BudgetAlertsPage = lazy(() => import("@/pages/Channels/facebook/ads/BudgetAlertsPage"));
 const MetaRouteGuard = lazy(() => import("@/pages/Channels/facebook/routes/MetaRouteGuard").then((m) => ({ default: m.MetaRouteGuard })));
 
@@ -79,6 +81,8 @@ export const facebookRoutes: RouteObject[] = [
                     ),
                     children: [
                       { index: true, element: <AdsOverviewPage /> },
+                      { path: "campaigns", element: <CampaignsPage /> },
+                      { path: "campaigns/:campaignId", element: <CampaignDetailPage /> },
                       { path: "account", element: <AdAccountPage /> },
                       { path: "alerts", element: <BudgetAlertsPage /> },
                     ],

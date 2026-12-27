@@ -5,6 +5,7 @@ import { FaFacebook } from "react-icons/fa";
 import { KyraButton } from "@/components/kyra/kyra-button";
 import { KyraCombobox } from "@/components/kyra/kyra-combobox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FACEBOOK_PATHS } from "@/constants/routes/facebook.path";
 import { cn } from "@/lib/utils";
 import { WA_CARD, WhatsAppStateCard } from "@/pages/Channels/whatsapp/settings/WhatsAppPageHeader";
 import { hasPermission, PERMISSIONS } from "@/rbac";
@@ -21,6 +22,9 @@ import type { TAccountHealth, TAdsStatus, TBudget, TDeliveryTone, TSentAlert, TS
 // Pieces shared by Channels › Facebook › Ads (overview, campaigns, ad account, budget alerts).
 
 const toast = new ToastMessageService();
+
+/** A campaign's own page (Campaigns › one campaign). */
+export const campaignPath = (id: string) => `${FACEBOOK_PATHS.CAMPAIGNS}/${id}`;
 
 export const ALERT_KIND_LABEL: Record<TSentAlert["kind"], string> = {
   spend_cap: "Spending limit",

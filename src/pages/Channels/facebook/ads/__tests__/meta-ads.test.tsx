@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FACEBOOK_PATHS } from "@/constants/routes/facebook.path";
@@ -10,7 +10,9 @@ import { useMetaAdsStore } from "../../store/meta-ads.store";
 import AdAccountPage from "../AdAccountPage";
 import AdsOverviewPage from "../AdsOverviewPage";
 import BudgetAlertsPage from "../BudgetAlertsPage";
-import type { TAdAccountDetails, TAdsOverview, TAdsStatus, TAlertSettings } from "../meta-ads.api";
+import CampaignDetailPage from "../CampaignDetailPage";
+import CampaignsPage from "../CampaignsPage";
+import type { TAdAccountDetails, TAdsOverview, TAdsStatus, TAlertSettings, TCampaign, TCampaignDetail } from "../meta-ads.api";
 
 const { perms, api, toastError, toastSuccess } = vi.hoisted(() => ({
   perms: { list: [] as string[] },
@@ -24,6 +26,12 @@ const { perms, api, toastError, toastSuccess } = vi.hoisted(() => ({
     saveAlertSettings: vi.fn(),
     checkNow: vi.fn(),
     saveSpendCap: vi.fn(),
+    campaigns: vi.fn(),
+    campaign: vi.fn(),
+    setOn: vi.fn(),
+    setBudget: vi.fn(),
+    rename: vi.fn(),
+    archive: vi.fn(),
   },
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
@@ -188,5 +196,132 @@ describe("Budget alerts", () => {
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("2 new alerts sent"));
     await userEvent.click(screen.getByRole("switch", { name: "Low-budget alerts" }));
     await waitFor(() => expect(api.saveAlertSettings).toHaveBeenCalledWith("acc1", { enabled: false }));
+  });
+});
+
+const CAMPAIGN = (over: Partial<TCampaign> = {}): TCampaign => ({
+  id: "120001",
+  name: "Spring leads",
+  objective: "Leads",
+  objectiveCode: "OUTCOME_LEADS",
+  status: { label: "Active", tone: "live" },
+  isOn: true,
+  budget: { kind: "daily", total: 500, left: 90, percentLeft: 18 },
+  startTime: "2026-12-01T00:00:00+0530",
+  stopTime: null,
+  createdTime: "2026-12-01T00:00:00+0530",
+  spend: 3000,
+  impressions: 90000,
+  clicks: 1500,
+  ctr: 1.67,
+  result: { label: "Leads", value: 70 },
+  costPerResult: 42.86,
+  ...over,
+});
+
+describe("Campaigns", () => {
+  beforeEach(() => {
+    api.campaigns.mockResolvedValue({
+      period: 30,
+      range: { since: "2026-11-28", until: "2026-12-27" },
+      currency: "INR",
+      totals: OVERVIEW.totals,
+      campaigns: [CAMPAIGN(), CAMPAIGN({ id: "120002", name: "Winter offer", isOn: false, status: { label: "Paused", tone: "paused" } })],
+    });
+  });
+
+  it("lists campaigns, pauses one and filters", async () => {
+    api.setOn.mockResolvedValue({ id: "120001", status: "PAUSED" });
+    renderAt(<CampaignsPage />);
+    expect(await screen.findByRole("link", { name: "Winter offer" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("switch", { name: "Pause campaign Spring leads" }));
+    await waitFor(() => expect(api.setOn).toHaveBeenCalledWith("acc1", "120001", false));
+    await userEvent.click(screen.getByRole("radio", { name: "Needs attention" }));
+    await waitFor(() => expect(api.campaigns).toHaveBeenLastCalledWith("acc1", { period: 30, status: "issues" }));
+  });
+
+  it("can't turn a campaign on without the publish permission, but can pause", async () => {
+    perms.list = ["facebook.view", "metaAds.view", "metaAds.edit"];
+    renderAt(<CampaignsPage />);
+    expect(await screen.findByRole("switch", { name: "Turn on campaign Winter offer" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Pause campaign Spring leads" })).toBeEnabled();
+  });
+
+  it("changes a campaign budget from the row menu", async () => {
+    api.setBudget.mockResolvedValue({ id: "120001", kind: "daily", amount: 800 });
+    renderAt(<CampaignsPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "More for Spring leads" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Change budget/ }));
+    const input = screen.getByLabelText(/Budget \(INR\)/);
+    await userEvent.clear(input);
+    await userEvent.type(input, "800");
+    await userEvent.click(screen.getByRole("button", { name: "Save budget" }));
+    await waitFor(() => expect(api.setBudget).toHaveBeenCalledWith("acc1", "120001", 800));
+  });
+});
+
+describe("Campaign page", () => {
+  const DETAIL: TCampaignDetail = {
+    period: 30,
+    range: { since: "2026-11-28", until: "2026-12-27" },
+    currency: "INR",
+    campaign: { ...CAMPAIGN(), bidStrategy: null, specialAdCategories: [] },
+    totals: OVERVIEW.totals,
+    daily: OVERVIEW.daily,
+    adSets: [
+      {
+        id: "230001",
+        name: "Lucknow women 25+",
+        status: { label: "Active", tone: "live" },
+        isOn: true,
+        budget: null,
+        optimization: "LEAD_GENERATION",
+        destination: "ON_AD",
+        startTime: "2026-12-01T00:00:00+0530",
+        endTime: null,
+        audience: { age: "25–65+", gender: "Women", locations: ["Lucknow +25 km"], interests: ["Interior design"], placements: "Facebook, Instagram", advantage: false },
+        spend: 3000,
+        result: { label: "Leads", value: 70 },
+        costPerResult: 42.86,
+      },
+    ],
+    ads: [
+      {
+        id: "340001",
+        name: "Living room photo",
+        adSetId: "230001",
+        status: { label: "Rejected", tone: "issue" },
+        isOn: true,
+        rejectedBecause: ["Ads can't imply personal attributes."],
+        thumbnail: null,
+        headline: "Free design consultation",
+        text: "Redo your living room this spring.",
+        callToAction: "SIGN_UP",
+        previewUrl: null,
+        spend: 0,
+        result: { label: "Leads", value: 0 },
+        costPerResult: null,
+        ctr: null,
+      },
+    ],
+  };
+
+  it("shows ad sets with their audience and why an ad was rejected", async () => {
+    api.campaign.mockResolvedValue(DETAIL);
+    render(
+      <MemoryRouter initialEntries={[`${FACEBOOK_PATHS.CAMPAIGNS}/120001`]}>
+        <Routes>
+          <Route path={`${FACEBOOK_PATHS.CAMPAIGNS}/:campaignId`} element={<CampaignDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Lucknow women 25+")).toBeInTheDocument();
+    expect(api.campaign).toHaveBeenCalledWith("acc1", "120001", 30);
+    expect(screen.getByText(/Age 25–65\+ · Women · Lucknow \+25 km/)).toBeInTheDocument();
+    expect(screen.getByText("Interior design")).toBeInTheDocument();
+    expect(screen.getByText("Why Meta rejected it")).toBeInTheDocument();
+    expect(screen.getByText("Ads can't imply personal attributes.")).toBeInTheDocument();
+    expect(screen.getByText("Sign up")).toBeInTheDocument();
+    expect(screen.getByText(/1 ad was rejected/)).toBeInTheDocument();
   });
 });
