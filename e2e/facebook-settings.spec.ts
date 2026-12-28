@@ -83,8 +83,37 @@ const POSTS = [
 
 const list = (docs: unknown[]) => envelope({ docs, warning: null, pagination: { page: 1, limit: 20, totalDocs: docs.length, totalPages: 1, hasNextPage: false, hasPrevPage: false } });
 
+const COMMENTS = [
+  { id: "p1_c1", message: "Do you also design small offices? We need a 600 sq ft space done.", createdTime: "2026-12-19T09:12:00.000Z", author: { id: "u1", name: "Neha Sharma", picture: null }, fromPage: false, likes: 2, replies: 1, isHidden: false, canHide: true, canRemove: true, canReply: true, permalink: "https://facebook.com/c1", attachment: null },
+  { id: "p1_c2", message: "Love the colour palette in the reception!", createdTime: "2026-12-18T16:40:00.000Z", author: { id: "u2", name: "Karan Patel", picture: null }, fromPage: false, likes: 5, replies: 0, isHidden: false, canHide: true, canRemove: true, canReply: true, permalink: null, attachment: null },
+  { id: "p1_c3", message: "Cheap followers here >>> bit.ly/xyz", createdTime: "2026-12-18T11:05:00.000Z", author: { id: "u3", name: "Promo Bot", picture: null }, fromPage: false, likes: 0, replies: 0, isHidden: true, canHide: true, canRemove: true, canReply: true, permalink: null, attachment: null },
+];
+const PERMISSIONS_CHECK = {
+  checkedAt: "2026-12-28T10:00:00.000Z",
+  tokenValid: true,
+  expiresAt: null,
+  pageId: PAGES[0].id,
+  pageName: PAGES[0].name,
+  pageTasks: ["ANALYZE", "MODERATE", "CREATE_CONTENT", "ADVERTISE"],
+  granted: ["pages_show_list", "pages_manage_metadata", "pages_read_engagement", "read_insights", "leads_retrieval", "business_management"],
+  items: [
+    ["pages_show_list", "List and connect your Pages", "page"],
+    ["pages_manage_metadata", "Live updates for leads, messages and comments", "page"],
+    ["pages_read_engagement", "Posts with reactions, comments and shares", "page"],
+    ["pages_read_user_content", "Read the comments people write on your posts", "page"],
+    ["pages_manage_engagement", "Reply to, hide and delete comments", "page"],
+    ["read_insights", "Page insights (views, engagement, followers)", "page"],
+    ["leads_retrieval", "Leads from your lead forms", "leads"],
+    ["business_management", "Find your business's Pages and ad accounts", "account"],
+    ["ads_read", "Ads overview and campaign results", "ads"],
+  ].map(([permission, feature, group]) => ({ permission, feature, group, granted: ["pages_show_list", "pages_manage_metadata", "pages_read_engagement", "read_insights", "leads_retrieval", "business_management"].includes(permission) })),
+  missing: ["pages_read_user_content", "pages_manage_engagement"],
+  warning: null,
+};
+
 async function stub(page: Page, connected = true) {
   await stubApp(page);
+  await page.route(`${META}/permissions`, (r) => r.fulfill({ json: envelope({ doc: PERMISSIONS_CHECK }) }));
   await page.route(`${API}/api/integration/${ACCOUNT}/facebook`, (r) => r.fulfill({ json: envelope({ doc: connected ? INTEGRATION : { connected: false, data: null } }) }));
   await page.route(`${META}/overview**`, (r) => r.fulfill({ json: envelope({ doc: OVERVIEW }) }));
   await page.route(`${META}/lead-forms**`, (r) => r.fulfill({ json: list(FORMS) }));
@@ -95,15 +124,28 @@ async function stub(page: Page, connected = true) {
       json: envelope({
         doc: {
           page: { id: PAGES[0].id, name: PAGES[0].name, fanCount: 4210, followersCount: 4388, talkingAboutCount: 96, ratingCount: 41, overallStarRating: 4.8 },
-          metrics: [
-            { name: "page_impressions", title: "Daily total impressions", value: 2140, endTime: "2026-12-19T08:00:00.000Z" },
-            { name: "page_post_engagements", title: "Daily post engagements", value: 312, endTime: "2026-12-19T08:00:00.000Z" },
-            { name: "page_fan_adds", title: "Daily new likes", value: 14, endTime: "2026-12-19T08:00:00.000Z" },
-          ],
+          metrics: [],
+          range: { days: 30, since: "2026-11-20T00:00:00.000Z", until: "2026-12-20T00:00:00.000Z" },
+          series: [
+            { name: "page_media_view", title: "Content views", description: "Times your Page's posts, stories and reels were seen", kind: "sum" },
+            { name: "page_total_media_view_unique", title: "Viewers per day", description: "People who saw your content, on an average day", kind: "average" },
+            { name: "page_post_engagements", title: "Post engagement", description: "Reactions, comments, shares and clicks on your posts", kind: "sum" },
+            { name: "page_views_total", title: "Page visits", description: "Times people opened your Page", kind: "sum" },
+            { name: "page_follows", title: "Followers", description: "People following your Page at the end of the range", kind: "latest" },
+          ].map((metric, m) => {
+            const series = DAYS.map((day, i) => ({ date: day.date, value: m === 4 ? 4300 + i * 3 : Math.round((m + 1) * 40 + 25 * Math.sin(i / 3) + i * (m + 1)) }));
+            const total = series.reduce((sum, point) => sum + point.value, 0);
+            return { ...metric, series, error: null, headline: m === 4 ? series[series.length - 1].value : m === 1 ? Math.round(total / series.length) : total };
+          }),
           warning: null,
         },
       }),
     }),
+  );
+  // Registered last: Playwright tries the newest route first, so these win over `${META}/posts**`.
+  await page.route(`${META}/posts/*/comments**`, (r) => r.fulfill({ json: envelope({ doc: { docs: COMMENTS, total: 3, after: null, warning: null } }) }));
+  await page.route(`${META}/comments/*/replies**`, (r) =>
+    r.fulfill({ json: envelope({ doc: { docs: [{ ...COMMENTS[1], id: "c1_r1", message: "Yes! Small offices are our favourite. Sent you a message.", author: { id: PAGES[0].id, name: PAGES[0].name, picture: null }, fromPage: true, replies: 0 }], total: 1, after: null, warning: null } }) }),
   );
 }
 
@@ -155,6 +197,7 @@ for (const size of [
     await expect(page.getByRole("heading", { name: "Page & connection" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("region", { name: "Connected pages (3)" })).toContainText("Studio North Events");
     await expect(page.getByRole("region", { name: "Instagram" })).toContainText("@studionorth.in");
+    await expect(page.getByRole("region", { name: "Permissions" })).toContainText("2 permissions are missing");
     expect.soft(await clippedContent(page)).toEqual([]);
     await shoot(page, `connection-${size.name}`, size.width);
   });
@@ -175,6 +218,23 @@ for (const size of [
       await expect(page.getByText(check).first()).toBeVisible();
       expect.soft(await clippedContent(page)).toEqual([]);
       await shoot(page, `${name}-${size.name}`, size.width);
+      if (name === "posts") {
+        // Comments under a post (pages_read_user_content), with a Page reply and a hidden spam comment.
+        await page.getByRole("button", { name: /24 comments: open comments/ }).click();
+        const sheet = page.getByRole("dialog");
+        await expect(sheet.getByText("Do you also design small offices?")).toBeVisible();
+        await expect(sheet.getByText("Hidden")).toBeVisible();
+        await sheet.getByRole("button", { name: "View 1 reply" }).click();
+        await expect(sheet.getByText("Your Page")).toBeVisible();
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `test-results/facebook-comments-${size.name}.png` });
+        await page.keyboard.press("Escape");
+      }
+      if (name === "insights") {
+        await expect(page.getByRole("radio", { name: /Content views/ })).toHaveAttribute("aria-checked", "true");
+        await page.getByRole("radio", { name: /Page visits/ }).click();
+        await expect(page.getByText("Page visits per day").first()).toBeVisible();
+      }
     }
   });
 }

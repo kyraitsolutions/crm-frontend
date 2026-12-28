@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { KyraCheckbox, KyraPhoneField, PasswordStrength } from "@/components/kyra";
+import { LEGAL_LINKS } from "@/constants/legal-links";
 import { registerFieldId, type TRegisterController, type TRegisterValues } from "../../hooks/use-register-form";
 import { AuthAlertSlot } from "../form/auth-alert";
 import { AuthBackLink, AuthPrimaryButton, AuthTextLink, GoogleButton, OrDivider } from "../form/auth-buttons";
@@ -105,11 +106,11 @@ export const RegisterForm = ({ controller }: { controller: TRegisterController }
           label={
             <>
               I agree to the{" "}
-              <a href="/legal#terms" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ky-primary-text underline-offset-2 hover:underline">
+              <a href={LEGAL_LINKS.terms} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ky-primary-text underline-offset-2 hover:underline">
                 Terms
               </a>{" "}
               and{" "}
-              <a href="/legal#privacy" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ky-primary-text underline-offset-2 hover:underline">
+              <a href={LEGAL_LINKS.privacy} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-ky-primary-text underline-offset-2 hover:underline">
                 Privacy Policy
               </a>
             </>

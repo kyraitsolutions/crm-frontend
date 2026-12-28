@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { Megaphone, MessageCircleMore, UserRoundPlus } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { LEGAL_LINKS } from "@/constants/legal-links";
 import { cn } from "@/lib/utils";
 
 // Small pieces shared by the desktop brand panel, the tablet/phone header and
@@ -45,11 +46,11 @@ export const BenefitIcon = ({ Icon, active }: { Icon: LucideIcon; active?: boole
 export const LegalFooter = ({ className }: { className?: string }) => (
   <p className={cn("text-xs leading-4", className)}>
     © {new Date().getFullYear()} Kyra AI CRM ·{" "}
-    <a href="/legal#privacy" className="underline-offset-2 hover:underline">
+    <a href={LEGAL_LINKS.privacy} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
       Privacy
     </a>{" "}
     ·{" "}
-    <a href="/legal#terms" className="underline-offset-2 hover:underline">
+    <a href={LEGAL_LINKS.terms} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
       Terms
     </a>
   </p>

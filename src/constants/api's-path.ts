@@ -135,6 +135,17 @@ export const API_ENDPOINT_PATH = {
         `/integration/meta/${accountId}/lead-forms`,
       LEADS: (accountId: string) => `/integration/meta/${accountId}/leads`,
       INSIGHTS: (accountId: string) => `/integration/meta/${accountId}/insights`,
+      POST_COMMENTS: (accountId: string, postId: string) =>
+        `/integration/meta/${accountId}/posts/${encodeURIComponent(postId)}/comments`,
+      COMMENT_REPLIES: (accountId: string, commentId: string) =>
+        `/integration/meta/${accountId}/comments/${encodeURIComponent(commentId)}/replies`,
+      COMMENT_REPLY: (accountId: string, commentId: string) =>
+        `/integration/meta/${accountId}/comments/${encodeURIComponent(commentId)}/reply`,
+      COMMENT_HIDDEN: (accountId: string, commentId: string) =>
+        `/integration/meta/${accountId}/comments/${encodeURIComponent(commentId)}/hidden`,
+      COMMENT: (accountId: string, commentId: string) =>
+        `/integration/meta/${accountId}/comments/${encodeURIComponent(commentId)}`,
+      PERMISSIONS: (accountId: string) => `/integration/meta/${accountId}/permissions`,
     },
   },
 

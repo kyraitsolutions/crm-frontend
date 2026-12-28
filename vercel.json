@@ -1,4 +1,26 @@
 {
+  "redirects": [
+    {
+      "source": "/privacy-policy",
+      "destination": "https://www.kyraitsolutions.com/privacy-policy",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "destination": "https://www.kyraitsolutions.com/privacy-policy",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "destination": "https://www.kyraitsolutions.com/terms",
+      "permanent": true
+    },
+    {
+      "source": "/data-deletion",
+      "destination": "https://www.kyraitsolutions.com/data-deletion",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

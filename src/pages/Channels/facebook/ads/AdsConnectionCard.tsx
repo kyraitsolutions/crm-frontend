@@ -25,7 +25,7 @@ export function AdsConnectionCard({ className }: { className?: string }) {
   }, [accountId, canView, load]);
 
   if (!canView) return null;
-  const active = status?.adAccounts.find((account) => account.id === status.activeAdAccountId) ?? null;
+  const active = status?.adAccounts?.find((account) => account.id === status.activeAdAccountId) ?? null;
 
   return (
     <section aria-labelledby="fb-ads" className={cn(WA_CARD, "min-w-0 p-5", className)}>
@@ -44,7 +44,7 @@ export function AdsConnectionCard({ className }: { className?: string }) {
           <p className={cn("text-sm leading-6", MUTED)}>Facebook hasn't allowed Kyra to manage ads yet. Reconnect once and tick your ad account to run ads from Kyra.</p>
           {canReconnect && <ReconnectButton size="sm" label="Allow ads" />}
         </div>
-      ) : status.adAccounts.length === 0 ? (
+      ) : !status.adAccounts?.length ? (
         <p className={cn("text-sm leading-6", MUTED)}>No ad account came back from Meta. Reconnect and tick one, or create it once in Meta Business settings.</p>
       ) : (
         <div className="flex flex-wrap items-center gap-3">

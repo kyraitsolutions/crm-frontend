@@ -52,6 +52,14 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 ### 2.3 Notes for this release
 
+- **Facebook comments, insights, permission check** (`fix/facebook-page-review`): needs the
+  backend's `fix/facebook-page-review` first (new comments and permissions routes, new insights
+  shape). On an older backend the Comments panel and Permissions card say they couldn't load, and
+  Insights falls back to the old list. `vercel.json` now sends `/privacy-policy`, `/privacy`,
+  `/terms` and `/data-deletion` to www.kyraitsolutions.com: the website's
+  `fix/privacy-meta-page-content` should be live first so the policy names the new permissions.
+  No new `VITE_*` keys.
+
 - **AI agent knowledge review** (`fix/ai-agent-knowledge`): needs the backend's
   `fix/ai-agent-knowledge` first (new `…/knowledge/:id/documents` routes). On an older backend the
   Review content panel says it couldn't load the pages; the rest of the AI agent works. No new

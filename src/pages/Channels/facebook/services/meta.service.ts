@@ -1,6 +1,8 @@
 import { API_ENDPOINT_PATH } from "@/constants/api's-path";
 import { ApiService } from "@/services";
 import type {
+  TFacebookCommentList,
+  TFacebookPermissionCheck,
   TFacebookInsights,
   TFacebookLead,
   TFacebookLeadForm,
@@ -92,14 +94,49 @@ export class MetaService extends ApiService {
 
   async getInsights(
     accountId: string,
+    days = 30,
   ): Promise<{ doc: TFacebookInsights | null }> {
     const response = await this.get<TFacebookInsights>(
       API_ENDPOINT_PATH.INTEGRATION.META.INSIGHTS(accountId),
+      { days },
     );
 
     return {
       doc: response.data?.doc ?? null,
     };
+  }
+
+  /** Comments on a post, or replies to a comment when `commentId` is given. */
+  async getComments(
+    accountId: string,
+    target: { postId: string } | { commentId: string },
+    after?: string | null,
+  ): Promise<TFacebookCommentList> {
+    const path =
+      "postId" in target
+        ? API_ENDPOINT_PATH.INTEGRATION.META.POST_COMMENTS(accountId, target.postId)
+        : API_ENDPOINT_PATH.INTEGRATION.META.COMMENT_REPLIES(accountId, target.commentId);
+    const response = await this.get<TFacebookCommentList>(path, after ? { after } : undefined);
+    const doc = response.data?.doc;
+    return { docs: doc?.docs ?? [], total: doc?.total ?? 0, after: doc?.after ?? null, warning: doc?.warning ?? null };
+  }
+
+  async replyToComment(accountId: string, commentId: string, message: string) {
+    const response = await this.post<{ id: string | null }>(API_ENDPOINT_PATH.INTEGRATION.META.COMMENT_REPLY(accountId, commentId), { message });
+    return response.data?.doc ?? null;
+  }
+
+  async setCommentHidden(accountId: string, commentId: string, hidden: boolean) {
+    await this.put(API_ENDPOINT_PATH.INTEGRATION.META.COMMENT_HIDDEN(accountId, commentId), { hidden });
+  }
+
+  async deleteComment(accountId: string, commentId: string) {
+    await this.delete(API_ENDPOINT_PATH.INTEGRATION.META.COMMENT(accountId, commentId));
+  }
+
+  async getPermissions(accountId: string): Promise<TFacebookPermissionCheck | null> {
+    const response = await this.get<TFacebookPermissionCheck>(API_ENDPOINT_PATH.INTEGRATION.META.PERMISSIONS(accountId));
+    return response.data?.doc ?? null;
   }
 
   async setActivePage(accountId: string, pageId: string) {

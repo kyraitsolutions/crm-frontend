@@ -36,7 +36,8 @@ interface MetaPageStore {
 
   insights: TFacebookInsights | null;
   insightsLoading: boolean;
-  fetchInsights: (accountId: string) => Promise<void>;
+  insightsDays: 7 | 30 | 90;
+  fetchInsights: (accountId: string, days?: 7 | 30 | 90) => Promise<void>;
 }
 
 const readPaginated = <T>(
@@ -72,6 +73,7 @@ export const useMetaPageStore = create<MetaPageStore>((set) => ({
 
   insights: null,
   insightsLoading: false,
+  insightsDays: 30,
 
   fetchPosts: async (accountId, page = 1) => {
     set({ postsLoading: true });
@@ -145,11 +147,11 @@ export const useMetaPageStore = create<MetaPageStore>((set) => ({
     }
   },
 
-  fetchInsights: async (accountId) => {
-    set({ insightsLoading: true });
+  fetchInsights: async (accountId, days = 30) => {
+    set({ insightsLoading: true, insightsDays: days });
 
     try {
-      const { doc } = await metaService.getInsights(accountId);
+      const { doc } = await metaService.getInsights(accountId, days);
 
       set({
         insights: doc

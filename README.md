@@ -135,6 +135,17 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/facebook-page-review`: Page comments, real insights, permission check for Meta App Review (cut from `fix/ai-agent-knowledge`; needs backend `fix/facebook-page-review` first)
+
+- [x] Facebook › Posts: each post's comment count opens a **Comments** side panel, newest first, with replies, "More comments", the Page's own replies marked **Your Page**, hidden comments marked **Hidden**, and a link to each comment on Facebook
+- [x] Reply, Hide / Show and Delete (asks first) on comments, for roles that can edit Facebook (`pages_manage_engagement`)
+- [x] Facebook › Insights: Meta's current metrics (content views, viewers per day, post engagement, Page visits, followers) for 7 / 30 / 90 days, a chart for the chosen figure, and a note when the Page is under 100 likes (Meta shares no insights then). The retired `page_impressions` / `page_fans` are gone
+- [x] Facebook › Page & connection: **Permissions** card, read from Meta's token debugger: each permission Kyra uses, allowed or not, the Page roles, and **Reconnect to allow** when something is missing
+- [x] Opening `/dashboard/settings/facebook/posts` or `/insights` directly stays on that page (route guard waits for the connection check; covered by `e2e/facebook-settings.spec.ts`)
+- [x] `vercel.json`: `/privacy-policy`, `/privacy`, `/terms`, `/data-deletion` redirect to www.kyraitsolutions.com; sign-in and sign-up legal links open the website pages
+- [x] Fixed: Page & connection crashed when the ads status had no ad accounts list
+- [x] Tests: `e2e/facebook-settings.spec.ts` (comments panel, insights tiles, permissions card; desktop, tablet, phone, light and dark)
+
 ### Done on `fix/ai-agent-knowledge`: review what the AI agent learned (cut from `fix/meta-ads`; needs backend `fix/ai-agent-knowledge` first)
 
 - [x] AI agent › Knowledge: each source shows pages read, sections in use and pages turned off, with **Review content**, Refresh and Remove (Remove now asks first)
