@@ -135,6 +135,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/ai-agent-knowledge`: review what the AI agent learned (cut from `fix/meta-ads`; needs backend `fix/ai-agent-knowledge` first)
+
+- [x] AI agent › Knowledge: each source shows pages read, sections in use and pages turned off, with **Review content**, Refresh and Remove (Remove now asks first)
+- [x] **Review content** side panel: every page read from a website (or each page of a PDF), search by title / URL, All / In use / Off filter, open a page to read the exact sections the agent answers from, and a "Use in answers" switch per page (off pages stay saved and stay off after Refresh)
+- [x] **Check what Kyra finds**: type a customer question and see the best-matching sections with their page and match score
+- [x] Layout: the studio fills the width (no centred 896px column) and the test chat is wider on 1536px+ screens; long file URLs are cut with … instead of wrapping
+- [x] Tests: `src/pages/Settings/ai-agent/__tests__` (review + turn a page off), `e2e/ai-agent.spec.ts` (1440, 1920 and phone; Knowledge review screenshots, no sideways scroll)
+
 ### Done on `fix/meta-ads`: Meta ads run from Kyra (cut from `fix/popups`; needs backend `fix/meta-ads` deployed first)
 
 - [x] Sidebar: Facebook is one link under **Channels** (like WhatsApp, Instagram, Telegram); its own docked menu holds the pages

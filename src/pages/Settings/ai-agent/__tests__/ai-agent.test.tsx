@@ -40,7 +40,7 @@ const CONFIG = {
 
 const ok = <T,>(doc: T) => ({ data: { doc } }) as never;
 
-const mount = (live: boolean) => {
+const mount = (live: boolean, knowledge: unknown[] = []) => {
   vi.spyOn(aiAgentStudioService, "getAgent").mockResolvedValue(
     ok({
       agent: { id: "a1", name: "Aria", status: live ? "live" : "draft", activeVersionId: live ? "v1" : null, draftVersionId: "v2" },
@@ -49,7 +49,7 @@ const mount = (live: boolean) => {
     }),
   );
   vi.spyOn(aiAgentStudioService, "listVersions").mockResolvedValue(ok({ versions: [] }));
-  vi.spyOn(aiAgentStudioService, "listKnowledge").mockResolvedValue(ok([]));
+  vi.spyOn(aiAgentStudioService, "listKnowledge").mockResolvedValue(ok(knowledge));
   render(
     <MemoryRouter>
       <AiAgentPage />
@@ -101,6 +101,41 @@ describe("AI agent studio", () => {
     await waitFor(() =>
       expect(screen.getByRole("checkbox", { name: "Enable Answer questions" })).toHaveAttribute("aria-checked", "true"),
     );
+  });
+
+  it("reviews a crawled website and turns one page off", async () => {
+    const user = userEvent.setup();
+    const site = { id: "k1", type: "url", status: "ready", title: "studionorth.example", uri: "https://studionorth.example/", documentCount: 2, chunkCount: 5 };
+    vi.spyOn(aiAgentStudioService, "listKnowledgePages").mockResolvedValue(
+      ok({
+        source: site,
+        documents: [
+          { id: "d1", title: "Pricing", sourceUrl: "https://studionorth.example/pricing", status: "ready", chunkCount: 3, characters: 2400, included: true, pageNumber: 1 },
+          { id: "d2", title: "Careers", sourceUrl: "https://studionorth.example/careers", status: "ready", chunkCount: 2, characters: 900, included: true, pageNumber: 2 },
+        ],
+      }),
+    );
+    const detail = vi.spyOn(aiAgentStudioService, "getKnowledgePage").mockResolvedValue(
+      ok({ id: "d1", title: "Pricing", sourceUrl: "", included: true, chunkCount: 1, chunks: [{ index: 0, content: "Plans start at 499 a month." }] }),
+    );
+    const toggle = vi
+      .spyOn(aiAgentStudioService, "setKnowledgePageIncluded")
+      .mockResolvedValue(ok({ source: { ...site, chunkCount: 3, excludedPageKeys: ["https://studionorth.example/careers"] }, document: { id: "d2", included: false } }));
+    mount(true, [site]);
+    await screen.findByRole("heading", { level: 1, name: "Aria" });
+    await user.click(screen.getByRole("tab", { name: "Knowledge" }));
+    expect(screen.getByText(/2 pages read · 5 sections in use/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Review content" }));
+    const sheet = await screen.findByRole("dialog");
+    await user.click(await within(sheet).findByRole("button", { name: /Pricing/ }));
+    expect(detail).toHaveBeenCalledWith("w1", "k1", "d1");
+    expect(await within(sheet).findByText("Plans start at 499 a month.")).toBeInTheDocument();
+
+    await user.click(within(sheet).getByRole("switch", { name: "Use Careers in answers" }));
+    expect(toggle).toHaveBeenCalledWith("w1", "k1", "d2", false);
+    await waitFor(() => expect(within(sheet).getByRole("switch", { name: "Use Careers in answers" })).toHaveAttribute("aria-checked", "false"));
+    expect(useAiAgentStudioStore.getState().knowledge[0].chunkCount).toBe(3);
   });
 
   it("opens and closes the test chat from the floating button", async () => {

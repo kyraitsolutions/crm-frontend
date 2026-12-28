@@ -57,7 +57,7 @@ const AiAgentPage = () => {
           <AiAgentHeader />
           <div className="relative flex min-h-0 flex-1 gap-4 p-3 sm:p-4">
             <div className="min-w-0 flex-1 overflow-y-auto pr-1">
-              <div className="mx-auto max-w-4xl space-y-3 pb-20 lg:pb-4">
+              <div className="w-full space-y-3 pb-20 lg:pb-4">
                 <AiAgentTabs />
                 <DraftBanner />
                 <AiAgentContent />

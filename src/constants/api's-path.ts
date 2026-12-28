@@ -195,6 +195,12 @@ export const API_ENDPOINT_PATH = {
       `/ai-agent/account/${accountId}/knowledge/${id}`,
     knowledgeReindexPath: (accountId: string, id: string) =>
       `/ai-agent/account/${accountId}/knowledge/${id}/reindex`,
+    knowledgeDocumentsPath: (accountId: string, id: string) =>
+      `/ai-agent/account/${accountId}/knowledge/${id}/documents`,
+    knowledgeDocumentPath: (accountId: string, id: string, documentId: string) =>
+      `/ai-agent/account/${accountId}/knowledge/${id}/documents/${documentId}`,
+    knowledgeRetrievePath: (accountId: string) =>
+      `/ai-agent/account/${accountId}/knowledge/retrieve`,
     runtimeTestPath: (accountId: string) =>
       `/ai-agent/account/${accountId}/runtime/test`,
     toolsPath: (accountId: string) => `/ai-agent/account/${accountId}/tools`,

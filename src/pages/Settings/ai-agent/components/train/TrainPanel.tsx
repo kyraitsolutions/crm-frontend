@@ -130,7 +130,7 @@ const TrainPanel = ({ className, onClose }: { className?: string; onClose?: () =
     <aside
       aria-label="Test your agent"
       className={cn(
-        "flex h-full w-90 shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] shadow-[var(--ky-shadow-md)]",
+        "flex h-full w-90 shrink-0 2xl:w-[26rem] flex-col overflow-hidden rounded-2xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] shadow-[var(--ky-shadow-md)]",
         className,
       )}
     >

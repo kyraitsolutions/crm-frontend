@@ -127,6 +127,8 @@ interface AiAgentStudioState {
   uploadKnowledge: (file: File) => Promise<void>;
   removeKnowledge: (id: string) => Promise<void>;
   reindexKnowledge: (id: string) => Promise<void>;
+  /** Puts a fresher copy of one source (e.g. after a page was turned off) into the list. */
+  applyKnowledgeSource: (source: TAiKnowledgeSource) => void;
 }
 
 export const useAiAgentStudioStore = create<AiAgentStudioState>((set, get) => ({
@@ -365,6 +367,13 @@ export const useAiAgentStudioStore = create<AiAgentStudioState>((set, get) => ({
     }
     if (saved?.status === "ready") toast.success("Knowledge ready");
     else toast.success(saved?.progressMessage || "Preparing your knowledge...");
+  },
+
+  applyKnowledgeSource: (source) => {
+    if (!source?.id) return;
+    set((state) => ({
+      knowledge: state.knowledge.map((item) => (item.id === source.id ? { ...item, ...source } : item)),
+    }));
   },
 
   uploadKnowledge: async (file) => {

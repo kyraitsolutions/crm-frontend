@@ -5,6 +5,9 @@ import type {
   TAiAgentBundle,
   TAiAgentConfig,
   TAiAgentVersion,
+  TAiKnowledgeMatch,
+  TAiKnowledgePage,
+  TAiKnowledgePageDetail,
   TAiKnowledgeSource,
   TRuntimeMessage,
   TRuntimeTestResult,
@@ -108,6 +111,43 @@ export class AiAgentStudioService extends ApiService {
       {},
       { timeout: 90000 },
     );
+  }
+
+  listKnowledgePages(
+    accountId: string,
+    id: string,
+  ): Promise<ApiResponse<{ source: TAiKnowledgeSource; documents: TAiKnowledgePage[] }>> {
+    return this.get(API_ENDPOINT_PATH.AI_AGENT.knowledgeDocumentsPath(accountId, id));
+  }
+
+  getKnowledgePage(
+    accountId: string,
+    id: string,
+    documentId: string,
+  ): Promise<ApiResponse<TAiKnowledgePageDetail>> {
+    return this.get(API_ENDPOINT_PATH.AI_AGENT.knowledgeDocumentPath(accountId, id, documentId));
+  }
+
+  setKnowledgePageIncluded(
+    accountId: string,
+    id: string,
+    documentId: string,
+    included: boolean,
+  ): Promise<ApiResponse<{ source: TAiKnowledgeSource; document: { id: string; included: boolean } }>> {
+    return this.patch(
+      API_ENDPOINT_PATH.AI_AGENT.knowledgeDocumentPath(accountId, id, documentId),
+      { included },
+    );
+  }
+
+  searchKnowledge(
+    accountId: string,
+    query: string,
+  ): Promise<ApiResponse<TAiKnowledgeMatch[]>> {
+    return this.post(API_ENDPOINT_PATH.AI_AGENT.knowledgeRetrievePath(accountId), {
+      query,
+      topK: 5,
+    });
   }
 
   testRuntime(

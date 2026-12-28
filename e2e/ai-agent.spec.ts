@@ -44,7 +44,16 @@ const CONFIG = {
 };
 
 const KNOWLEDGE = [
-  { id: "k1", type: "url", status: "ready", title: "Pricing page", uri: "https://studionorth.example/pricing", chunkCount: 14 },
+  { id: "k1", type: "url", status: "ready", title: "Pricing page", uri: "https://studionorth.example/pricing", documentCount: 2, chunkCount: 14 },
+  {
+    id: "k3",
+    type: "file",
+    status: "ready",
+    title: "Studio handbook",
+    // A long file URL must not widen the page (it used to push the test chat off a 24-inch screen).
+    uri: "https://d451q7kfz4osw.cloudfront.net/tenants/6a7c846e42116e6531df0b67/media/1790408625796-studio_handbook_final_version.pdf",
+    chunkCount: 9,
+  },
   { id: "k2", type: "text", status: "processing", title: "Refund policy", progressMessage: "Indexing…" },
 ];
 
@@ -83,6 +92,36 @@ async function stub(page: Page) {
     route.fulfill({ json: envelope({ doc: { versions: [{ id: "v3", version: 3, status: "published" }] } }) }),
   );
   await page.route(`${BASE}/knowledge`, (route) => route.fulfill({ json: envelope({ doc: KNOWLEDGE }) }));
+  await page.route(`${BASE}/knowledge/k1/documents`, (route) =>
+    route.fulfill({
+      json: envelope({
+        doc: {
+          source: KNOWLEDGE[0],
+          documents: [
+            { id: "d1", title: "Pricing", sourceUrl: "https://studionorth.example/pricing", status: "ready", chunkCount: 9, characters: 7200, included: true, pageNumber: 1 },
+            { id: "d2", title: "Careers", sourceUrl: "https://studionorth.example/careers", status: "ready", chunkCount: 5, characters: 3100, included: false, pageNumber: 2 },
+          ],
+        },
+      }),
+    }),
+  );
+  await page.route(`${BASE}/knowledge/k1/documents/d1`, (route) =>
+    route.fulfill({
+      json: envelope({
+        doc: {
+          id: "d1",
+          title: "Pricing",
+          sourceUrl: "https://studionorth.example/pricing",
+          included: true,
+          chunkCount: 2,
+          chunks: [
+            { index: 0, content: "Starter plan: 499 a month, one brand kit, two revisions." },
+            { index: 1, content: "Studio plan: 1,499 a month, unlimited revisions and a dedicated designer." },
+          ],
+        },
+      }),
+    }),
+  );
 }
 
 async function shoot(page: Page, name: string, width: number, grow = false) {
@@ -96,6 +135,7 @@ async function shoot(page: Page, name: string, width: number, grow = false) {
 
 for (const size of [
   { name: "desktop", width: 1440, height: 900 },
+  { name: "wide", width: 1920, height: 1080 },
   { name: "phone", width: 390, height: 844 },
 ]) {
   test(`AI agent studio (${size.name})`, async ({ page }) => {
@@ -110,7 +150,7 @@ for (const size of [
     await expect(tabs.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
     expect.soft(await clippedContent(page)).toEqual([]);
 
-    if (size.name === "desktop") {
+    if (size.name !== "phone") {
       await expect(page.getByRole("complementary", { name: "Test your agent" })).toBeVisible();
     } else {
       await expect(page.getByRole("complementary", { name: "Test your agent" })).toBeHidden();
@@ -127,8 +167,20 @@ for (const size of [
 
     await tabs.getByRole("tab", { name: "Knowledge" }).click();
     await expect(page.getByText("Pricing page")).toBeVisible();
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     await page.waitForTimeout(400);
     await shoot(page, `knowledge-${size.name}`, size.width);
+
+    // Review what was crawled: open a page's sections; turned-off pages show as Off.
+    await page.getByRole("button", { name: "Review content" }).first().click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("switch", { name: "Use Careers in answers" })).toHaveAttribute("aria-checked", "false");
+    await sheet.getByRole("button", { name: /^Pricing/ }).click();
+    await expect(sheet.getByText("Starter plan: 499 a month")).toBeVisible();
+    await page.waitForTimeout(400);
+    await shoot(page, `knowledge-review-${size.name}`, size.width);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
 
     await tabs.getByRole("tab", { name: "Voice" }).click();
     await expect(page.getByRole("combobox", { name: "Preset" })).toBeVisible();

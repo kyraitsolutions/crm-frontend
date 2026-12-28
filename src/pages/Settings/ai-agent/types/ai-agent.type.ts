@@ -147,6 +147,39 @@ export type TAiKnowledgeSource = {
   progressMessage?: string;
   errorMessage?: string;
   legacyArticleId?: string | null;
+  /** Pages the user turned off for answers. */
+  excludedPageKeys?: string[];
+};
+
+/** One page read from a source (a website page, or a page of a PDF). */
+export type TAiKnowledgePage = {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  status: string;
+  chunkCount: number;
+  characters: number;
+  included: boolean;
+  pageNumber: number;
+};
+
+export type TAiKnowledgePageDetail = {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  included: boolean;
+  chunkCount: number;
+  chunks: { index: number; content: string }[];
+};
+
+/** A section the agent found for a test question. */
+export type TAiKnowledgeMatch = {
+  id: string;
+  sourceId: string;
+  title: string;
+  content: string;
+  similarity: number;
+  metadata?: { sourceUrl?: string };
 };
 
 export type TRuntimeMessage = {

@@ -52,6 +52,11 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 ### 2.3 Notes for this release
 
+- **AI agent knowledge review** (`fix/ai-agent-knowledge`): needs the backend's
+  `fix/ai-agent-knowledge` first (new `…/knowledge/:id/documents` routes). On an older backend the
+  Review content panel says it couldn't load the pages; the rest of the AI agent works. No new
+  `VITE_*` keys.
+
 - **Meta ads in Channels › Facebook** (`fix/meta-ads`): needs the backend's `fix/meta-ads` first
   (new `/integration/meta/:accountId/ads/*` API, `metaAds.*` permissions synced, Meta app ads
   scopes approved and added to the Login for Business configuration). On an older backend the
