@@ -116,7 +116,7 @@ const ButtonNode = ({ data }: TButtonNodeProps) => {
         {header && renderHeader(header)}
 
         {/* BODY */}
-        <pre className="text-[var(--ky-text)] whitespace-pre-wrap">{bodyText}</pre>
+        <pre className="font-sans text-sm text-[var(--ky-text)] whitespace-pre-wrap">{bodyText}</pre>
 
         {/* FOOTER */}
         {footerText && <p className="text-xs text-[var(--ky-text-secondary)]">{footerText}</p>}

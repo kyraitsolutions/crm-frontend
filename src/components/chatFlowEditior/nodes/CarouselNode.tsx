@@ -53,7 +53,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
       <div className="p-2 space-y-2">
         {/* BODY TEXT */}
         {payload?.interactive?.body?.text && (
-          <pre className="text-sm text-[var(--ky-text)] whitespace-pre-wrap px-3 bg-[var(--ky-bg-surface)] rounded-xl font-medium shadow-xs p-2">
+          <pre className="font-sans text-sm text-[var(--ky-text)] whitespace-pre-wrap px-3 bg-[var(--ky-bg-surface)] rounded-xl font-medium shadow-xs p-2">
             {payload.interactive.body.text}
           </pre>
         )}
@@ -131,7 +131,7 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
                       {/* CONTENT */}
                       <div className="p-2 flex flex-col justify-between flex-1">
                         {/* BODY */}
-                        <pre className="text-sm text-[var(--ky-text)] whitespace-pre-wrap">
+                        <pre className="font-sans text-sm text-[var(--ky-text)] whitespace-pre-wrap">
                           {card.body?.text}
                         </pre>
 
