@@ -15,7 +15,6 @@ import {
   Send,
   ShieldCheck,
   ShieldOff,
-  Tag,
   UserRound,
   UsersRound,
   Workflow,
@@ -25,21 +24,27 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { useEmailCompose } from "@/components/email/compose/compose.store";
+import Tags, { type TTag } from "@/components/Tag/Tags";
 import { KyraButton } from "@/components/kyra";
 import { CONTACT_PATHS } from "@/constants/routes/contact.path";
 import { cn } from "@/lib/utils";
 import { emailPaths } from "@/pages/EmailMarketing/email-paths";
 import { CARD, CARD_TITLE, EmailPage, ErrorBanner, MUTED, PageHeader, Pill, Skeleton, VerifyPill, day, groupColor, num, when } from "@/pages/EmailMarketing/ui/email-ui";
 import { hasPermission, PERMISSIONS } from "@/rbac";
+import { ToastMessageService } from "@/services";
 import { useAuthStore } from "@/stores";
+import type { ApiError } from "@/types";
 import { useAccountAccessStore } from "@/stores/account-access.store";
 
 import { AddToGroupDialog } from "../components/AddToGroupDialog";
 import { contactService } from "../services/contact.service";
 import { useContactStore } from "../store/contact.store";
-import type { TContactProfile } from "../types/contact.type";
+import type { TContactProfile, TCreateContact } from "../types/contact.type";
 
 type TTab = "timeline" | "emails";
+const toast = new ToastMessageService();
+/** Same quick picks as the contact form's Tag field. */
+const TAG_SUGGESTIONS = ["hot", "warm", "cold"];
 const STATUS_TONE = { subscribed: "success", unsubscribed: "neutral", bounced: "danger" } as const;
 const ACTION_LABEL: Record<string, string> = { CREATE: "Contact created", CREATED: "Contact created", UPDATE: "Details updated", UPDATED: "Details updated", DELETE: "Deleted", IMPORT: "Imported" };
 const SUPPRESSION: Record<string, string> = {
@@ -130,6 +135,18 @@ export default function ContactDetailsPage() {
   const h = data.health;
   const reachable = !!c.email && !h.suppressed && !h.hardBounce;
   const setTab = (t: TTab) => setParams(t === "timeline" ? {} : { tab: t }, { replace: true });
+  const saveTags = async (next: TTag[]) => {
+    try {
+      // The update route clears the email when it's left out, so name and email go along with the tags.
+      await contactService.updateContact({ accountId, contactId: c.id, name: c.name, email: c.email || undefined, tags: next.map((t) => t.label) } as TCreateContact & { contactId: string });
+      setData((prev) => (prev ? { ...prev, contact: { ...prev.contact, tags: next.map((t) => t.label) } } : prev));
+      toast.success("Tags saved");
+      return true;
+    } catch (error) {
+      toast.error((error as ApiError)?.message || "Couldn't save the tags. Try again.");
+      return false;
+    }
+  };
 
   return (
     <EmailPage>
@@ -147,7 +164,7 @@ export default function ContactDetailsPage() {
       {/* Who */}
       <section className={cn(CARD, "mt-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center")}>
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[var(--ky-primary-subtle)] text-xl font-semibold text-[var(--ky-primary-text)]" aria-hidden>
-          {(c.name || "?").slice(0, 1).toUpperCase()}
+          {c.name?.trim() ? c.name.trim().slice(0, 1).toUpperCase() : <UserRound className="size-6" />}
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg font-semibold capitalize text-[var(--ky-text)]">{c.name}</h2>
@@ -157,6 +174,8 @@ export default function ContactDetailsPage() {
               {c.status}
             </Pill>
           </p>
+          {/* Tags at the top, with the name. */}
+          <Tags tags={tags.map((label) => ({ label }))} canEdit={canEdit} onSave={saveTags} suggestions={TAG_SUGGESTIONS} className="mt-2" />
         </div>
         <dl className="grid grid-cols-3 gap-6 text-right">
           {(
@@ -220,7 +239,6 @@ export default function ContactDetailsPage() {
             <Info icon={Mail} label="Email" value={c.email ? <a href={`mailto:${c.email}`} className="break-all text-[var(--ky-primary-text)] hover:underline">{c.email}</a> : "—"} />
             <Info icon={Phone} label="Phone" value={c.phone || "—"} />
             <Info icon={UserRound} label="Source" value={<span className="capitalize">{String(c.source).replace(/_/g, " ")}</span>} />
-            <Info icon={Tag} label="Tags" value={tags.length ? <span className="flex flex-wrap gap-1">{tags.map((t) => <Pill key={t} className="capitalize">{t}</Pill>)}</span> : "—"} />
             <Info icon={CalendarDays} label="Added" value={day(String(c.createdAt))} />
             <Info icon={Clock} label="Last activity" value={c.lastActivity ? when(String(c.lastActivity)) : "—"} />
             <Info icon={ShieldCheck} label="Marketing consent" value={c.consent?.marketing ? "Yes" : "Not recorded"} />

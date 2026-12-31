@@ -11,6 +11,7 @@ import {
   MessagesSquare,
   Trophy,
   UserPlus,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -85,12 +86,12 @@ function Row({ to, lead, title, sub, note }: { to?: string | null; lead: ReactNo
   );
 }
 
-const Avatar = ({ name, src }: { name: string; src?: string | null }) =>
+const Avatar = ({ name, src }: { name?: string | null; src?: string | null }) =>
   src ? (
     <img src={src} alt="" className="size-8 shrink-0 rounded-full object-cover" />
   ) : (
     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--ky-primary-subtle)] text-xs font-semibold text-[var(--ky-primary-text)]">
-      {initialsOf(name)}
+      {name?.trim() ? initialsOf(name) : <UserRound className="size-4" aria-hidden />}
     </span>
   );
 
@@ -146,7 +147,7 @@ export function RecentConversationsCard({ data, links, dimmed }: { data: Dashboa
                 to={links.inbox?.(c.id)}
                 lead={
                   <span className="relative">
-                    <Avatar name={name} />
+                    <Avatar name={c.name} />
                     <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-[var(--ky-bg-surface)]" title={platform.label}>
                       <platform.icon className={cn("size-3", platform.tone)} aria-label={platform.label} />
                     </span>

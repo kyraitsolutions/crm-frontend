@@ -207,3 +207,38 @@ for (const viewport of [
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.width);
   });
 }
+
+// Tags sit under the lead's name; the editor opens in a portal and stays on screen.
+for (const viewport of [
+  { name: "phone", width: 360, height: 800 },
+  { name: "desktop", width: 1440, height: 900 },
+]) {
+  test(`tags editor stays on the ${viewport.name} screen (${viewport.width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await setup(page);
+    await page.goto(`/dashboard/account/${ACCOUNT}/leads/l1/lead-details`);
+    const header = page.locator("header").filter({ has: page.getByRole("heading", { level: 1, name: lead.name }) });
+    await expect(header.getByRole("list", { name: "Tags" })).toContainText("enterprise");
+    await expect(page.getByRole("heading", { name: "Tags", exact: true })).toHaveCount(0);
+
+    await header.getByRole("button", { name: "Edit tags" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit tags" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("textbox", { name: "New tag" }).fill("site visit");
+    await dialog.getByRole("textbox", { name: "New tag" }).press("Enter");
+    await expect(dialog.getByRole("list", { name: "Tags on this record" })).toContainText("site visit");
+
+    // Let the open animation finish so the size and the screenshot are the settled ones.
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+
+    await page.screenshot({ path: `test-results/lead-tags-${viewport.name}.png` });
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `test-results/lead-tags-${viewport.name}-dark.png` });
+  });
+}

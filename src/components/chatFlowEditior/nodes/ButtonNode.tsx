@@ -105,7 +105,7 @@ const ButtonNode = ({ data }: TButtonNodeProps) => {
       {/* HEADER */}
       <NodeHeader
         title="Button"
-        className="bg-orange-400"
+        className="bg-orange-600"
         icon={<MousePointerClick />}
       />
 

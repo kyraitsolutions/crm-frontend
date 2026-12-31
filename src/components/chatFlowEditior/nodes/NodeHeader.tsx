@@ -85,7 +85,8 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
     <div
       {...props}
       className={cn(
-        "flex items-center gap-2 p-4 text-[var(--ky-text)]",
+        // Every block has a coloured header; white text and icons read on all of them, in light and dark.
+        "flex items-center gap-2 p-4 text-white [&_svg]:text-white",
         props.className,
       )}
     >
@@ -98,7 +99,7 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
           title="Copy"
           onMouseDown={stopCanvasEvent}
           onClick={copyNode}
-          className="inline-flex size-7 items-center justify-center rounded-md text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]"
+          className="inline-flex size-7 items-center justify-center rounded-md text-white/85 outline-none hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <Copy size={14} />
         </button>
@@ -108,7 +109,7 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
           title="Delete"
           onMouseDown={stopCanvasEvent}
           onClick={askDelete}
-          className="inline-flex size-7 items-center justify-center rounded-md text-[var(--ky-text)] hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)]"
+          className="inline-flex size-7 items-center justify-center rounded-md text-white/85 outline-none hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <Trash2 size={14} />
         </button>

@@ -1,9 +1,9 @@
-import { Ban, BadgeCheck, ExternalLink, FileText, Hourglass, Loader2, Mail, Phone, UserPlus, X } from "lucide-react";
+import { Ban, BadgeCheck, ExternalLink, FileText, Hourglass, Loader2, Mail, Phone, UserPlus, UserRound, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { AddFollowUpButton, FollowUpList } from "@/components/follow-ups/FollowUps";
-import Tags from "@/components/Tag/Tags";
+import Tags, { tagColor, type TTag } from "@/components/Tag/Tags";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LEADS_PATHS } from "@/constants/routes/leads.path";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ import { useMessageStore } from "../store/message.store";
 import type { TConversation, TConversationTag } from "../types/conversation.type";
 import { extractSharedMedia } from "../utils/extract-shared-media.utils";
 import { getWhatsappMediaUrl } from "../utils/getWhatsappMediaUrl";
-import { assigneeOf, avatarTone, channelMeta, contactName, initials, liveWindow, shortTime, statusLabel, windowCountdown } from "./inbox.utils";
+import { assigneeOf, avatarTone, channelMeta, contactName, hasPersonName, initials, liveWindow, shortTime, statusLabel, UNNAMED_TONE, windowCountdown } from "./inbox.utils";
 
 /**
  * Contact profile (Figma "N6": right pane, tablet drawer, phone page). Read top to bottom:
@@ -94,14 +94,17 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
   const teamNotes = useMemo(() => notes.filter((n) => n.kind === "note").slice().reverse(), [notes]);
   const tags = (conversation.tags ?? []) as TConversationTag[];
 
-  const saveTags = async (next: TConversationTag[]) => {
+  const saveTags = async (next: TTag[]) => {
+    const list: TConversationTag[] = next.map((tag) => ({ label: tag.label, color: tag.color || tagColor(tag.label) }));
     try {
-      const res = await conversationService.updateConversation(accountId, conversation.id, { tags: next } as never);
+      const res = await conversationService.updateConversation(accountId, conversation.id, { tags: list } as never);
       const doc = res.data?.doc as Partial<TConversation> | undefined;
-      if (doc?.tags) patchConversation(conversation.id, { tags: doc.tags });
+      patchConversation(conversation.id, { tags: doc?.tags ?? list });
       toast.success("Tags saved");
+      return true;
     } catch (err) {
       toast.error((err as { message?: string })?.message || "Couldn't save tags");
+      return false;
     }
   };
 
@@ -149,8 +152,8 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
             {conversation.contact?.profilePicture ? (
               <img src={conversation.contact.profilePicture} alt="" className="size-12 rounded-2xl object-cover" />
             ) : (
-              <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl text-sm font-bold", avatarTone(name))} aria-hidden>
-                {initials(name)}
+              <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl text-sm font-bold", hasPersonName(conversation) ? avatarTone(name) : UNNAMED_TONE)} aria-hidden>
+                {hasPersonName(conversation) ? initials(name) : <UserRound className="size-6" />}
               </span>
             )}
             <div className="min-w-0">
@@ -254,7 +257,7 @@ export function ProfilePane({ conversation, onClose, onOpenConversation, variant
           </dl>
           <p className={cn(SECTION_TITLE, "mt-4")}>Tags</p>
           <div className="mt-2">
-            <Tags tags={tags} onChange={(next) => patchConversation(conversation.id, { tags: typeof next === "function" ? next(tags) : next })} onSave={(next) => void saveTags(next)} />
+            <Tags tags={tags} withColors canEdit={canEdit} onSave={saveTags} emptyText="No tags" />
           </div>
         </section>
 

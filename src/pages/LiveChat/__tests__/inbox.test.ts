@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { server } from "@/test/msw/server";
 
 import { buildTimeline } from "../inbox/Timeline";
-import { assigneeOf, dayLabel, liveWindow, previewOf, shortTime, statusLabel, windowLabel } from "../inbox/inbox.utils";
+import { assigneeOf, contactName, dayLabel, hasPersonName, liveWindow, previewOf, shortTime, statusLabel, windowLabel } from "../inbox/inbox.utils";
 import { initialConversationQuery, useConversationStore } from "../store/conversation.store";
 import { useMessageStore } from "../store/message.store";
 import type { TConversation } from "../types/conversation.type";
@@ -17,6 +17,15 @@ const msg = (id: string, at: string, extra: Partial<TMessage> = {}) => ({ messag
 const listResult = (docs: TConversation[], hasNextPage = false) => ({ docs, counts: { all: docs.length, channels: {}, unread: 0, unassigned: 0, mine: 0 }, meta: { page: 1, limit: 30, totalDocs: docs.length, hasNextPage } });
 
 describe("inbox helpers", () => {
+  it("names a website visitor by their visitor id until the chatbot gets their name", () => {
+    const visitor = { visitorId: "665f1a2b3c4d5e6f7a8b9c0d", contact: {} } as unknown as TConversation;
+    expect(contactName(visitor)).toBe("Visitor B9C0D");
+    expect(hasPersonName(visitor)).toBe(false);
+    const named = { ...visitor, contact: { name: "Sumit Kumar" } } as unknown as TConversation;
+    expect(contactName(named)).toBe("Sumit Kumar");
+    expect(hasPersonName(named)).toBe(true);
+  });
+
   it("works out the WhatsApp reply window", () => {
     expect(liveWindow(convo("a", { platform: "chatbot" }), now).state).toBe("none");
     expect(liveWindow(convo("a", { customerWindowExpiresAt: "2026-04-28T11:00:00Z" } as never), now)).toEqual({ state: "expired", msLeft: 0 });

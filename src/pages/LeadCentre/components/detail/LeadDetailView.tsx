@@ -1,7 +1,7 @@
 import { useState, type ComponentType } from "react";
 import { Link } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { ArrowLeft, ArrowRightLeft, Clock3, Mail, MessageCircle, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Clock3, Mail, MessageCircle, Phone, UserRound } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { hasPermission, PERMISSIONS } from "@/rbac";
@@ -19,6 +19,7 @@ import type { ILead } from "../../types/lead.type";
 import { useEmailCompose } from "@/components/email/compose/compose.store";
 import { useLeadChats } from "./LeadEngagementCards";
 import LeadActivityPanel, { type ActivityTab } from "./LeadActivityPanel";
+import LeadTags from "../common/Tag";
 import LeadContactCard from "./LeadContactCard";
 import LeadSidePanel from "./LeadSidePanel";
 import LeadStageBar from "./LeadStageBar";
@@ -169,7 +170,10 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
     );
 
   const updated = lead.updatedAt ? formatDistanceToNow(new Date(lead.updatedAt), { addSuffix: true }) : "";
-  const subtitle = [lead.company, lead.email].filter(Boolean).join(" · ");
+  // A chat or webhook lead may not have given a name yet: show "Visitor" (or their email / phone) until they do.
+  const named = !!lead.name?.trim();
+  const title = lead.name?.trim() || lead.email || lead.phone || "Visitor";
+  const subtitle = [lead.company, lead.email !== title && lead.email].filter(Boolean).join(" · ");
 
   return (
     <div className="min-h-full bg-[var(--ky-bg-canvas)] px-4 py-5 sm:px-6 lg:px-7">
@@ -188,13 +192,15 @@ const LeadDetailView = ({ lead, users, leadStages }: ILeadDetailViewProps) => {
               <img src={lead.profileImage} alt="" className="size-12 shrink-0 rounded-full object-cover" />
             ) : (
               <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--ky-primary-subtle)] text-base font-semibold text-[var(--ky-primary-text)]">
-                {initialsOf(lead.name)}
+                {named ? initialsOf(lead.name) : <UserRound className="size-6" />}
               </span>
             )}
             <div className="min-w-0">
-              <h1 className="line-clamp-2 break-words text-lg font-semibold leading-6 text-[var(--ky-text)] sm:truncate sm:text-xl sm:leading-7">{lead.name}</h1>
+              <h1 className="line-clamp-2 break-words text-lg font-semibold leading-6 text-[var(--ky-text)] sm:truncate sm:text-xl sm:leading-7">{title}</h1>
               <p className={cn("mt-0.5 text-[13px]", MUTED)}>Lead · {stageLabel(stages, lead.stage)}</p>
               {subtitle && <p className={cn("truncate text-[13px]", MUTED)} title={subtitle}>{subtitle}</p>}
+              {/* Tags sit with the name so they're seen first (they used to be the last card on the page). */}
+              <LeadTags lead={lead} canEdit={canEdit} className="mt-2" />
             </div>
           </div>
 

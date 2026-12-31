@@ -123,6 +123,29 @@ describe("Lead details page", () => {
     await waitFor(() => expect(within(stages).getByRole("button", { name: /Won/ })).toHaveAttribute("aria-current", "step"));
   });
 
+  it("shows tags under the name and saves new ones from the header", async () => {
+    const user = userEvent.setup();
+    api.getLead.mockResolvedValue({ status: 200, data: { doc: { ...LEAD, tags: ["enterprise"] } } });
+    renderPage();
+    const header = (await screen.findByRole("heading", { level: 1, name: LEAD.name })).closest("header")!;
+    expect(within(within(header).getByRole("list", { name: "Tags" })).getByText("enterprise")).toBeInTheDocument();
+
+    await user.click(within(header).getByRole("button", { name: "Edit tags" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit tags" });
+    await user.type(within(dialog).getByRole("textbox", { name: "New tag" }), "demo booked{Enter}");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(api.updateLead).toHaveBeenCalledWith("acc1", { id: "l1", tags: ["enterprise", "demo booked"] });
+    expect(await within(header).findByText("demo booked")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tags" })).not.toBeInTheDocument();
+  });
+
+  it("calls a lead without a name Visitor, with a person icon instead of a question mark", async () => {
+    api.getLead.mockResolvedValue({ status: 200, data: { doc: { ...LEAD, name: "", email: "", phone: "" } } });
+    renderPage();
+    const heading = await screen.findByRole("heading", { level: 1, name: "Visitor" });
+    expect(heading.closest("header")!.textContent).not.toContain("?");
+  });
+
   it("edits a contact field inline", async () => {
     const user = userEvent.setup();
     renderPage();

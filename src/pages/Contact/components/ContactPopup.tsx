@@ -25,7 +25,11 @@ const TAGS = [
   { value: "cold", label: "Cold" },
 ];
 
-const firstTag = (tags?: string | string[] | null) => (Array.isArray(tags) ? tags[0] || "" : tags || "");
+const tagList = (tags?: string | string[] | null) => (Array.isArray(tags) ? tags : tags ? [tags] : []).map(String);
+const isTemperature = (tag: string) => TAGS.some((t) => t.value && t.value === tag.toLowerCase());
+/** The form's Tag field is Hot / Warm / Cold; any other tags (added on the contact page) are kept as they are. */
+const firstTag = (tags?: string | string[] | null) => tagList(tags).find(isTemperature)?.toLowerCase() ?? "";
+const otherTags = (tags?: string | string[] | null) => tagList(tags).filter((tag) => !isTemperature(tag));
 
 /** Add or edit a contact. Opened from the Contacts list, the contact page and the top "+" menu. */
 const ContactPopup = () => {
@@ -81,7 +85,7 @@ const ContactPopup = () => {
       phone: data.phone,
       status: data.status,
       source: data.source,
-      tags: data.tags ? [data.tags] : [],
+      tags: [...(data.tags ? [data.tags] : []), ...(isEditing ? otherTags(editingContact?.tags as string[] | string | null) : [])],
     };
     try {
       if (isEditing) {

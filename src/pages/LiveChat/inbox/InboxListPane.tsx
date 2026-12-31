@@ -1,4 +1,4 @@
-import { CheckCheck, EllipsisVertical, Hourglass, Inbox, ListChecks, Loader2, RefreshCcw, Search, Trash2, X } from "lucide-react";
+import { CheckCheck, EllipsisVertical, Hourglass, Inbox, ListChecks, Loader2, RefreshCcw, Search, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,7 +17,7 @@ import { conversationService } from "../services/conversation.service";
 import { EXPIRING_WITHIN, INBOX_VIEWS, INBOX_WINDOWS, WINDOW_PLATFORMS, type TInboxPlatform, type TInboxView, type TInboxWindow } from "../services/inbox.service";
 import { useConversationStore } from "../store/conversation.store";
 import type { TConversation } from "../types/conversation.type";
-import { assigneeOf, avatarTone, CHANNEL_ORDER, channelMeta, contactName, initials, lastFromTeam, liveWindow, previewOf, shortTime, windowLabel, windowUrgency } from "./inbox.utils";
+import { assigneeOf, avatarTone, CHANNEL_ORDER, channelMeta, contactName, hasPersonName, initials, lastFromTeam, liveWindow, previewOf, shortTime, windowLabel, UNNAMED_TONE, windowUrgency } from "./inbox.utils";
 
 /** Inbox list (Figma "N6 Inbox", left pane): search, channel tabs, views, chats. */
 
@@ -399,8 +399,8 @@ function ConversationRow({ conversation: c, active, search, selecting, checked, 
       {c.contact?.profilePicture ? (
         <img src={c.contact.profilePicture} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
       ) : (
-        <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-xs font-bold", avatarTone(name))} aria-hidden>
-          {initials(name)}
+        <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-xs font-bold", hasPersonName(c) ? avatarTone(name) : UNNAMED_TONE)} aria-hidden>
+          {hasPersonName(c) ? initials(name) : <UserRound className="size-5" />}
         </span>
       )}
       <span className="min-w-0 flex-1">

@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Sparkles, Tags } from "lucide-react";
+import { RefreshCw, Sparkles } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { leadService } from "@/pages/LeadCentre/services/lead.service";
 
 import type { ILead } from "../../types/lead.type";
-import LeadTags from "../common/Tag";
 import { LeadChatsCard, LeadFollowUpsCard } from "./LeadEngagementCards";
 import LeadSourceCard from "./LeadSourceCard";
 import { CARD, CARD_TITLE, ICON_BUTTON, MUTED } from "./lead-detail.utils";
@@ -123,40 +122,13 @@ function AiSummaryCard({ accountId, leadId }: { accountId: string; leadId: strin
   );
 }
 
-/** Follow-ups and chats first (what to do next), where the lead came from, then the AI summary and tags. */
+/** Follow-ups and chats first (what to do next), where the lead came from, then the AI summary. Tags are in the page header. */
 const LeadSidePanel = ({ lead, accountId, canEdit }: { lead: ILead; accountId: string; canEdit: boolean }) => (
   <div className="space-y-4">
     <LeadFollowUpsCard lead={lead} accountId={accountId} canEdit={canEdit} />
     <LeadChatsCard lead={lead} accountId={accountId} />
     <LeadSourceCard lead={lead} />
     <AiSummaryCard accountId={accountId} leadId={lead.id} />
-
-    <section aria-labelledby="lead-tags-title" className={cn(CARD, "p-5")}>
-      <div className="flex items-center gap-2">
-        <span className="grid size-8 place-items-center rounded-lg bg-[var(--ky-primary-subtle)] text-[var(--ky-primary-text)]">
-          <Tags className="size-4" aria-hidden />
-        </span>
-        <h2 id="lead-tags-title" className={CARD_TITLE}>
-          Tags
-        </h2>
-      </div>
-      <div className="mt-3">
-        {canEdit ? (
-          <LeadTags lead={lead} />
-        ) : lead.tags?.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {lead.tags.map((tag) => (
-              <span key={String(tag)} className="rounded-full bg-[var(--ky-bg-surface-sunken)] px-2.5 text-xs leading-6 text-[var(--ky-text)]">
-                {String(tag)}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className={cn("text-sm", MUTED)}>No tags</p>
-        )}
-      </div>
-    </section>
-
   </div>
 );
 

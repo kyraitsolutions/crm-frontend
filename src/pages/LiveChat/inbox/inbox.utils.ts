@@ -25,6 +25,12 @@ export const CHANNEL_ORDER = ["whatsapp", "chatbot", "instagram", "messenger", "
 export const contactName = (c?: Partial<TConversation> | null) =>
   c?.contact?.name?.trim() || c?.contact?.phoneNumber?.trim() || c?.contact?.email?.trim() || buildAndGetVisitorDisplayNameByVisitorId(String(c?.visitorId || "")) || "Visitor";
 
+/** True once we know the person's name (from the channel, a teammate or the chatbot's lead form). */
+export const hasPersonName = (c?: Partial<TConversation> | null) => !!c?.contact?.name?.trim();
+
+/** Avatar colour for someone we don't have a name for yet (shown with a person icon). */
+export const UNNAMED_TONE = "bg-[var(--ky-bg-surface-sunken)] text-[var(--ky-text-secondary)]";
+
 export const initials = (name: string) => {
   const words = name
     .replace(/[^\p{L}\p{N}\s]/gu, " ")

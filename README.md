@@ -135,6 +135,14 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/lead-tags`: tags at the top, new tag editor, person icon for visitors, white block headers (cut from `fix/lead-source-tracking`; backend `fix/lead-tags` for chat names)
+
+- [x] Shared tag editor (`components/Tag/Tags.tsx`): chips with a colour dot, "Add tag" opens a Kyra popup in a portal that flips above or below so it's never cut off; draft until Save (Cancel throws it away), Enter or comma to add, duplicate hint, suggestions, colours for chat tags, 20-tag limit
+- [x] Lead details: tags under the lead's name in the header (the Tags card at the bottom is gone). Contact details: tags at the top, saved with name and email (the update route clears a missing email); the contact form keeps tags other than Hot / Warm / Cold. Inbox profile uses the same editor (needs chat edit permission)
+- [x] A person icon instead of "?" for people without a name (lead header, inbox list and profile, dashboard lists, contact page); a lead without a name is titled "Visitor" (or its email / phone) until it has one
+- [x] Chatflow builder: block headers have white text and icons; the orange Buttons header is one step darker so white reads on it
+- [x] Tests: `components/Tag/__tests__/tags.test.tsx`, lead header tags and unnamed lead, inbox visitor name, `e2e/lead-detail.spec.ts` (tag editor stays on screen, phone and desktop, light and dark)
+
 ### Done on `fix/lead-source-tracking`: where each lead came from, thank-you page, clearer webhook errors (cut from `fix/facebook-page-review`; needs backend `fix/lead-source-tracking` first)
 
 - [x] Lead details › **Where they came from** card for lead-form, chatbot and webhook leads: city / state / country from the visitor's IP (with time zone and network), device ("Vivo V2503 · Android 17 · Instagram's browser"), the page the form was sent from, the first page they saw, the site that sent them, the campaign (utm), visits and pages, and "Technical details" (IP, language, screen, user agent). Hand-added and imported leads don't show it (`lib/lead-origin.ts`, `LeadSourceCard.tsx`)
