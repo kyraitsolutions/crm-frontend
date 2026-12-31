@@ -138,7 +138,7 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 ### Done on `fix/chatflow-design`: rounded, flowing chatflow builder (cut from `fix/lead-tags`)
 
 - [x] Blocks are rounded white cards (dark surface in Dark) with a soft brand shadow and a 2px brand ring when selected; the header is a round coloured icon (lucide) with the block name and a short line under it ("Reply buttons", "Ask and save the answer", "Text, image, video or file", ...). This replaces the white-on-colour headers from `fix/lead-tags`
-- [x] Connections are smooth brand-colour curves with round handle dots; the line you drag ends in a dot; a remove button shows on hover or when the connection is selected (always on touch screens)
+- [x] Connections are smooth brand-colour curves with round handle dots; the line you drag ends in a dot; every connection has a × in the middle to remove it (always shown)
 - [x] Canvas has a light brand tint with dots, in Light and Dark
 - [x] Checked: `e2e/chatflows.spec.ts` (desktop and phone, light and dark)
 
