@@ -26,7 +26,7 @@ const ListNode = ({ data }: TListNodeProps) => {
       initial={false}
       animate={{ opacity: 1 }}
     >
-      <NodeHeader title="List" className="bg-indigo-500" icon={<List />} />
+      <NodeHeader title="List" subtitle="A menu of options" className="bg-indigo-500" icon={<List />} />
 
       <div className="p-3 space-y-4 text-sm">
         {/* HEADER */}

@@ -1,11 +1,11 @@
 /* Flow editor canvas (React Flow 11) in Kyra tokens, light and dark. */
+/* Website flow style: a soft brand-tinted canvas with brand dots. */
 .kyra-flow .react-flow {
-  background: var(--ky-bg-canvas);
-  --xy-background-pattern-color: var(--ky-border-strong);
+  background: color-mix(in oklab, var(--ky-brand-solid) 4%, var(--ky-bg-canvas));
 }
 .kyra-flow .react-flow__background pattern circle,
 .kyra-flow .react-flow__background circle {
-  fill: var(--ky-border-strong);
+  fill: color-mix(in oklab, var(--ky-brand-solid) 26%, var(--ky-bg-canvas));
 }
 .kyra-flow .react-flow__controls {
   overflow: hidden;
@@ -49,14 +49,49 @@
   fill: var(--ky-border-strong);
   stroke: none;
 }
+/* Every step is a rounded white card with a soft brand shadow (overrides each block's own border and shadow). */
+.kyra-flow .react-flow__node > div {
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: var(--ky-bg-surface) !important;
+  box-shadow:
+    0 10px 30px -8px color-mix(in oklab, var(--ky-brand-solid) 22%, transparent),
+    0 1px 3px rgba(15, 23, 42, 0.06) !important;
+  transition: box-shadow 0.15s ease;
+}
 .kyra-flow .react-flow__node.selected > div,
 .kyra-flow .react-flow__node:focus-visible > div {
-  box-shadow: 0 0 0 2px var(--ky-ring);
-  border-radius: 16px;
+  box-shadow:
+    0 0 0 2px var(--ky-brand-solid),
+    0 14px 34px -8px color-mix(in oklab, var(--ky-brand-solid) 32%, transparent) !important;
 }
 .kyra-flow .react-flow__edge-path {
-  stroke: var(--ky-border-strong);
+  stroke: var(--ky-brand-solid);
 }
+/* Connection points: round brand dots with a white ring. */
 .kyra-flow .react-flow__handle {
-  border-color: var(--ky-bg-surface);
+  width: 12px !important;
+  height: 12px !important;
+  border: 2.5px solid var(--ky-bg-surface) !important;
+  background: var(--ky-brand-solid) !important;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ky-brand-solid) 35%, transparent);
+}
+.kyra-flow .react-flow__handle:hover {
+  transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) scale(1.25);
+}
+/* An edge's remove button shows on hover or when the edge is selected (always on touch screens). */
+.kyra-flow .kyra-edge-remove {
+  opacity: 0;
+  pointer-events: all;
+}
+.kyra-flow .react-flow__edge:hover ~ * .kyra-edge-remove,
+.kyra-flow .kyra-edge-remove:hover,
+.kyra-flow .kyra-edge-remove:focus-visible,
+.kyra-flow .kyra-edge-remove[data-selected] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .kyra-flow .kyra-edge-remove {
+    opacity: 1;
+  }
 }

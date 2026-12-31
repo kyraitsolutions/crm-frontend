@@ -9,7 +9,7 @@ import { uploadFileToS3WithPresignedUrl } from "@/utils/s3-upload.utils";
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { motion } from "framer-motion";
-import { MessageSquare, Upload, Video } from "lucide-react";
+import { MessageSquareText, Upload, Video } from "lucide-react";
 import { Handle, Position, useReactFlow } from "reactflow";
 import type { TAppNodeData, TMessageType } from "../types/types";
 import NodeHeader from "./NodeHeader";
@@ -296,9 +296,10 @@ export default function SendMessageNode({ id, data }: TSendMessageNodeProps) {
     >
       {/* HEADER */}
       <NodeHeader
-        title="Send Message"
-        icon={<MessageSquare />}
-        className="bg-primary/90"
+        title="Send message"
+        subtitle="Text, image, video or file"
+        icon={<MessageSquareText />}
+        className="bg-[var(--ky-brand-solid)]"
       />
 
       <div className="px-5 py-2 space-y-4">

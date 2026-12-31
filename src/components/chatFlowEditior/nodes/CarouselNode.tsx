@@ -5,7 +5,7 @@ import {
   ChevronRight,
   ExternalLink,
   Image,
-  MousePointerClick,
+  GalleryHorizontal,
   Reply,
 } from "lucide-react";
 import { useState } from "react";
@@ -45,8 +45,9 @@ const CarouselNode = ({ data }: TCarouselNodeProps) => {
       {/* HEADER */}
       <NodeHeader
         title="Carousel"
+        subtitle="Cards to swipe through"
         className="bg-indigo-500"
-        icon={<MousePointerClick />}
+        icon={<GalleryHorizontal />}
       />
 
       <div className="p-2 space-y-2">

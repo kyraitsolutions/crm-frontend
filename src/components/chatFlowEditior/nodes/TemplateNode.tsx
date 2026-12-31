@@ -21,6 +21,7 @@ export default function TemplateNode({ data }: TTemplateNodeProps) {
     >
       <NodeHeader
         title="Template"
+        subtitle="WhatsApp template"
         icon={<LayoutTemplate size={16} />}
         className="bg-teal-600"
       />

@@ -91,6 +91,7 @@ export default function QuestionNode({ id, data }: TQuestionNodeProps) {
       {/* HEADER */}
       <NodeHeader
         title="Question"
+        subtitle="Ask and save the answer"
         icon={<HelpCircle />}
         className="bg-violet-500"
       />

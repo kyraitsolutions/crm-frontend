@@ -1,92 +1,29 @@
-import ButtonClose from "@/components/ui/Buttons/ButtonClose";
-import {
-  EdgeLabelRenderer,
-  getSmoothStepPath,
-  type EdgeProps,
-} from "reactflow";
+import { X } from "lucide-react";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "reactflow";
 
-export default function CustomEdge(props: EdgeProps) {
-  const {
-    id,
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition,
-    targetPosition,
-    data,
-  } = props;
-
-  const [path, labelX, labelY] = getSmoothStepPath({
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition,
-    targetPosition,
-  });
+// A connection between two steps: a smooth curve in the brand colour (the website's flow style),
+// with a small remove button in the middle that shows on hover or when the line is selected.
+export default function CustomEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected }: EdgeProps) {
+  const [path, labelX, labelY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, curvature: 0.35 });
 
   return (
     <>
-      {/* Glow */}
-      <path
-        d={path}
-        stroke="#16a34a"
-        strokeWidth={4}
-        fill="none"
-        opacity={0.15}
-      />
-
-      {/* Main animated dashed edge */}
-      <path
-        d={path}
-        stroke="#16a34a"
-        strokeWidth={2}
-        fill="none"
-        strokeDasharray="4 4"
-        markerEnd={`url(#arrow-${id})`} // ✅ unique arrow
-        style={{
-          animation: "dash 1s linear infinite",
-        }}
-      />
-
-      {/* Arrow marker (UNIQUE per edge) */}
-      <defs>
-        <marker
-          id={`arrow-${id}`}
-          markerWidth="6"
-          markerHeight="6"
-          refX="5"
-          refY="3"
-          orient="auto"
-        >
-          <path d="M0,0 L0,6 L6,3 z" fill="#16a34a" />
-        </marker>
-      </defs>
-
-      {/* ❌ DELETE BUTTON (your original feature preserved) */}
-      <EdgeLabelRenderer>
-        <div
-          style={{
-            position: "absolute",
-            transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
-            pointerEvents: "all",
-          }}
-        >
-          <ButtonClose onClose={() => data?.onDelete?.(id)} />
-        </div>
-      </EdgeLabelRenderer>
-
-      {/* Animation */}
-      <style>
-        {`
-          @keyframes dash {
-            to {
-              stroke-dashoffset: -12;
-            }
-          }
-        `}
-      </style>
+      <BaseEdge id={id} path={path} interactionWidth={24} style={{ stroke: "var(--ky-brand-solid)", strokeWidth: selected ? 3 : 2.25, strokeLinecap: "round" }} />
+      {data?.onDelete && (
+        <EdgeLabelRenderer>
+          <button
+            type="button"
+            aria-label="Remove this connection"
+            title="Remove connection"
+            onClick={() => data.onDelete(id)}
+            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+            className="kyra-edge-remove nodrag nopan absolute grid size-6 cursor-pointer place-items-center rounded-full border border-[var(--ky-border)] bg-[var(--ky-bg-surface)] text-[var(--ky-text-secondary)] shadow-[var(--ky-shadow-xs)] transition hover:border-[var(--ky-danger)] hover:text-[var(--ky-danger)]"
+            data-selected={selected || undefined}
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </EdgeLabelRenderer>
+      )}
     </>
   );
 }

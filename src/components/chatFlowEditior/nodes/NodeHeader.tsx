@@ -6,10 +6,16 @@ import { useNodeId, useReactFlow } from "reactflow";
 
 type TNodeHeaderProps = {
   title: string;
+  /** One line under the title: what the step does ("Ask and save the answer"). */
+  subtitle?: string;
   icon?: React.ReactNode;
-} & React.HTMLAttributes<HTMLDivElement>;
+  /** The block's colour, a bg-* class: it fills the round icon. */
+  className?: string;
+};
 
-const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
+// Block header in the website's flow style: a round coloured icon, the title and a short line,
+// on the white card, with copy and delete on the right.
+const NodeHeader = ({ title, subtitle, icon, className }: TNodeHeaderProps) => {
   const nodeId = useNodeId();
   const { getNode, getNodes, setNodes, setEdges } = useReactFlow();
 
@@ -82,16 +88,14 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
   };
 
   return (
-    <div
-      {...props}
-      className={cn(
-        // Every block has a coloured header; white text and icons read on all of them, in light and dark.
-        "flex items-center gap-2 p-4 text-white [&_svg]:text-white",
-        props.className,
-      )}
-    >
-      {icon}
-      <h2 className="min-w-0 flex-1 truncate text-sm font-bold">{title}</h2>
+    <div className="flex items-center gap-3 px-4 pb-2 pt-4 text-[var(--ky-text)]">
+      <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-full text-white shadow-[0_4px_10px_-4px_currentColor] [&_svg]:size-[18px] [&_svg]:text-white", className)}>
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate text-[15px] font-semibold leading-5">{title}</h2>
+        {subtitle && <p className="truncate text-xs leading-4 text-[var(--ky-text-secondary)]">{subtitle}</p>}
+      </div>
       <div className="nodrag nopan ml-auto flex shrink-0 items-center gap-1">
         <button
           type="button"
@@ -99,7 +103,7 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
           title="Copy"
           onMouseDown={stopCanvasEvent}
           onClick={copyNode}
-          className="inline-flex size-7 items-center justify-center rounded-md text-white/85 outline-none hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
+          className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--ky-text-secondary)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
         >
           <Copy size={14} />
         </button>
@@ -109,7 +113,7 @@ const NodeHeader = ({ title, icon, ...props }: TNodeHeaderProps) => {
           title="Delete"
           onMouseDown={stopCanvasEvent}
           onClick={askDelete}
-          className="inline-flex size-7 items-center justify-center rounded-md text-white/85 outline-none hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
+          className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--ky-text-secondary)] outline-none hover:bg-[var(--ky-bg-surface-sunken)] hover:text-[var(--ky-text)] focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]"
         >
           <Trash2 size={14} />
         </button>

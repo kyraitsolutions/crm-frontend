@@ -135,6 +135,13 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/chatflow-design`: rounded, flowing chatflow builder (cut from `fix/lead-tags`)
+
+- [x] Blocks are rounded white cards (dark surface in Dark) with a soft brand shadow and a 2px brand ring when selected; the header is a round coloured icon (lucide) with the block name and a short line under it ("Reply buttons", "Ask and save the answer", "Text, image, video or file", ...). This replaces the white-on-colour headers from `fix/lead-tags`
+- [x] Connections are smooth brand-colour curves with round handle dots; the line you drag ends in a dot; a remove button shows on hover or when the connection is selected (always on touch screens)
+- [x] Canvas has a light brand tint with dots, in Light and Dark
+- [x] Checked: `e2e/chatflows.spec.ts` (desktop and phone, light and dark)
+
 ### Done on `fix/lead-tags`: tags at the top, new tag editor, person icon for visitors, white block headers (cut from `fix/lead-source-tracking`; backend `fix/lead-tags` for chat names)
 
 - [x] Shared tag editor (`components/Tag/Tags.tsx`): chips with a colour dot, "Add tag" opens a Kyra popup in a portal that flips above or below so it's never cut off; draft until Save (Cancel throws it away), Enter or comma to add, duplicate hint, suggestions, colours for chat tags, 20-tag limit
