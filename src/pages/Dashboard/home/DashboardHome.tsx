@@ -26,6 +26,7 @@ import { useAccountAccessStore } from "@/stores/account-access.store";
 import { AgentPerformanceCard, AlertsCard, RecentConversationsCard, RecentLeadsCard } from "./components/dashboard-lists";
 import { BusiestHoursCard, ChannelsCard, LeadFunnelCard, LeadsBySourceCard, LeadsOverTimeCard } from "./components/dashboard-charts";
 import { KpiCard, type KpiCardProps } from "./components/kpi-card";
+import { LeadChannelsCard, LeadLocationsCard, LeadPagesCard } from "./components/lead-origin-cards";
 import { KyraDateRangePicker, presetRange, type DatePresetId } from "@/components/kyra";
 
 import { DASHBOARD_RANGES, type DashboardPeriod, type DashboardRange } from "./dashboard-home.service";
@@ -211,6 +212,12 @@ export default function DashboardHome() {
                 className="@3xl:col-span-2 @8xl:col-span-1"
                 inboxFor={links.inbox ? (platform) => `${links.inbox!()}?channel=${platform}` : null}
               />
+            </div>
+            {/* Where leads come from: channel, place (from the IP), pages, devices, campaigns. */}
+            <div className="mt-4 grid gap-4 @3xl:grid-cols-2 @8xl:grid-cols-3">
+              <LeadChannelsCard data={data} dimmed={dimmed} />
+              <LeadLocationsCard data={data} dimmed={dimmed} />
+              <LeadPagesCard data={data} dimmed={dimmed} className="@3xl:col-span-2 @8xl:col-span-1" />
             </div>
             <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
               <RecentLeadsCard data={data} links={links} dimmed={dimmed} />

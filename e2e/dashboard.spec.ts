@@ -71,6 +71,49 @@ const dashboard = {
     { id: "c2", name: "Arjun Patel", platform: "chatbot", status: "open", unread: 0, lastMessage: "Thanks!", lastMessageFrom: "me", at: "2026-12-09T04:00:00.000Z" },
     { id: "c3", phone: "+91 98765 43210", platform: "instagram", status: "open", unread: 0, lastMessage: "", lastMessageType: "image", lastMessageFrom: "user", at: "2026-12-08T10:00:00.000Z" },
   ],
+  leadOrigins: {
+    total: 1248,
+    tracked: 836,
+    channels: [
+      { key: "organic_social", count: 402, won: 51 },
+      { key: "google_ads", count: 268, won: 44 },
+      { key: "meta_ads", count: 190, won: 22 },
+      { key: "organic_search", count: 141, won: 19 },
+      { key: "direct", count: 98, won: 9 },
+      { key: "ai_assistant", count: 36, won: 6 },
+      { key: "untracked", count: 113, won: 9 },
+    ],
+    places: [
+      { city: "Kolkata", region: "West Bengal", country: "India", countryCode: "IN", count: 214 },
+      { city: "Mumbai", region: "Maharashtra", country: "India", countryCode: "IN", count: 176 },
+      { city: "Bengaluru", region: "Karnataka", country: "India", countryCode: "IN", count: 133 },
+      { city: "New Delhi", region: "Delhi", country: "India", countryCode: "IN", count: 98 },
+      { city: "Dubai", region: "Dubai", country: "United Arab Emirates", countryCode: "AE", count: 41 },
+    ],
+    regions: [
+      { region: "West Bengal", country: "India", countryCode: "IN", count: 251 },
+      { region: "Maharashtra", country: "India", countryCode: "IN", count: 203 },
+    ],
+    countries: [
+      { country: "India", countryCode: "IN", count: 770 },
+      { country: "United Arab Emirates", countryCode: "AE", count: 44 },
+      { country: "United Kingdom", countryCode: "GB", count: 22 },
+    ],
+    devices: [
+      { key: "mobile", count: 612 },
+      { key: "desktop", count: 201 },
+      { key: "tablet", count: 23 },
+    ],
+    pages: [
+      { host: "arohapalms.com", path: "/contact-us", count: 318 },
+      { host: "arohapalms.com", path: "/", count: 221 },
+      { host: "arohapalms.com", path: "/mandrem/villa-magnifica", count: 97 },
+    ],
+    campaigns: [
+      { campaign: "goa-winter-villas", source: "google", medium: "cpc", count: 188 },
+      { campaign: "reels-december", source: "instagram", medium: "paid_social", count: 102 },
+    ],
+  },
   alerts: { waitingChats: 3, expiringWindows: 1, failedMessages: 0, overdueTasks: 2, dueTodayTasks: 0 },
   agents: [
     { id: "u1", name: "Aanya Sharma", avatar: null, leads: 64, won: 24 },
@@ -98,13 +141,18 @@ for (const size of [
     await expect(page.getByText("1,248").first()).toBeVisible();
     await expect(page.getByText("2m 18s")).toBeVisible();
     await expect(page.getByRole("region", { name: "Busiest hours" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Lead locations" }).getByText("Kolkata")).toBeVisible();
 
     await growToContent(page, size.width);
     const clipped = await clippedContent(page);
     await page.screenshot({ path: `test-results/dashboard-${size.name}.png` });
+    // The lead-origin row (channels, places, devices and pages) on its own, to check up close.
+    const origins = page.getByRole("region", { name: "Lead locations" }).locator("..");
+    await origins.screenshot({ path: `test-results/dashboard-origins-${size.name}.png` });
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     await page.waitForTimeout(400);
     await page.screenshot({ path: `test-results/dashboard-${size.name}-dark.png` });
+    await origins.screenshot({ path: `test-results/dashboard-origins-${size.name}-dark.png` });
 
     expect(errors).toEqual([]);
     expect.soft(clipped, clipped.join("\n")).toEqual([]);

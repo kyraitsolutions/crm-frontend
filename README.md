@@ -135,6 +135,15 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/lead-source-tracking`: where each lead came from, thank-you page, clearer webhook errors (cut from `fix/facebook-page-review`; needs backend `fix/lead-source-tracking` first)
+
+- [x] Lead details › **Where they came from** card for lead-form, chatbot and webhook leads: city / state / country from the visitor's IP (with time zone and network), device ("Vivo V2503 · Android 17 · Instagram's browser"), the page the form was sent from, the first page they saw, the site that sent them, the campaign (utm), visits and pages, and "Technical details" (IP, language, screen, user agent). Hand-added and imported leads don't show it (`lib/lead-origin.ts`, `LeadSourceCard.tsx`)
+- [x] Dashboard: **Lead channels** (Social, Google Ads, Meta Ads, Search, Direct, AI assistants, Not tracked, with won counts), **Lead locations** (City / State / Country) and **Pages, devices and campaigns** (`components/lead-origin-cards.tsx`). Card headers wrap on small phones
+- [x] Lead forms: optional **Thank-you page** in the builder; after a send the visitor goes there (the whole page, also when the form is embedded). The embed code now adds `/kyra-track.js`, which remembers the visitor's first page, referrer and campaign and hands them to the form
+- [x] `public/kyra-track.js` (`window.KyraTrack.get()`): the same visit record the chatbot uses; webhook sites send it with their leads. `vercel.json` serves it with a 5-minute cache and open CORS
+- [x] Developer › Webhook: a **See where each lead came from** card (the script and what to send), samples that send tracking and open a thank-you page, and **Test** now shows the exact error (wrong token, token from another workspace, paused, malformed)
+- [x] Tests: `lib/__tests__/lead-origin.test.tsx`, lead-forms thank-you redirect and tracking, `e2e/dashboard.spec.ts` and `e2e/lead-detail.spec.ts` (Kolkata / Instagram / vivo stubs, card screenshots in light and dark)
+
 ### Done on `fix/facebook-page-review`: Page comments, real insights, permission check for Meta App Review (cut from `fix/ai-agent-knowledge`; needs backend `fix/facebook-page-review` first)
 
 - [x] Facebook › Posts: each post's comment count opens a **Comments** side panel, newest first, with replies, "More comments", the Page's own replies marked **Your Page**, hidden comments marked **Hidden**, and a link to each comment on Facebook

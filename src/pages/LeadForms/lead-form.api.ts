@@ -25,6 +25,8 @@ export type TLeadForm = {
   successMessage: string;
   successCTA: "phone" | "whatsapp" | "sms" | "email" | "open_website" | null;
   successCTADestination: string;
+  /** After a submission, send the visitor to this page (the website's thank-you page). Empty: show the message. */
+  redirectUrl: string;
   buttonText: string;
   ownerId: string | null;
   fields: TPublicField[];
@@ -45,6 +47,7 @@ export const EMPTY_FORM: TLeadFormInput = {
   successMessage: "Thanks! We'll be in touch soon.",
   successCTA: null,
   successCTADestination: "",
+  redirectUrl: "",
   buttonText: "Request a demo",
   ownerId: null,
 };
@@ -89,7 +92,7 @@ export const leadFormApi = new LeadFormApi();
 const publicHttp = axios.create({ baseURL: `${import.meta.env.VITE_API_URL}/api/public/forms`, timeout: 20_000 });
 
 export type TPublicForm = { id: string; formTitle: string; formDescription: string; headerImage: string; buttonText: string; fields: TPublicField[] };
-export type TSubmitResult = { successMessage: string; successCTA: TLeadForm["successCTA"]; successCTADestination: string };
+export type TSubmitResult = { successMessage: string; successCTA: TLeadForm["successCTA"]; successCTADestination: string; redirectUrl?: string };
 export type TSubmitError = { message: string; fields: Record<string, string>; status: number };
 
 export async function getPublicForm(formId: string): Promise<TPublicForm> {
@@ -97,9 +100,13 @@ export async function getPublicForm(formId: string): Promise<TPublicForm> {
   return data.result.doc;
 }
 
-export async function submitPublicForm(formId: string, values: Record<string, unknown>, website = ""): Promise<TSubmitResult> {
+/**
+ * `tracking`: where the visitor came from (the website page around the form, campaign,
+ * landing page), from the embed's kyra-track.js. The API adds their place and device.
+ */
+export async function submitPublicForm(formId: string, values: Record<string, unknown>, website = "", tracking?: Record<string, unknown>): Promise<TSubmitResult> {
   try {
-    const { data } = await publicHttp.post(`/${encodeURIComponent(formId)}/submit`, { values, website });
+    const { data } = await publicHttp.post(`/${encodeURIComponent(formId)}/submit`, { values, website, ...(tracking && { tracking }) });
     return data.result.doc;
   } catch (error) {
     const response = axios.isAxiosError(error) ? error.response : undefined;
@@ -115,5 +122,14 @@ export async function submitPublicForm(formId: string, values: Record<string, un
 // ── Sharing ──
 
 export const formLink = (formId: string, origin = window.location.origin) => `${origin}/f/${formId}`;
+/**
+ * The iframe, plus kyra-track.js: it tells the form which page of the website it's on and where
+ * the visitor came from (campaign, landing page), fits the iframe to the form, and lets the form
+ * open the thank-you page. Without the script the form still works, with less detail.
+ */
 export const embedCode = (formId: string, origin = window.location.origin) =>
-  `<iframe src="${formLink(formId, origin)}?embed=1" title="Lead form" width="100%" height="720" style="border:0;max-width:640px" loading="lazy"></iframe>`;
+  `<iframe src="${formLink(formId, origin)}?embed=1" title="Lead form" width="100%" height="720" style="border:0;max-width:640px" loading="lazy"></iframe>
+<script src="${origin}/kyra-track.js" async></script>`;
+
+/** The tracking script on its own, for every page of the website (and webhook users). */
+export const trackingScript = (origin = window.location.origin) => `<script src="${origin}/kyra-track.js" async></script>`;

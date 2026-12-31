@@ -52,6 +52,14 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 
 ### 2.3 Notes for this release
 
+- **Lead source tracking** (`fix/lead-source-tracking`): deploy the backend's
+  `fix/lead-source-tracking` first (new lead `meta` fields, `leadOrigins` on the dashboard, form
+  `redirectUrl`, webhook error codes). No new `VITE_*` keys. New public file `/kyra-track.js`
+  (served with `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *` from
+  `vercel.json`): clients must **re-copy the lead-form embed code** (it now loads this script) to
+  get the first page, referrer and campaign; old embeds keep working with the page details only.
+  On an older backend the dashboard's three lead-origin cards show their empty state.
+
 - **Facebook comments, insights, permission check** (`fix/facebook-page-review`): needs the
   backend's `fix/facebook-page-review` first (new comments and permissions routes, new insights
   shape). On an older backend the Comments panel and Permissions card say they couldn't load, and

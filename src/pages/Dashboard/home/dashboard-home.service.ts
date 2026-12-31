@@ -14,6 +14,19 @@ export type DashboardPeriod = { range: DashboardRange; from?: string; to?: strin
 
 export type Kpi = { value: number | null; change: number | null };
 
+export type LeadOrigins = {
+  total: number;
+  /** Leads in the period with a place or channel recorded. */
+  tracked: number;
+  channels: { key: string; count: number; won: number }[];
+  places: { city: string; region: string; country: string; countryCode: string; count: number }[];
+  regions: { region: string; country: string; countryCode: string; count: number }[];
+  countries: { country: string; countryCode: string; count: number }[];
+  devices: { key: string; count: number }[];
+  pages: { host: string; path: string; count: number }[];
+  campaigns: { campaign: string; source: string; medium: string; count: number }[];
+};
+
 export type DashboardHome = {
   range: DashboardRange;
   from?: string | null;
@@ -32,6 +45,8 @@ export type DashboardHome = {
   };
   leadsOverTime: { current: { date: string; count: number }[]; previous: { date: string; count: number }[] };
   leadsBySource: { key: string; label: string; count: number; won?: number }[];
+  /** Where leads came from (older API versions don't send it). Channel / device keys: lib/lead-origin.ts. */
+  leadOrigins?: LeadOrigins;
   channels?: { platform: string; open: number; unread: number; started: number }[];
   funnel: { key: string; label: string; count: number; share: number; dropFromPrevious: number | null }[];
   busiestHours: { grid: number[][]; total: number };

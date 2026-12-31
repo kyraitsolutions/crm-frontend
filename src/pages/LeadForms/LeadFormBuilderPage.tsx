@@ -103,6 +103,7 @@ const toInput = (form: TLeadForm): TLeadFormInput => ({
   successMessage: form.successMessage || "",
   successCTA: form.successCTA === ("link" as never) ? "open_website" : form.successCTA,
   successCTADestination: form.successCTADestination || "",
+  redirectUrl: form.redirectUrl || "",
   buttonText: form.buttonText || "Submit",
   ownerId: form.ownerId,
 });
@@ -424,6 +425,26 @@ export default function LeadFormBuilderPage() {
             </Setting>
             <Setting label="Thank-you message" htmlFor="lf-thanks">
               <textarea id="lf-thanks" rows={2} className={cn(INPUT, "h-auto py-2")} readOnly={readOnly} value={form.successMessage} maxLength={500} onChange={(e) => update({ successMessage: e.target.value })} />
+            </Setting>
+            <Setting label="Thank-you page (optional)" htmlFor="lf-redirect">
+              <input
+                id="lf-redirect"
+                type="url"
+                inputMode="url"
+                className={INPUT}
+                readOnly={readOnly}
+                value={form.redirectUrl}
+                maxLength={500}
+                placeholder="https://yourwebsite.com/thank-you"
+                aria-describedby="lf-redirect-help"
+                onChange={(e) => update({ redirectUrl: e.target.value.trim() })}
+              />
+              <p id="lf-redirect-help" className="text-xs text-[var(--ky-text-secondary)]">
+                {form.redirectUrl ? "Visitors go to this page after they submit, instead of seeing the message." : "Send visitors to your own page after they submit, e.g. to count ad conversions. Empty: show the message."}
+              </p>
+              {form.redirectUrl && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(form.redirectUrl) && (
+                <p role="alert" className="text-xs text-[var(--ky-danger)]">Use a full link starting with https://</p>
+              )}
             </Setting>
             <div className="grid gap-2">
               <KyraSelectField

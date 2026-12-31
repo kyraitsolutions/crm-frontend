@@ -1,4 +1,4 @@
-import { Code2, Eye, EyeOff, KeyRound, Link2, Send } from "lucide-react";
+import { Code2, Eye, EyeOff, KeyRound, Link2, ListPlus, MapPin, Megaphone, Radar, Send } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { KyraButton } from "@/components/kyra";
@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { AuthField } from "@/pages/Auth/components/form/auth-field";
 import { CopyButton } from "./TokenDialogs";
 import { API_DOCS_URL } from "@/pages/Settings/settings-nav";
+import { trackingScript } from "@/pages/LeadForms/lead-form.api";
 
 // How to send leads to the incoming webhook: the address, code samples with a placeholder
 // token (never the real one, so screen shares don't leak it) and a "send a test lead" box.
@@ -30,6 +31,11 @@ type TLang = (typeof LANGS)[number]["key"];
 
 const PLACEHOLDER = "YOUR_API_TOKEN";
 
+/**
+ * Code samples. Browser samples send `tracking: KyraTrack.get()` (the tracking script below)
+ * and open the thank-you page on success; the server sample forwards the visitor's IP and
+ * browser, or the lead would be placed at the server.
+ */
 export const sampleFor = (lang: TLang, url: string) => {
   const body = JSON.stringify(SAMPLE_LEAD, null, 2);
   switch (lang) {
@@ -37,21 +43,34 @@ export const sampleFor = (lang: TLang, url: string) => {
       return `curl -X POST "${url}" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${PLACEHOLDER}" \\
-  -d '${JSON.stringify(SAMPLE_LEAD)}'`;
+  -d '${JSON.stringify({ ...SAMPLE_LEAD, page_url: "https://yourwebsite.com/contact", utm_source: "google", utm_medium: "cpc", utm_campaign: "winter-offer" })}'`;
     case "fetch":
-      return `await fetch("${url}", {
+      return `// In the browser, with the tracking script on the page.
+const res = await fetch("${url}", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
     Authorization: "Bearer ${PLACEHOLDER}",
   },
-  body: JSON.stringify(${body.replace(/\n/g, "\n  ")}),
-});`;
+  body: JSON.stringify({
+    ...${body.replace(/\n/g, "\n    ")},
+    tracking: window.KyraTrack?.get(), // page, campaign, landing page
+  }),
+});
+if (res.ok) window.location.href = "/thank-you"; // your thank-you page`;
     case "node":
       return `import axios from "axios";
 
-await axios.post("${url}", ${body}, {
-  headers: { Authorization: \`Bearer \${process.env.KYRA_API_TOKEN}\` },
+// On your server: pass on who the visitor is, so Kyra can show their city and device.
+app.post("/contact", async (req, res) => {
+  await axios.post("${url}", {
+    ...req.body, // name, email, phone… and tracking from KyraTrack.get()
+    ip_address: req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress,
+    user_agent: req.headers["user-agent"],
+  }, {
+    headers: { Authorization: \`Bearer \${process.env.KYRA_API_TOKEN}\` },
+  });
+  res.redirect("/thank-you");
 });`;
     case "html":
       return `<form id="lead-form">
@@ -66,17 +85,79 @@ await axios.post("${url}", ${body}, {
   document.getElementById("lead-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.target);
-    await fetch("${url}", {
+    const res = await fetch("${url}", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer ${PLACEHOLDER}" },
-      body: JSON.stringify(Object.fromEntries(form)),
+      // Every field is kept (extra ones as custom fields), plus where the visitor came from.
+      body: JSON.stringify({ ...Object.fromEntries(form), tracking: window.KyraTrack?.get() }),
     });
+    if (res.ok) window.location.href = "/thank-you"; // your thank-you page
   });
 </script>`;
   }
 };
 
-type TTestResult = { ok: boolean; status: number; body: string } | null;
+/** What a failed test means, from the API's error code. */
+export const testFailure = (status: number, code?: string, message?: string) => {
+  switch (code) {
+    case "WEBHOOK_TOKEN_MISSING":
+      return "No token was sent. Paste a token above.";
+    case "WEBHOOK_TOKEN_MALFORMED":
+      return "That isn't a complete token. Copy it again: tokens start with webhook_ and are 72 characters long.";
+    case "WEBHOOK_TOKEN_INVALID":
+      return "That token doesn't exist anymore (deleted), or it's from another Kyra account.";
+    case "WEBHOOK_TOKEN_WRONG_WORKSPACE":
+      return "That token belongs to a different workspace. Switch to that workspace, or create a token here.";
+    case "WEBHOOK_TOKEN_PAUSED":
+      return "This token is paused. Resume it and try again.";
+  }
+  if (status === 403) return message || "This token is paused. Resume it and try again.";
+  if (status === 401) return "That token isn't valid for this workspace.";
+  return message || `Didn't work${status ? ` (HTTP ${status})` : ""}.`;
+};
+
+type TTestResult = { ok: boolean; status: number; body: string; code?: string; message?: string } | null;
+
+/** Step 1 for websites: the tracking script on every page (served by this app). */
+function TrackingCard() {
+  const script = trackingScript();
+  return (
+    <section aria-labelledby="webhook-tracking" className={CARD}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-500">
+          <Radar className="size-[18px]" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="webhook-tracking" className="text-[15px] font-semibold text-[var(--ky-text)]">
+            See where each lead came from
+          </h2>
+          <p className="mt-0.5 text-sm text-[var(--ky-text-secondary)]">
+            Every lead shows the visitor's city, state and country (from their IP address) and their device. Add this script to every page of the website, then send{" "}
+            <code className="rounded bg-[var(--ky-bg-surface-sunken)] px-1 py-0.5 font-mono text-xs">tracking: KyraTrack.get()</code> with the lead. The lead also gets
+            the page, the first page they landed on, the site or ad that sent them (Google Ads, Instagram, ChatGPT…) and the campaign tags.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] py-1.5 pr-1.5 pl-3">
+        <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-[var(--ky-text)]" title={script}>
+          {script}
+        </code>
+        <CopyButton text={script} label="Copy tracking script" />
+      </div>
+      <ul className="mt-3 grid gap-1.5 text-xs text-[var(--ky-text-secondary)] @2xl:grid-cols-3">
+        <li className="flex gap-1.5">
+          <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Sending from a server? Add <code className="font-mono">ip_address</code> and <code className="font-mono">user_agent</code> of the visitor.
+        </li>
+        <li className="flex gap-1.5">
+          <Megaphone className="mt-0.5 size-3.5 shrink-0" aria-hidden /> No script? Send <code className="font-mono">utm_source</code>, <code className="font-mono">utm_campaign</code>, <code className="font-mono">gclid</code>, <code className="font-mono">page_url</code> yourself.
+        </li>
+        <li className="flex gap-1.5">
+          <ListPlus className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Any other field you send (check-in date, budget…) is saved on the lead.
+        </li>
+      </ul>
+    </section>
+  );
+}
 
 export function DeveloperGuide({ url, testToken }: { url: string; testToken: string }) {
   const [lang, setLang] = useState<TLang>("curl");
@@ -113,14 +194,18 @@ export function DeveloperGuide({ url, testToken }: { url: string; testToken: str
       });
       const text = await res.text();
       let pretty = text;
+      let code: string | undefined;
+      let message: string | undefined;
       try {
         const json = JSON.parse(text);
         delete json.request;
+        code = typeof json.code === "string" ? json.code : undefined;
+        message = typeof json.responseMessage === "string" ? json.responseMessage : undefined;
         pretty = JSON.stringify(json, null, 2);
       } catch {
         /* not JSON */
       }
-      setResult({ ok: res.ok, status: res.status, body: pretty });
+      setResult({ ok: res.ok, status: res.status, body: pretty, code, message });
     } catch {
       setResult({ ok: false, status: 0, body: "Couldn't reach the server. Check your connection." });
     } finally {
@@ -154,6 +239,8 @@ export function DeveloperGuide({ url, testToken }: { url: string; testToken: str
           <CopyButton text={url} label="Copy webhook address" />
         </div>
       </section>
+
+      <TrackingCard />
 
       <div className="@container">
         <div className="grid gap-4 @5xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @5xl:items-start">
@@ -243,13 +330,7 @@ export function DeveloperGuide({ url, testToken }: { url: string; testToken: str
             {result && (
               <div className="mt-4" aria-live="polite">
                 <p className={cn("text-sm font-medium", result.ok ? "text-ky-success" : "text-ky-danger")}>
-                  {result.ok
-                    ? "Lead added. Open Leads to see it."
-                    : result.status === 403
-                      ? "This token is paused. Resume it and try again."
-                      : result.status === 401
-                        ? "That token isn't valid for this workspace."
-                        : `Didn't work${result.status ? ` (HTTP ${result.status})` : ""}.`}
+                  {result.ok ? "Lead added. Open Leads to see it, with where it came from." : testFailure(result.status, result.code, result.message)}
                 </p>
                 <pre className="mt-2 max-h-56 overflow-auto rounded-xl bg-[var(--ky-bg-surface-sunken)] p-3 font-mono text-xs leading-5 text-[var(--ky-text)]">
                   {result.body}

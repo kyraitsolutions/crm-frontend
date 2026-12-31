@@ -52,7 +52,15 @@ const lead = {
     },
   ],
   emails: [],
-  meta: { location: { city: "Bengaluru", country: "India" } },
+  meta: {
+    ip: "49.37.10.2",
+    userAgent: "Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.0.0 Mobile Safari/537.36 Instagram 460.0.0.45.74 Android (37/17; 480dpi; 1216x2640; vivo; V2503; V2503; mt6989; en_US; 1144793742; IABMV/1)",
+    location: { city: "Kolkata", region: "West Bengal", country: "India", countryCode: "IN", timezone: "Asia/Kolkata", isp: "Reliance Jio Infocomm Limited" },
+    device: { type: "mobile", os: "Android", osVersion: "17", brand: "vivo", model: "V2503", inApp: "Instagram", browser: "Android WebView" },
+    page: { url: "https://arohapalms.com/contact-us/", host: "arohapalms.com", path: "/contact-us", landingPage: "https://arohapalms.com/mandrem/villa-magnifica/?utm_source=instagram&utm_medium=social&utm_campaign=reels-december", referrer: "https://l.instagram.com/" },
+    attribution: { channel: "organic_social", source: "instagram", medium: "social", campaign: "reels-december" },
+    visitor: { firstVisitAt: "2026-12-28T09:12:00.000Z", visits: 2, pagesViewed: 6, language: "en-US", timezone: "Asia/Kolkata", screen: "412x915" },
+  },
   createdAt: "2026-12-01T10:00:00.000Z",
   updatedAt: "2026-12-07T10:00:00.000Z",
 };
@@ -135,6 +143,15 @@ for (const viewport of [
       await page.screenshot({ path: `test-results/lead-detail-${viewport.name}-screen.png` });
     }
     else await expect(page.getByRole("list", { name: "Lead stage" })).toBeVisible();
+
+    // "Where they came from": the visitor behind the lead, read from its tracking.
+    const source = page.getByRole("region", { name: "Where they came from" });
+    await source.scrollIntoViewIfNeeded();
+    await expect(source.getByText("Kolkata, West Bengal, India")).toBeVisible();
+    await source.screenshot({ path: `test-results/lead-source-${viewport.name}.png` });
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    await source.screenshot({ path: `test-results/lead-source-${viewport.name}-dark.png` });
+    await page.evaluate(() => document.documentElement.classList.remove("dark"));
 
     // Content that is cut off: wider than the screen, or poking out of an ancestor that
     // hides overflow. Content inside a horizontal scroller (overflow auto/scroll) is fine.

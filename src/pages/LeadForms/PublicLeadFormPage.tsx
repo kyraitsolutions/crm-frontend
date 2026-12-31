@@ -9,6 +9,27 @@ import { LeadFormFields } from "./lead-form-fields";
 
 // The lead form a website shows: /f/:formId (shared link) or /f/:formId?embed=1 (inside an
 // iframe: no page background, no footer). ?theme=dark for dark sites. No sign-in.
+//
+// Inside an iframe it talks to the website's kyra-track.js (public/kyra-track.js, part of the
+// embed code): "kyra-form-ready" → "kyra-form-context" (where the visitor came from, sent with
+// the lead), "kyra-form-height" (fit the iframe), "kyra-form-redirect" (open the thank-you page).
+
+/** Where the visitor came from, as far as this page can tell, plus what the website said. */
+function visitTracking(embed: boolean, fromWebsite: Record<string, unknown> | null) {
+  let timezone = "";
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    /* no Intl */
+  }
+  const own = { language: navigator.language || "", timezone, screen: window.screen ? `${window.screen.width}x${window.screen.height}` : "" };
+  if (fromWebsite) return { ...own, ...fromWebsite };
+  // No tracking script on the website: inside an iframe we only know the page that embeds us
+  // (often just its address); opened as a link, our own address (campaign tags included) and referrer.
+  return embed ? { ...own, pageUrl: document.referrer || "" } : { ...own, pageUrl: window.location.href, referrer: document.referrer || "" };
+}
+
+const isHttp = (url?: string) => !!url && /^https?:\/\//i.test(url);
 
 const ctaFor = (result: TSubmitResult) => {
   const to = result.successCTADestination.trim();
@@ -45,6 +66,8 @@ export default function PublicLeadFormPage() {
   const [done, setDone] = useState<TSubmitResult | null>(null);
   const trap = useRef<HTMLInputElement>(null);
   const top = useRef<HTMLDivElement>(null);
+  const fromWebsite = useRef<Record<string, unknown> | null>(null);
+  const websiteRedirects = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -76,6 +99,50 @@ export default function PublicLeadFormPage() {
     return () => observer.disconnect();
   }, [embed, formId, form, done]);
 
+  // Inside an iframe: ask the website's kyra-track.js where the visitor came from. It loads
+  // async, maybe after us, so ask a few times; it also says when it opens the thank-you page.
+  useEffect(() => {
+    if (!embed) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent) return;
+      const data = event.data as { type?: string; tracking?: unknown } | null;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "kyra-form-context" && data.tracking && typeof data.tracking === "object") fromWebsite.current = data.tracking as Record<string, unknown>;
+      if (data.type === "kyra-form-redirecting") websiteRedirects.current = true;
+    };
+    window.addEventListener("message", onMessage);
+    let tries = 0;
+    const ask = () => {
+      if (fromWebsite.current || tries++ >= 6) return;
+      window.parent?.postMessage({ type: "kyra-form-ready", formId }, "*");
+    };
+    ask();
+    const timer = window.setInterval(ask, 1500);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.clearInterval(timer);
+    };
+  }, [embed, formId]);
+
+  /** The thank-you page: this tab, or the website's tab when we're inside its iframe. */
+  const openThankYouPage = (url: string) => {
+    if (!embed) {
+      window.location.assign(url);
+      return;
+    }
+    window.parent?.postMessage({ type: "kyra-form-redirect", formId, url }, "*");
+    // Without kyra-track.js on the website, try to move the whole tab ourselves; if the browser
+    // refuses, the "Continue" link on the thank-you message does it.
+    window.setTimeout(() => {
+      if (websiteRedirects.current) return;
+      try {
+        if (window.top) window.top.location.href = url;
+      } catch {
+        /* blocked */
+      }
+    }, 600);
+  };
+
   const onChange = (key: string, value: unknown) => {
     setValues((v) => ({ ...v, [key]: value }));
     if (errors[key]) setErrors(({ [key]: _gone, ...rest }) => rest);
@@ -87,7 +154,9 @@ export default function PublicLeadFormPage() {
     setSending(true);
     setFormError(null);
     try {
-      setDone(await submitPublicForm(form.id, values, trap.current?.value || ""));
+      const result = await submitPublicForm(form.id, values, trap.current?.value || "", visitTracking(embed, fromWebsite.current));
+      setDone(result);
+      if (isHttp(result.redirectUrl)) openThankYouPage(result.redirectUrl!);
     } catch (raw) {
       const error = raw as TSubmitError;
       setErrors(error.fields);
@@ -125,7 +194,12 @@ export default function PublicLeadFormPage() {
               <CheckCircle2 className="size-6" />
             </span>
             <p className="text-lg font-semibold">{done.successMessage}</p>
-            {cta && (
+            {isHttp(done.redirectUrl) && (
+              <a href={done.redirectUrl} target="_top" rel="noopener" className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-ky-primary underline-offset-4 hover:underline">
+                <Loader2 className="size-4 animate-spin" aria-hidden /> Taking you to the next page… Continue
+              </a>
+            )}
+            {cta && !isHttp(done.redirectUrl) && (
               <a href={cta.href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg bg-ky-primary px-4 text-sm font-semibold text-ky-primary-foreground hover:bg-ky-primary-hover">
                 <cta.icon className="size-4" /> {cta.label}
               </a>

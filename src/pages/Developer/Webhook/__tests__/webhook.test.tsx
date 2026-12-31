@@ -142,7 +142,7 @@ describe("Settings › Webhooks", () => {
     await user.click(await screen.findByRole("button", { name: "Delete Landing page" }));
     await user.click(screen.getByRole("button", { name: "Delete token" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith("w1", "t2"));
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(within(screen.getByRole("list", { name: "API tokens" })).getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("1 of 5")).toBeInTheDocument();
   });
 

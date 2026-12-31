@@ -30,7 +30,7 @@ export function ChartCard({
       aria-label={title}
       className={cn(CARD, "flex min-w-0 flex-col p-4 transition-opacity sm:p-5", dimmed && "opacity-60", className)}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <h2 className={cn(CARD_TITLE, "flex items-center gap-2")}>
           <Icon className="size-4 text-[var(--ky-text-secondary)]" aria-hidden />
           {title}

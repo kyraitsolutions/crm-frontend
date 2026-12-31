@@ -211,6 +211,31 @@ describe("Public lead form", () => {
     expect(await screen.findByText("Thanks, Priya!")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Chat on WhatsApp/ })).toHaveAttribute("href", "https://wa.me/919876543210");
     expect(submitted).toMatchObject({ values: { name: "Priya", email: "priya@example.com", consent: true }, website: "" });
+    // Opened as a link: the form's own address (campaign tags included) is the page.
+    expect(submitted?.tracking).toMatchObject({ pageUrl: window.location.href, language: expect.any(String) });
+  });
+
+  it("opens the thank-you page after a submission when the form has one", async () => {
+    server.use(
+      http.post("*/api/public/forms/:formId/submit", async ({ request }) => {
+        submitted = (await request.json()) as Record<string, any>;
+        return ok({ doc: { successMessage: "Thanks!", successCTA: null, successCTADestination: "", redirectUrl: "https://example.com/thank-you" } }, 201);
+      }),
+    );
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", { configurable: true, value: { ...original, assign, href: original.href } });
+    try {
+      const user = userEvent.setup();
+      renderAt("/f/f1");
+      await user.type(await screen.findByLabelText(/Full name/), "Priya");
+      await user.click(screen.getByRole("checkbox", { name: /I agree/ }));
+      await user.click(screen.getByRole("button", { name: "Request a demo" }));
+      await waitFor(() => expect(assign).toHaveBeenCalledWith("https://example.com/thank-you"));
+      expect(screen.getByRole("link", { name: /Continue/ })).toHaveAttribute("href", "https://example.com/thank-you");
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: original });
+    }
   });
 
   it("says when a form is closed", async () => {

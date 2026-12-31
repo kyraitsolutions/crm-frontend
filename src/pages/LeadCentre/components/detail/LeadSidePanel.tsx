@@ -7,6 +7,7 @@ import { leadService } from "@/pages/LeadCentre/services/lead.service";
 import type { ILead } from "../../types/lead.type";
 import LeadTags from "../common/Tag";
 import { LeadChatsCard, LeadFollowUpsCard } from "./LeadEngagementCards";
+import LeadSourceCard from "./LeadSourceCard";
 import { CARD, CARD_TITLE, ICON_BUTTON, MUTED } from "./lead-detail.utils";
 
 /** Shape from the backend's lead-summary prompt (ai/ai.prompts.ts). */
@@ -122,11 +123,12 @@ function AiSummaryCard({ accountId, leadId }: { accountId: string; leadId: strin
   );
 }
 
-/** Follow-ups and chats first (what to do next), then the AI summary and tags. */
+/** Follow-ups and chats first (what to do next), where the lead came from, then the AI summary and tags. */
 const LeadSidePanel = ({ lead, accountId, canEdit }: { lead: ILead; accountId: string; canEdit: boolean }) => (
   <div className="space-y-4">
     <LeadFollowUpsCard lead={lead} accountId={accountId} canEdit={canEdit} />
     <LeadChatsCard lead={lead} accountId={accountId} />
+    <LeadSourceCard lead={lead} />
     <AiSummaryCard accountId={accountId} leadId={lead.id} />
 
     <section aria-labelledby="lead-tags-title" className={cn(CARD, "p-5")}>
