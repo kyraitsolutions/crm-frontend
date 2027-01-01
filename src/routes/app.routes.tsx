@@ -28,6 +28,7 @@ import { ResetPasswordPage } from "@/pages/Auth/ResetPassword/reset-password.pag
 // import { callRoutes } from "./call.routes";
 import { whatsappRoutes } from "./whatspp.routes";
 import { facebookRoutes } from "./facebook.routes";
+import { googleRoutes } from "./google.routes";
 
 const PublicLeadFormPage = lazy(() => import("@/pages/LeadForms/PublicLeadFormPage"));
 const Teams = lazy(() => import("@/pages/UsersAndControl/teams2.page"));
@@ -85,6 +86,7 @@ export const appRoutes = createBrowserRouter([
               // ...callRoutes,
               ...whatsappRoutes,
               ...facebookRoutes,
+              ...googleRoutes,
 
               {
                 path: "/dashboard/notifications",

@@ -56,6 +56,11 @@ export const PERMISSIONS = {
     VIEW: "facebook.view",
     UPDATE: "facebook.edit",
   },
+  // Channels › Google: connection (Ads, Analytics, Search Console, Business Profile) and Google Ads lead forms.
+  GOOGLE: {
+    VIEW: "google.view",
+    UPDATE: "google.edit",
+  },
   // Facebook & Instagram ads run from Kyra. PUBLISH ("send") spends money: Owner / Admin by default.
   META_ADS: {
     VIEW: "metaAds.view",

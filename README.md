@@ -135,6 +135,18 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### In progress on `fix/google-integration`: Channels › Google (cut from `fix/lead-tracking-basic`; needs backend `fix/google-integration` first)
+- [x] Sidebar › Channels › **Google** with its own docked menu (`src/pages/Channels/google`, `layouts/google.layout.tsx`,
+  `routes/google.routes.tsx`); permission `google.view` / `google.edit`.
+- [x] **Connection**: Google account card, one "Allow" per product (Ads, Analytics, Search Console, Business Profile,
+  Tag Manager: Google asks only for that one), pop-up sign-in like Facebook's (`use-google-connect.ts`,
+  `/dashboard/settings/google/callback`), disconnect with confirm, view-only and "server not set up" states.
+- [x] **Lead forms** (Google Ads): turn on → webhook URL + key with copy; the key is loaded only when an editor shows
+  or copies it, never for view-only users; "New key" and "Turn off" confirm first; Activity shows the Google Ads test
+  ("Send test data") with the form's questions, lead count and last lead. Setup steps on the page.
+- [x] Tests: `src/pages/Channels/google/__tests__/google.test.tsx`.
+- [ ] Next phases: Ads reports, Business Profile (reviews, posts, calls), Analytics + Search Console, won leads back to Google Ads.
+
 ### Done on `fix/lead-tracking-basic`: Basic lead tracking first (cut from `fix/chatflow-design`)
 - Developer › Webhooks guide leads with **Basic** tracking: no setup, place and device come from the lead
   request; add `source_url` + `referrer` for the page and campaign. The kyra-track.js script is now an

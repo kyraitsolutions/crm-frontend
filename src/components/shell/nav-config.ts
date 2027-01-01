@@ -30,6 +30,8 @@ import {
 import { ROUTES } from "@/constants/routes/base.route";
 import { ACCOUNT_PATHS } from "@/constants/routes/account.path";
 import { FACEBOOK_PATHS } from "@/constants/routes/facebook.path";
+import { GOOGLE_PATHS } from "@/constants/routes/google.path";
+import { GoogleIcon } from "@/pages/Channels/google/google-nav";
 import { hasPermission, PERMISSIONS } from "@/rbac";
 
 // The app's navigation, in Figma "N2 Shell" order (Home, CRM, Marketing, Automation,
@@ -132,7 +134,7 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
           label: "Channels",
           to: `${SETTINGS}/whatsapp/overview`,
           icon: Radio,
-          permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.INSTAGRAM.VIEW, PERMISSIONS.FACEBOOK.VIEW, PERMISSIONS.TELEGRAM.VIEW],
+          permission: [PERMISSIONS.WHATSAPP.VIEW, PERMISSIONS.INSTAGRAM.VIEW, PERMISSIONS.FACEBOOK.VIEW, PERMISSIONS.GOOGLE.VIEW, PERMISSIONS.TELEGRAM.VIEW],
           children: [
             // Every /settings/whatsapp/* page (templates, profile, …) belongs here unless a
             // more specific link (Canned messages, Opt-in) claims it.
@@ -141,6 +143,8 @@ export const buildNav = (accountId: string | null | undefined, permissions: stri
             // Every /settings/facebook/* page (posts, lead forms, connection, …); its own docked menu
             // lists them, as WhatsApp's does.
             { id: "ch-facebook", icon: Facebook, label: "Facebook", to: FACEBOOK_PATHS.OVERVIEW, match: FACEBOOK_PATHS.ROOT, permission: PERMISSIONS.FACEBOOK.VIEW },
+            // Every /settings/google/* page (connection, lead forms, …); its own docked menu lists them.
+            { id: "ch-google", icon: GoogleIcon, label: "Google", to: GOOGLE_PATHS.CONNECTION, match: GOOGLE_PATHS.ROOT, permission: PERMISSIONS.GOOGLE.VIEW },
             { id: "ch-telegram", icon: Send, label: "Telegram", to: `${SETTINGS}/telegram`, permission: PERMISSIONS.TELEGRAM.VIEW },
           ],
         },

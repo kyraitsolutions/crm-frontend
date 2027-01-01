@@ -116,6 +116,12 @@ export const PERMISSION_CONFIG: PermissionSectionConfig[] = [
         actions: ["view", "create", "edit", "send"],
       },
       {
+        key: "google",
+        label: "Google",
+        description: "Connect a Google account (Ads, Analytics, Search Console, Business Profile) and Google Ads lead forms. Edit also shows the lead form webhook key.",
+        actions: ["view", "edit"],
+      },
+      {
         key: "instagram",
         label: "Instagram",
         actions: ["view", "edit"],

@@ -50,6 +50,10 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
 - [ ] The Legal page (`/legal`) still shows draft placeholder text. Replace `LEGAL_SECTIONS` with
   approved copy and set `LEGAL_DRAFT = false` before you link to it publicly.
 
+- [ ] **Channels › Google** (`fix/google-integration`): deploy backend `fix/google-integration` first (new
+  `/api/google/*` routes and the `google.view` / `google.edit` permission; run its `migrate:sync-permissions`).
+  No new `VITE_*` keys.
+
 ### 2.3 Notes for this release
 
 - **Lead source tracking** (`fix/lead-source-tracking`): deploy the backend's
