@@ -1,8 +1,7 @@
 // Vercel Routing Middleware: runs before every request to the CRM (Vercel loads this root file for
-// any framework). Nothing should crawl the CRM, so AI crawlers, headless browsers, scraping
-// libraries and any other bot get 403. Google's and Meta's crawlers (and LinkedIn's link preview)
-// are let through; they only see the sign-in page, which says noindex anyway.
-// Keep the lists in step with product-website/src/proxy.ts.
+// any framework). The CRM is only for signed-in people, so every robot gets 403: AI crawlers,
+// headless browsers, scraping libraries and search engines alike (Google and Meta included).
+// Lighthouse is let through for speed tests. Same rules as kyra-admin-frontend/middleware.ts.
 
 const AI_AND_SCRAPERS = new RegExp(
   [
@@ -18,15 +17,13 @@ const AI_AND_SCRAPERS = new RegExp(
   "i",
 );
 
-/** Any other robot: blocked unless it is one of the allowed ones below. */
-const ANY_BOT = /bot|crawl|spider|slurp|scrape|fetch|preview/i;
-const ALLOWED = /Googlebot|AdsBot-Google|Mediapartners-Google|Google-InspectionTool|Storebot-Google|Google-Site-Verification|APIs-Google|FeedFetcher-Google|GoogleOther|facebookexternalhit|facebookcatalog|Facebot|LinkedInBot|Chrome-Lighthouse/i;
+/** Any other robot or link preview, search engines included. */
+const ANY_BOT = /bot|crawl|spider|slurp|scrape|fetch|preview|facebookexternalhit|facebookcatalog|Google-InspectionTool|Mediapartners-Google/i;
 
 export function isBlockedAgent(userAgent: string | null) {
   if (!userAgent) return false;
   if (/Chrome-Lighthouse/i.test(userAgent)) return false; // PageSpeed Insights runs headless Chrome
-  if (AI_AND_SCRAPERS.test(userAgent)) return true;
-  return ANY_BOT.test(userAgent) && !ALLOWED.test(userAgent);
+  return AI_AND_SCRAPERS.test(userAgent) || ANY_BOT.test(userAgent);
 }
 
 export default function middleware(request: Request) {

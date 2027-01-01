@@ -53,8 +53,10 @@ has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/D
   `/api/google/*` routes and the `google.view` / `google.edit` permission; run its `migrate:sync-permissions`).
   No new `VITE_*` keys.
 
-- [ ] **Bot blocking** (`middleware.ts` at the repo root, Vercel Routing Middleware): after deploy, check
-  `curl -A "GPTBot" -I https://crm.kyraitsolutions.com` answers 403 and a normal browser still opens the app.
+- [ ] **Bot blocking** (`middleware.ts` at the repo root, Vercel Routing Middleware, `fix/bot-protection`): every
+  bot is refused, search engines and link previews included (the app is private; only Lighthouse is let through).
+  After deploy, check `curl -A "GPTBot" -I https://crm.kyraitsolutions.com` and `curl -A "Googlebot" -I ...` answer
+  403 and a normal browser still opens the app.
   Optional extra layer: Vercel › Project › Firewall › Bot management › turn on **AI Bots** (block).
 
 ### 2.3 Notes for this release

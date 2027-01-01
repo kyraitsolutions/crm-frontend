@@ -135,6 +135,11 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/bot-protection` (cut from `fix/google-integration`): no bots on the dashboard
+- [x] `middleware.ts` refuses every bot (AI crawlers, scrapers, headless browsers, and also Googlebot, AdsBot and
+  Meta / LinkedIn link previews: the app is private). Only Lighthouse is let through. `robots.txt` disallows all,
+  `X-Robots-Tag` and the robots meta say noindex. Tests: `src/lib/__tests__/bot-block.test.ts`.
+
 ### In progress on `fix/google-integration`: Channels › Google (cut from `fix/lead-tracking-basic`; needs backend `fix/google-integration` first)
 - [x] Sidebar › Channels › **Google** with its own docked menu (`src/pages/Channels/google`, `layouts/google.layout.tsx`,
   `routes/google.routes.tsx`); permission `google.view` / `google.edit`.
