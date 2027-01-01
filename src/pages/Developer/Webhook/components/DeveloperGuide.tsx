@@ -32,9 +32,9 @@ type TLang = (typeof LANGS)[number]["key"];
 const PLACEHOLDER = "YOUR_API_TOKEN";
 
 /**
- * Code samples. Browser samples send `tracking: KyraTrack.get()` (the tracking script below)
- * and open the thank-you page on success; the server sample forwards the visitor's IP and
- * browser, or the lead would be placed at the server.
+ * Code samples. Browser samples send the page address and referrer (Basic tracking: Kyra adds
+ * the place and device from the request) and open the thank-you page on success; the server
+ * sample forwards the visitor's IP and browser, or the lead would be placed at the server.
  */
 export const sampleFor = (lang: TLang, url: string) => {
   const body = JSON.stringify(SAMPLE_LEAD, null, 2);
@@ -43,9 +43,9 @@ export const sampleFor = (lang: TLang, url: string) => {
       return `curl -X POST "${url}" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${PLACEHOLDER}" \\
-  -d '${JSON.stringify({ ...SAMPLE_LEAD, page_url: "https://yourwebsite.com/contact", utm_source: "google", utm_medium: "cpc", utm_campaign: "winter-offer" })}'`;
+  -d '${JSON.stringify({ ...SAMPLE_LEAD, source_url: "https://yourwebsite.com/contact?utm_source=google&utm_medium=cpc&utm_campaign=winter-offer" })}'`;
     case "fetch":
-      return `// In the browser, with the tracking script on the page.
+      return `// In the browser. Kyra adds the visitor's city and device from the request.
 const res = await fetch("${url}", {
   method: "POST",
   headers: {
@@ -54,7 +54,9 @@ const res = await fetch("${url}", {
   },
   body: JSON.stringify({
     ...${body.replace(/\n/g, "\n    ")},
-    tracking: window.KyraTrack?.get(), // page, campaign, landing page
+    source_url: window.location.href, // the page, and the campaign in its address
+    referrer: document.referrer,       // the site that sent the visitor
+    // With the optional tracking script: tracking: window.KyraTrack?.get(),
   }),
 });
 if (res.ok) window.location.href = "/thank-you"; // your thank-you page`;
@@ -64,7 +66,7 @@ if (res.ok) window.location.href = "/thank-you"; // your thank-you page`;
 // On your server: pass on who the visitor is, so Kyra can show their city and device.
 app.post("/contact", async (req, res) => {
   await axios.post("${url}", {
-    ...req.body, // name, email, phone… and tracking from KyraTrack.get()
+    ...req.body, // name, email, phone… and source_url / referrer from the form
     ip_address: req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress,
     user_agent: req.headers["user-agent"],
   }, {
@@ -89,7 +91,7 @@ app.post("/contact", async (req, res) => {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer ${PLACEHOLDER}" },
       // Every field is kept (extra ones as custom fields), plus where the visitor came from.
-      body: JSON.stringify({ ...Object.fromEntries(form), tracking: window.KyraTrack?.get() }),
+      body: JSON.stringify({ ...Object.fromEntries(form), source_url: location.href, referrer: document.referrer }),
     });
     if (res.ok) window.location.href = "/thank-you"; // your thank-you page
   });
@@ -118,9 +120,10 @@ export const testFailure = (status: number, code?: string, message?: string) => 
 
 type TTestResult = { ok: boolean; status: number; body: string; code?: string; message?: string } | null;
 
-/** Step 1 for websites: the tracking script on every page (served by this app). */
+/** Where a lead came from. Basic (no setup) first; the tracking script is the optional extra. */
 function TrackingCard() {
   const script = trackingScript();
+  const basic = "source_url: window.location.href, referrer: document.referrer";
   return (
     <section aria-labelledby="webhook-tracking" className={CARD}>
       <div className="flex items-start gap-3">
@@ -132,29 +135,43 @@ function TrackingCard() {
             See where each lead came from
           </h2>
           <p className="mt-0.5 text-sm text-[var(--ky-text-secondary)]">
-            Every lead shows the visitor's city, state and country (from their IP address) and their device. Add this script to every page of the website, then send{" "}
-            <code className="rounded bg-[var(--ky-bg-surface-sunken)] px-1 py-0.5 font-mono text-xs">tracking: KyraTrack.get()</code> with the lead. The lead also gets
-            the page, the first page they landed on, the site or ad that sent them (Google Ads, Instagram, ChatGPT…) and the campaign tags.
+            No setup needed: a lead sent from the visitor&apos;s browser shows their city, state and country (from their IP address, which Kyra stores shortened) and
+            their device. Add these two fields and the lead also shows the page it was sent from and the campaign in its address (Google Ads, Instagram…).
           </p>
         </div>
       </div>
       <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] py-1.5 pr-1.5 pl-3">
-        <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-[var(--ky-text)]" title={script}>
-          {script}
+        <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-[var(--ky-text)]" title={basic}>
+          {basic}
         </code>
-        <CopyButton text={script} label="Copy tracking script" />
+        <CopyButton text={basic} label="Copy the two fields" />
       </div>
-      <ul className="mt-3 grid gap-1.5 text-xs text-[var(--ky-text-secondary)] @2xl:grid-cols-3">
+      <ul className="mt-3 grid gap-1.5 text-xs text-[var(--ky-text-secondary)] @2xl:grid-cols-2">
         <li className="flex gap-1.5">
-          <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Sending from a server? Add <code className="font-mono">ip_address</code> and <code className="font-mono">user_agent</code> of the visitor.
-        </li>
-        <li className="flex gap-1.5">
-          <Megaphone className="mt-0.5 size-3.5 shrink-0" aria-hidden /> No script? Send <code className="font-mono">utm_source</code>, <code className="font-mono">utm_campaign</code>, <code className="font-mono">gclid</code>, <code className="font-mono">page_url</code> yourself.
+          <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Sending from a server (WordPress plugin, Zapier, your backend)? Add the visitor&apos;s <code className="font-mono">ip_address</code> and{" "}
+          <code className="font-mono">user_agent</code>, or Kyra can&apos;t tell where they were.
         </li>
         <li className="flex gap-1.5">
           <ListPlus className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Any other field you send (check-in date, budget…) is saved on the lead.
         </li>
       </ul>
+
+      <details className="group mt-4 rounded-xl border border-[var(--ky-border)] px-3 py-2.5">
+        <summary className="flex cursor-pointer select-none items-center gap-2 rounded text-sm font-medium text-[var(--ky-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ky-ring)]">
+          <Megaphone className="size-4 text-[var(--ky-text-secondary)]" aria-hidden /> Optional: the Kyra tracking script, for ads
+        </summary>
+        <p className="mt-2 text-xs leading-5 text-[var(--ky-text-secondary)]">
+          Running ads that land on one page while the form is on another? The script remembers the first page, the site or ad that sent the visitor and the
+          campaign tags while they move between pages, and counts their visits. Add it to every page and send{" "}
+          <code className="rounded bg-[var(--ky-bg-surface-sunken)] px-1 py-0.5 font-mono">tracking: KyraTrack.get()</code> with the lead. It uses no cookies.
+        </p>
+        <div className="mt-2.5 flex min-w-0 items-center gap-2 rounded-xl border border-[var(--ky-border)] bg-[var(--ky-bg-surface-sunken)] py-1.5 pr-1.5 pl-3">
+          <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-[var(--ky-text)]" title={script}>
+            {script}
+          </code>
+          <CopyButton text={script} label="Copy tracking script" />
+        </div>
+      </details>
     </section>
   );
 }

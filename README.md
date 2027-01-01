@@ -135,6 +135,13 @@ Rule: a component goes in `src/components/kyra/` only if another area can use it
 - [x] Tests: `components/common/__tests__/popups.test.tsx`
 - Not used anywhere (left as they are, candidates to delete): `components/popup/DeactivatePopup.tsx`, `PremiumPopup.tsx`, `KyraProductHuntCard.tsx`, `components/add-account-popup.tsx`, `components/modal/CreateTeamMemberModal.tsx`, `pages/Developer/Webhook/components/TokenPopup.tsx`, `pages/LeadCentre/components/detail/Attachment.tsx`, `pages/UsersAndControl/teams.page.tsx`
 
+### Done on `fix/lead-tracking-basic`: Basic lead tracking first (cut from `fix/chatflow-design`)
+- Developer › Webhooks guide leads with **Basic** tracking: no setup, place and device come from the lead
+  request; add `source_url` + `referrer` for the page and campaign. The kyra-track.js script is now an
+  optional, folded "for ads" section. Code samples send `source_url` / `referrer`.
+- Lead details › Where they came from: the IP shows as "Network (IP, shortened)" (the backend stores
+  it shortened, `fix/lead-tracking-privacy`); the postcode row is gone.
+
 ### Done on `fix/chatflow-design`: rounded, flowing chatflow builder (cut from `fix/lead-tags`)
 
 - [x] Blocks are rounded white cards (dark surface in Dark) with a soft brand shadow and a 2px brand ring when selected; the header is a round coloured icon (lucide) with the block name and a short line under it ("Reply buttons", "Ask and save the answer", "Text, image, video or file", ...). This replaces the white-on-colour headers from `fix/lead-tags`

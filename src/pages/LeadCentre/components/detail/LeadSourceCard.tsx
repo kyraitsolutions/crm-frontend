@@ -214,11 +214,11 @@ const LeadSourceCard = ({ lead }: { lead: ILead }) => {
                 Technical details
               </summary>
               <dl className="mt-2 space-y-1.5 pb-1">
-                <Detail label="IP address" value={meta?.ip} />
+                {/* Stored shortened (the network, e.g. 49.36.12.0), never the full address. */}
+                <Detail label="Network (IP, shortened)" value={meta?.ip} />
                 <Detail label="Language" value={visitor?.language} />
                 <Detail label="Their time zone" value={visitor?.timezone?.replace(/_/g, " ")} />
                 <Detail label="Screen" value={visitor?.screen?.replace("x", " × ")} />
-                <Detail label="Postcode" value={meta?.location?.postalCode} />
                 <Detail label="User agent" value={meta?.userAgent} />
               </dl>
             </details>
