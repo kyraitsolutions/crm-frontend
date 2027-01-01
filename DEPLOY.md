@@ -1,8 +1,7 @@
 # Deploying Kyra CRM (frontend)
 
-Read this **before every production deploy**. If you use Claude Code / an AI assistant, ask it
-"what do I need to do before deploying?" — it is told (in `CLAUDE.md`) to read this file and
-`crm-backend/DEPLOY.md` and walk you through the open items.
+Read this **before every production deploy**, together with `crm-backend/DEPLOY.md`, and go through
+every open item in section 2 of both.
 
 **Order: backend first, then this frontend.** The new screens call APIs that only the new backend
 has. Migrations, permissions, DNS and backend env keys are all in `crm-backend/DEPLOY.md`.
